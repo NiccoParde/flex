@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_day">Flex · Giornata</string>
+    <string name="widget_day_desc">Calorie, proteine, acqua, passi e allenamenti</string>
+    <string name="widget_kcal">Flex · Calorie</string>
+    <string name="widget_kcal_desc">Calorie rimanenti di oggi</string>
+    <string name="widget_macro">Flex · Macro</string>
+    <string name="widget_macro_desc">Proteine, carboidrati e grassi di oggi</string>
+    <string name="widget_steps">Flex · Passi</string>
+    <string name="widget_steps_desc">Passi di oggi rispetto all’obiettivo</string>
+    <string name="widget_actions">Flex · Azioni rapide</string>
+    <string name="widget_actions_desc">Pasto, allenamento e peso con un tocco</string>
+</resources>

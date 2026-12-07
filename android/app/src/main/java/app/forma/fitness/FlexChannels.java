@@ -23,7 +23,7 @@ final class FlexChannels {
         {"weigh", "Pesata", "Promemoria settimanale del peso", NotificationManager.IMPORTANCE_DEFAULT},
         {"train", "Giorni di allenamento", "Promemoria dei giorni scelti", NotificationManager.IMPORTANCE_DEFAULT},
         {"medals", "Obiettivi e record", "Quando raggiungi un obiettivo", NotificationManager.IMPORTANCE_DEFAULT},
-        {"summary", "Riepilogo settimanale", "La domenica sera", NotificationManager.IMPORTANCE_DEFAULT},
+        {"summary", "Riepiloghi", "Settimana, mese e anno", NotificationManager.IMPORTANCE_DEFAULT},
     };
 
     static void create(Context c) {

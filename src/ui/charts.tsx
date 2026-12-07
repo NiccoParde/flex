@@ -18,6 +18,35 @@ function useWidth() {
   return [ref, w] as const
 }
 
+/**
+ * Le etichette dei grafici (`data-tip`) non devono finire sotto i pulsanti sovrapposti (`data-float`):
+ * quelli che le coprirebbero si spostano in su finché l'etichetta resta visibile.
+ */
+function dodge() {
+  const tips = [...document.querySelectorAll('[data-tip]')].map((e) => e.getBoundingClientRect())
+  for (const el of document.querySelectorAll<HTMLElement>('[data-float]')) {
+    const r = el.getBoundingClientRect()
+    // posizione senza lo spostamento in corso
+    const cur = parseFloat(getComputedStyle(el).translate.split(' ')[1] ?? '0') || 0
+    const top = r.top - cur
+    const bottom = r.bottom - cur
+    let shift = 0
+    for (const t of tips) if (t.width && t.left < r.right && t.right > r.left && t.top < bottom && t.bottom > top) shift = Math.max(shift, bottom - t.top + 6)
+    el.style.transition = 'translate 160ms ease-out'
+    el.style.translate = shift ? `0 ${-shift}px` : ''
+  }
+}
+
+function useDodge(...deps: unknown[]) {
+  useLayoutEffect(() => {
+    dodge()
+    return () => {
+      // l'etichetta sta per sparire: i pulsanti tornano al loro posto
+      requestAnimationFrame(dodge)
+    }
+  }, deps)
+}
+
 export interface Pt {
   x: string // etichetta
   y: number
@@ -37,8 +66,11 @@ export function LineChart({
   showAxis = true,
   smooth = true,
   area = true,
+  extra = [],
 }: {
   data: Pt[]
+  /** altre linee sugli stessi punti (es. medie mobili) */
+  extra?: ExtraLine[]
   height?: number
   color?: string
   area?: boolean
@@ -51,6 +83,7 @@ export function LineChart({
   const [ref, w] = useWidth()
   const gid = useId().replace(/:/g, '')
   const [hi, setHi] = useState<number | null>(null)
+  useDodge(hi, goal, w, data.length)
   const padT = 16
   const padB = showAxis ? 22 : 6
   const h = height
@@ -63,6 +96,7 @@ export function LineChart({
   }
   const ys = data.map((d) => d.y)
   if (goal != null) ys.push(goal)
+  for (const e of extra) ys.push(...e.values.filter(Number.isFinite))
   let min = Math.min(...ys)
   let max = Math.max(...ys)
   const span = max - min || Math.max(1, Math.abs(max) * 0.1)
@@ -116,13 +150,24 @@ export function LineChart({
         {goal != null && (
           <>
             <line x1={0} x2={w} y1={Y(goal)} y2={Y(goal)} stroke="var(--color-dim)" strokeDasharray="3 4" strokeWidth={1} />
-            <text x={w - 2} y={Y(goal) - 5} textAnchor="end" fontSize="10" fill="var(--color-mute)">
-              obiettivo {fmt(goal)}
+            <text data-tip x={w - 2} y={Y(goal) - 5} textAnchor="end" fontSize="10" fill="var(--color-mute)">
+              Obiettivo {fmt(goal)}
             </text>
           </>
         )}
         {area && <path d={areaPath} fill={`url(#${gid})`} />}
         <path d={path} fill="none" stroke={color} strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+        {extra.map((e) => (
+          <path
+            key={e.label}
+            d={e.values.map((v, i) => (Number.isFinite(v) ? `${i && Number.isFinite(e.values[i - 1]) ? 'L' : 'M'}${X(i)},${Y(v)}` : '')).join(' ')}
+            fill="none"
+            stroke={e.color}
+            strokeWidth={1.8}
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />
+        ))}
         {!area && data.length <= 16 && pts.map(([cx0, cy0], i) => <circle key={i} cx={cx0} cy={cy0} r={3} fill={color} />)}
         {hi == null && <circle cx={pts[pts.length - 1][0]} cy={pts[pts.length - 1][1]} r={4} fill={color} stroke="var(--color-black)" strokeWidth={2} />}
         {hi != null && (
@@ -147,6 +192,7 @@ export function LineChart({
       </svg>
       {hi != null && !onScrub && (
         <div
+          data-tip
           className="pointer-events-none absolute top-0 -translate-x-1/2 rounded-lg bg-accent px-2 py-1 text-[12px] font-semibold whitespace-nowrap text-on-accent"
           style={{ left: Math.max(40, Math.min(w - 40, pts[hi][0])) }}
         >
@@ -155,6 +201,13 @@ export function LineChart({
       )}
     </div>
   )
+}
+
+export interface ExtraLine {
+  label: string
+  color: string
+  /** un valore per punto; NaN dove manca */
+  values: number[]
 }
 
 export interface BarPt {
@@ -182,6 +235,7 @@ export function BarChart({
 }) {
   const [ref, w] = useWidth()
   const [hi, setHi] = useState<number | null>(null)
+  useDodge(hi, w)
   useEffect(() => {
     if (hi == null) return
     const t = setTimeout(() => setHi(null), 2500)
@@ -226,6 +280,7 @@ export function BarChart({
       </svg>
       {hi != null && (
         <div
+          data-tip
           className="anim-pop pointer-events-none absolute -translate-x-1/2 rounded-lg bg-accent px-2 py-1 text-[12px] font-semibold whitespace-nowrap text-on-accent"
           style={{ left: Math.max(44, Math.min(w - 44, hi * slot + slot / 2)), top: Math.max(0, Y(data[hi].value) - 30) }}
         >
@@ -300,8 +355,11 @@ export function Chart({
   color,
   onScrub,
   floatingSwitch = true,
+  extra,
 }: {
   id: string
+  /** linee aggiuntive: compaiono solo nelle viste a linea e area */
+  extra?: ExtraLine[]
   data: BarPt[]
   kinds?: ChartKind[]
   def?: ChartKind
@@ -317,7 +375,7 @@ export function Chart({
   return (
     <div className="relative">
       {floatingSwitch && (
-        <div className="absolute -top-1 right-0 z-10">
+        <div data-float className="absolute -top-1 right-0 z-10">
           <KindSwitch id={id} kinds={kinds} value={kind} />
         </div>
       )}
@@ -331,6 +389,7 @@ export function Chart({
           fmt={fmt}
           color={color}
           onScrub={onScrub}
+          extra={extra}
           area={kind === 'area'}
           smooth={kind !== 'line' || data.length > 12}
         />

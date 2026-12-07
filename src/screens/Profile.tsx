@@ -1,4 +1,4 @@
-import { Activity, Beef, Cake, Camera, Candy, CircleDot, Droplet, Droplets, FileSpreadsheet, Flame, Info, Ruler, Settings as Cog, Sparkles, Target, User, Wheat } from 'lucide-react'
+import { Activity, Beef, Cake, Camera, Candy, ChevronRight, CircleDot, Droplet, Droplets, FileSpreadsheet, FileText, Flame, Info, Ruler, Settings as Cog, Sparkles, Target, User, Wheat } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { currentBF, currentWeight, useStore } from '../store'
 import { useNav } from '../nav'
@@ -10,6 +10,7 @@ import { BigTitle, Btn, Card, cx, NumField, Segmented, SectionTitle, Sheet, Tile
 import DataSheet from './DataTransfer'
 import Settings from './Settings'
 import { MedalsCard } from './Medals'
+import Summaries from './Summaries'
 
 function Item({ icon, color, label, value, onClick }: { icon: typeof User; color: string; label: string; value?: ReactNode; onClick?: () => void }) {
   return (
@@ -34,7 +35,7 @@ export default function Profile() {
 
   return (
     <div className="px-5">
-      <BigTitle right={<button aria-label="Impostazioni" onClick={() => nav.push(<Settings />)} className="press flex h-10 w-10 items-center justify-center rounded-full bg-s2"><Cog size={20} strokeWidth={2.2} /></button>}>
+      <BigTitle right={<button data-tour="impostazioni" aria-label="Impostazioni" onClick={() => nav.push(<Settings />)} className="press flex h-10 w-10 items-center justify-center rounded-full bg-s2"><Cog size={20} strokeWidth={2.2} /></button>}>
         Profilo
       </BigTitle>
 
@@ -57,15 +58,28 @@ export default function Profile() {
             </div>
           </div>
           <div>
-            <div className="text-[12px] text-mute">Fabbisogno (TDEE)</div>
+            <div className="text-[12px] text-mute">Fabbisogno (TDEE){p.tdeeOverride ? ' · misurato' : ''}</div>
             <div className="num text-[18px] font-semibold">
-              {fmtN(tdee(p, w, bf))} <span className="text-[12px] text-mute">kcal</span>
+              {fmtN(p.tdeeOverride ?? tdee(p, w, bf))} <span className="text-[12px] text-mute">kcal</span>
             </div>
           </div>
         </div>
       </Card>
 
       <MedalsCard />
+
+      <div data-tour="riepiloghi">
+        <Card className="mt-2.5" onClick={() => nav.push(<Summaries />)}>
+          <div className="flex items-center gap-3">
+            <Tile icon={FileText} color="#d65cff" size={40} />
+            <div className="min-w-0 flex-1">
+              <div className="text-[15px] font-semibold">Riepiloghi</div>
+              <div className="text-[12.5px] text-mute">Settimana, mese e anno · PDF, testo o CSV</div>
+            </div>
+            <ChevronRight size={18} className="text-dim" />
+          </div>
+        </Card>
+      </div>
 
       <SectionTitle action="Modifica" onAction={() => setEdit('target')}>
         Obiettivi giornalieri
@@ -76,8 +90,8 @@ export default function Profile() {
         <Item icon={Wheat} color="var(--color-carb)" label="Carboidrati" value={`${s.targets.c} g`} onClick={() => setEdit('target')} />
         <Item icon={Droplet} color="var(--color-fat)" label="Grassi" value={`${s.targets.f} g`} onClick={() => setEdit('target')} />
         <Item icon={Sparkles} color="var(--color-fib)" label="Fibre" value={`${s.targets.fib} g`} onClick={() => setEdit('target')} />
-        <Item icon={Candy} color="var(--color-fib)" label="Zuccheri" value={`max ${s.targets.sug} g`} onClick={() => setEdit('target')} />
-        <Item icon={CircleDot} color="var(--color-fib)" label="Sale" value={`max ${s.targets.salt} g`} onClick={() => setEdit('target')} />
+        <Item icon={Candy} color="var(--color-sug)" label="Zuccheri" value={`Max ${s.targets.sug} g`} onClick={() => setEdit('target')} />
+        <Item icon={CircleDot} color="var(--color-salt)" label="Sale" value={`Max ${s.targets.salt} g`} onClick={() => setEdit('target')} />
         <Item icon={Droplets} color="#22b8f0" label="Acqua" value={`${fmtN(s.targets.water / 1000, 2)} L`} onClick={() => setEdit('target')} />
       </Card>
       <div className="mt-2 px-1 text-[12px] text-dim">{s.autoTargets ? 'Calcolati automaticamente dal peso attuale' : 'Personalizzati'}</div>
@@ -226,7 +240,7 @@ function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => void })
         onChange={(goal) => setProfile({ goal })}
         options={[
           { v: 'cut', label: 'Definizione' },
-          { v: 'maintain', label: 'Mantieni' },
+          { v: 'maintain', label: 'Mantenimento' },
           { v: 'bulk', label: 'Massa' },
         ]}
       />

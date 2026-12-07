@@ -44,7 +44,6 @@ export const CATS = [
 
 export type CatId = (typeof CATS)[number]['id']
 export const CAT_IDS = new Set<string>(CATS.map((c) => c.id))
-export const catLabel = (id: string) => CATS.find((c) => c.id === id)?.label ?? 'Altro'
 
 /** "Frutta" → frutta, "Uova e latticini" → latte … : etichette della prima versione del database */
 const LEGACY: Record<string, CatId> = {

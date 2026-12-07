@@ -20,6 +20,46 @@ export async function saveTextFile(name: string, text: string, mime = 'text/csv'
   return 'downloaded'
 }
 
+/** Salva/condividi un file binario (es. PDF): pannello "Condividi" sul telefono, download sul web. */
+export async function saveBinaryFile(name: string, bytes: Uint8Array, mime: string): Promise<'shared' | 'downloaded'> {
+  if (Capacitor.isNativePlatform()) {
+    const { Filesystem, Directory } = await import('@capacitor/filesystem')
+    const { Share } = await import('@capacitor/share')
+    let bin = ''
+    for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+    const r = await Filesystem.writeFile({ path: name, data: btoa(bin), directory: Directory.Cache })
+    await Share.share({ title: name, url: r.uri, dialogTitle: name })
+    return 'shared'
+  }
+  const a = document.createElement('a')
+  a.href = URL.createObjectURL(new Blob([bytes as BlobPart], { type: mime }))
+  a.download = name
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000)
+  return 'downloaded'
+}
+
+/** Condivide un testo con il pannello di sistema (WhatsApp, Telegram, Note, Keep…); sul web, se manca, lo copia. */
+export async function shareText(title: string, text: string): Promise<'shared' | 'copied' | 'cancelled'> {
+  try {
+    if (Capacitor.isNativePlatform()) {
+      const { Share } = await import('@capacitor/share')
+      await Share.share({ title, text, dialogTitle: title })
+      return 'shared'
+    }
+    if (navigator.share) {
+      await navigator.share({ title, text })
+      return 'shared'
+    }
+    await navigator.clipboard.writeText(text)
+    return 'copied'
+  } catch {
+    return 'cancelled'
+  }
+}
+
 /** Legge un file scelto dall'utente come testo (rimuove il BOM). */
 export const readTextFile = async (f: File) => (await f.text()).replace(/^﻿/, '')
 

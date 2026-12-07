@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sc_meal">Registra pasto</string>
+    <string name="sc_meal_long">Registra un pasto</string>
+    <string name="sc_workout">Avvia allenamento</string>
+    <string name="sc_workout_long">Avvia un allenamento</string>
+    <string name="sc_weight">Peso</string>
+    <string name="sc_weight_long">Registra il peso</string>
+</resources>

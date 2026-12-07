@@ -4,7 +4,8 @@ import { useNav } from '../nav'
 import { GRADE_IDS, GRADES, type GradeId } from '../lib/grade'
 import { APP_NAME } from '../lib/version'
 import { GradeBadge } from '../ui/Grade'
-import { Card, Header, Tile } from '../ui/kit'
+import { Btn, Card, Header, Tile } from '../ui/kit'
+import { startTour } from '../ui/Tour'
 
 interface Part {
   id: string
@@ -16,12 +17,12 @@ interface Part {
 }
 
 const GRADE_HINT: Record<GradeId, string> = {
-  A: 'equilibrato e in linea con il tuo piano',
-  B: 'con qualche piccola pecca',
-  C: 'va bene ogni tanto',
-  D: 'qualcosa da sistemare',
+  A: 'equilibrato e coerente con il piano',
+  B: 'con lievi mancanze',
+  C: 'accettabile occasionalmente',
+  D: 'da migliorare',
   E: 'sbilanciato',
-  F: 'molto lontano dal tuo obiettivo',
+  F: 'molto distante dall’obiettivo',
 }
 
 const PARTS: Part[] = [
@@ -32,10 +33,10 @@ const PARTS: Part[] = [
     color: '#4f8cff',
     image: 'oggi',
     points: [
-      'In alto il cerchio attività: passi (o minuti di allenamento), alimentazione e sonno.',
-      'Sotto, le calorie rimaste e carboidrati, proteine, grassi.',
-      'Pulsanti rapidi: pasto, allenati, peso e Corpo.',
-      'Più in basso acqua a bicchieri, riquadro Corpo e andamento della settimana.',
+      'In alto l’anello delle attività: passi o minuti di allenamento, alimentazione e sonno.',
+      'Seguono calorie rimanenti, carboidrati, proteine e grassi.',
+      'Azioni rapide: pasto, allenamento, peso e sezione Corpo.',
+      'In fondo acqua, riquadro Corpo e andamento della settimana.',
     ],
   },
   {
@@ -45,11 +46,14 @@ const PARTS: Part[] = [
     color: '#ff6b5a',
     image: 'allena',
     points: [
-      'Avvia un allenamento libero o uno dei tuoi programmi.',
-      'Per ogni serie segna chili e ripetizioni: il recupero parte da solo.',
-      'Se finisci senza serie completate puoi scartare l’allenamento.',
-      'Dallo storico apri una seduta: foto grande, condivisione e tasto Modifica (serie, esercizi, data, foto, eliminazione con conferma).',
-      'Il libro in alto apre tutti gli esercizi, con istruzioni e record.',
+      'Si avvia un allenamento libero o uno dei programmi salvati.',
+      'Per ogni serie si indicano chili e ripetizioni; il recupero parte automaticamente.',
+      'Toccando il numero della serie si scelgono tipo, sforzo percepito (RPE) e lato, destro o sinistro.',
+      'Il pulsante con il sole attiva pulsanti grandi e contrasto elevato, con la serie successiva completabile dal fondo dello schermo.',
+      'Il timer offre cronometro, intervalli, EMOM e AMRAP.',
+      'Nella scheda di un esercizio, la parte «Galleria» conserva foto e video; la fotocamera mostra in trasparenza la ripresa precedente.',
+      '«Recupero stimato» indica quanto è riposato ogni muscolo in base a serie e frequenza: è un’indicazione, non una misura.',
+      'Dallo storico si apre una seduta per condividerla (immagine o testo) o modificarla.',
     ],
   },
   {
@@ -58,10 +62,10 @@ const PARTS: Part[] = [
     icon: Footprints,
     color: '#2fd27a',
     points: [
-      'Il telefono conta i passi da solo: serve il permesso “Attività fisica”.',
-      'Il conteggio parte da quando concedi il permesso; restano sul telefono, senza account.',
-      'Tocca il riquadro per grafici, distanza e calorie (stimate), obiettivo giornaliero e medaglie.',
-      'Serve Google Play services aggiornato.',
+      'Il conteggio avviene sul telefono e richiede il permesso «Attività fisica».',
+      'Parte dalla concessione del permesso; i dati restano sul dispositivo, senza account.',
+      'Toccando il riquadro si aprono grafici, distanza e calorie stimate, obiettivo giornaliero.',
+      'È necessario Google Play services aggiornato.',
     ],
   },
   {
@@ -71,10 +75,11 @@ const PARTS: Part[] = [
     color: '#ffa53d',
     image: 'cibo',
     points: [
-      'Scrivi quello che hai mangiato, cercalo, o inquadra il codice a barre.',
-      'Ogni pasto ha un orario; puoi aggiungerne altri oltre ai quattro principali.',
-      'Tutti i nutrienti del giorno: carboidrati, proteine, grassi, fibre, zuccheri, saturi e sale.',
-      'In fondo acqua, andamento e ricette.',
+      'Un alimento si può scrivere, cercare nei database, inquadrare con il codice a barre o scegliere tra i pasti fuori casa.',
+      '«Piatto composto» calcola i valori per 100 g da ingredienti crudi e peso finale cotto.',
+      'Ogni pasto ha un orario; se ne possono aggiungere altri oltre ai quattro principali.',
+      'Sono riportati carboidrati, proteine, grassi, fibre, zuccheri, saturi e sale.',
+      '«Confronto alimenti», in fondo, affianca due prodotti scelti dal database o con il codice a barre.',
     ],
   },
   {
@@ -84,23 +89,25 @@ const PARTS: Part[] = [
     color: '#1c8a4b',
     image: 'voto',
     points: [
-      'Ogni pasto ha un voto da A a F: tocca la riga per sapere perché.',
+      'Ogni pasto riceve un voto da A a F; toccando la riga se ne leggono i motivi.',
       'Contano proteine, fibre, frutta e verdura, zuccheri, grassi saturi, sale, dolci e alcol.',
-      'Le calorie sono confrontate con il tuo obiettivo (definizione, mantenimento, massa).',
-      'Sono regole fisse, non un parere medico.',
+      'Le calorie sono confrontate con l’obiettivo di definizione, mantenimento o massa.',
+      'Sono regole fisse e non costituiscono un parere medico.',
     ],
   },
   {
     id: 'ricette',
-    title: 'Ricette',
+    title: 'Ricette e spesa',
     icon: ChefHat,
     color: '#ff9f2f',
     image: 'ricette',
     points: [
-      'In fondo a Nutrizione: indica gli alimenti che hai, le calorie massime a porzione e il tempo.',
-      'Se nessuna ricetta rispetta i limiti vedi “Ricette non trovate” e il motivo.',
-      'Serve internet. Ricette e foto vengono da TheMealDB e sono in inglese.',
-      'Tempo, porzioni e macro sono stime di Flex: puoi cambiare le porzioni.',
+      'Le ricette sono incluse nell’app, in italiano e in inglese (Wikibooks), con altre da TheMealDB quando c’è connessione.',
+      'Compaiono per prime quelle coerenti con i gusti indicati, modificabili dalle impostazioni.',
+      'La dispensa accetta una data di scadenza e la dicitura «quasi esaurito».',
+      'Si parte sempre da una porzione, fino a 12: dosi, peso e lista della spesa si adattano.',
+      'La lista della spesa riunisce gli ingredienti mancanti delle ricette pianificate e gli alimenti in esaurimento.',
+      'Quantità, tempi e valori nutrizionali sono stime.',
     ],
   },
   {
@@ -110,32 +117,38 @@ const PARTS: Part[] = [
     color: '#8f5cf7',
     image: 'corpo',
     points: [
-      'Il corpo 3D si ruota col dito; l’icona della fiamma accende la mappa termica.',
-      'Scala dello sforzo: grigio nulla, poi giallo, arancione, rosso, vinaccia e viola al massimo.',
-      'Con “Peso e misure” registri peso e circonferenze (collo, braccia, vita, gambe…).',
-      'Collo e vita (e fianchi per le donne) stimano il grasso, che aggiorna le calorie consigliate.',
-      'Il BMI si calcola da peso e altezza; il giudizio accanto considera anche vita e grasso.',
+      'Il modello 3D si ruota con il dito o si porta in vista frontale, laterale o posteriore; la fiamma attiva la mappa del carico muscolare.',
+      '«Misurazione» registra peso, circonferenze (anche destra e sinistra), composizione e foto.',
+      '«Dove misurare» mostra il punto esatto di ogni circonferenza.',
+      'Il grafico del peso include le medie a 7 e 14 giorni.',
+      'Con almeno due settimane di diario e di pesate Flex stima il dispendio reale, utilizzabile per gli obiettivi.',
+      'Un avviso segnala un peso fermo da settimane o un calo troppo rapido.',
+      '«Prima e ora» confronta le foto affiancate o con un cursore.',
     ],
   },
   {
     id: 'profilo',
-    title: 'Profilo e obiettivi',
+    title: 'Profilo, obiettivi e riepiloghi',
     icon: User,
     color: '#22c3a6',
     points: [
       'Dati personali, obiettivo, ritmo e intolleranze.',
-      'Calorie e macro sono calcolati da Flex; puoi modificarli a mano.',
-      'Obiettivi (medaglie) divisi per allenamenti, forza, passi, alimentazione e corpo, con livelli crescenti.',
+      'Calorie e macronutrienti sono calcolati da Flex e modificabili a mano.',
+      'I profili «Viaggio» e «Infortunio», nelle impostazioni, adattano gli obiettivi senza toccare lo storico.',
+      'I riepiloghi di settimana, mese e anno si condividono in PDF, testo o CSV.',
+      'Gli obiettivi coprono allenamenti, forza, passi, alimentazione, cucina e corpo, con livelli crescenti.',
     ],
   },
   {
-    id: 'colore',
-    title: 'Colore',
+    id: 'aspetto',
+    title: 'Aspetto e widget',
     icon: Palette,
     color: '#d65cff',
     points: [
-      'Impostazioni → Colore: colore principale, sfondi scuri e chiari, testi e colori dei nutrienti.',
-      'Ogni sezione ha il suo Ripristina, e in fondo c’è Ripristina tutto.',
+      'Impostazioni → Colore: colore principale, sfondi scuri e chiari, testi e colore di ogni nutriente.',
+      'L’icona dell’app si può cambiare nel disegno e nel colore.',
+      'Sono disponibili cinque widget: Giornata, Calorie, Macro, Passi e Azioni rapide.',
+      'Tenendo premuta l’icona compaiono «Registra pasto», «Avvia allenamento» e «Peso».',
     ],
   },
   {
@@ -144,32 +157,32 @@ const PARTS: Part[] = [
     icon: Bell,
     color: '#ffd60a',
     points: [
-      'In Impostazioni scegli gli avvisi: recupero, pasti, acqua, pesata, allenamento, obiettivi, riepilogo.',
-      '“Notifica di prova” controlla che arrivino.',
-      'Health Connect importa peso, grasso, passi e sonno da Samsung Health e altre app.',
-      'Il widget per la Home mostra calorie, allenamenti e acqua di oggi.',
+      'In Impostazioni si scelgono gli avvisi: recupero, pasti, acqua, pesata, allenamento, obiettivi e riepiloghi.',
+      '«Notifica di prova» verifica che arrivino.',
+      'Health Connect importa peso, massa grassa, passi e sonno da altre app.',
     ],
   },
   {
     id: 'dati',
-    title: 'I tuoi dati',
+    title: 'Dati e privacy',
     icon: Database,
     color: '#338ced',
     points: [
-      'Tutto resta sul telefono: niente account, niente intelligenza artificiale.',
-      'Internet serve solo per ricette, prodotti confezionati e pacchetti offline.',
-      'Esporta un backup ogni tanto: disinstallando l’app i dati si perdono.',
-      'Puoi importare CSV da Hevy, Strong, Samsung Health e altre app di diario.',
+      'I dati restano sul telefono: nessun account e nessuna intelligenza artificiale.',
+      'La connessione serve solo per i prodotti confezionati e le ricette online.',
+      'Il blocco privacy protegge l’app con PIN, impronta o volto.',
+      'È consigliato esportare periodicamente un backup: disinstallando l’app i dati vengono persi.',
+      'Si possono importare file CSV da Hevy, Strong, Samsung Health e altri diari.',
     ],
   },
 ]
 
 const TABS: { icon: LucideIcon; color: string; name: string; text: string }[] = [
-  { icon: Home, color: '#4f8cff', name: 'Oggi', text: 'il riassunto della giornata' },
+  { icon: Home, color: '#4f8cff', name: 'Oggi', text: 'riepilogo della giornata' },
   { icon: Dumbbell, color: '#ff6b5a', name: 'Allena', text: 'passi, allenamenti, esercizi' },
   { icon: Apple, color: '#ffa53d', name: 'Cibo', text: 'diario, acqua, ricette' },
   { icon: PersonStanding, color: '#8f5cf7', name: 'Corpo', text: 'modello 3D, peso e misure' },
-  { icon: User, color: '#22c3a6', name: 'Profilo', text: 'obiettivi, piano, impostazioni' },
+  { icon: User, color: '#22c3a6', name: 'Profilo', text: 'obiettivi, riepiloghi, impostazioni' },
 ]
 
 export default function Guide() {
@@ -199,10 +212,21 @@ export default function Guide() {
           ))}
         </div>
 
-        <Card className="mt-4">
+        <Btn
+          icon={GraduationCap}
+          className="mt-4 w-full"
+          onClick={() => {
+            nav.popAll()
+            startTour()
+          }}
+        >
+          Avvia il tutorial interattivo
+        </Btn>
+
+        <Card className="mt-3">
           <div className="flex items-center gap-2.5">
             <Tile icon={LayoutGrid} color="#8a8a8a" size={30} />
-            <h2 className="text-[17px] font-semibold">Com’è fatta {APP_NAME}</h2>
+            <h2 className="text-[17px] font-semibold">Struttura di {APP_NAME}</h2>
           </div>
           <div className="mt-1 text-[13px] text-mute">Cinque sezioni nella barra in basso.</div>
           <ul className="mt-3 flex flex-col gap-2.5">
@@ -256,7 +280,7 @@ export default function Guide() {
               )}
               {p.id === 'profilo' && (
                 <div className="mt-3 flex items-center gap-2 border-t border-line pt-3 text-[12.5px] text-mute">
-                  <Trophy size={15} /> Un avviso ti dice quando ne raggiungi uno.
+                  <Trophy size={15} /> Un avviso segnala ogni obiettivo raggiunto.
                 </div>
               )}
             </Card>

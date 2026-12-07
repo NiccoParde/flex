@@ -1,6 +1,7 @@
 /** Avvio dei dati: apre SQLite, migra la vecchia versione localStorage, idrata lo store. */
 import { initDb } from './client'
 import * as repo from './repo'
+import { ensurePack } from '../lib/pack'
 import { setNlpFoods } from '../lib/nlp'
 import { useExDB } from '../lib/exercises'
 import { LEGACY_KEY, useStore } from '../store'
@@ -42,6 +43,8 @@ export function bootData() {
     setNlpFoods(foods)
     useStore.getState().hydrate(user)
     await useExDB.getState().load()
+    // i prodotti italiani sono dentro l'app: si installano in sottofondo al primo avvio e agli aggiornamenti
+    void ensurePack(info.pack?.version).catch((e) => console.warn('[db] pacchetto prodotti', e))
     console.info(`[db] ${info.mode} · seed ${info.seedVersion} · ${foods.length} alimenti${info.pack ? ` · pacchetto ${info.pack.products}` : ''}`)
   })())
 }

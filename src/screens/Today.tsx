@@ -1,4 +1,6 @@
-import { BicepsFlexed, ChevronRight, Dumbbell, Flame, Footprints, Moon, Plus, Scale, Utensils } from 'lucide-react'
+import { BicepsFlexed, ChevronRight, Dumbbell, Flame, Footprints, Moon, Plus, Scale, User, Utensils } from 'lucide-react'
+import Avatar from '../ui/Avatar'
+import { APP_NAME } from '../lib/version'
 import { useMemo, useState } from 'react'
 import { useNav } from '../nav'
 import { currentBF, currentWeight, useStore } from '../store'
@@ -71,7 +73,7 @@ export default function Today() {
     {
       icon: Dumbbell,
       color: '#ff6b5a',
-      label: s.active ? 'Riprendi' : 'Allenati',
+      label: s.active ? 'Riprendi' : 'Allenamento',
       on: () => (s.active ? nav.push(<ActiveWorkout />) : setChooser(true)),
     },
     { icon: Scale, color: '#4f8cff', label: 'Peso', on: () => setWOpen(true) },
@@ -82,13 +84,28 @@ export default function Today() {
     <div className="px-5">
       <div className="stagger">
       <div className="pt-safe">
-        <div className="pt-4 text-[14px] font-medium text-mute">
-          {hello}
-          {s.profile.name ? <span className="text-white">, {s.profile.name}</span> : ''}
+        <div className="flex items-center gap-3 pt-4">
+          <div className="min-w-0 flex-1">
+            <div className="text-[22px] leading-tight font-bold tracking-tight">{APP_NAME} App</div>
+            <div className="truncate text-[14px] font-medium text-mute">
+              {hello}
+              {s.profile.name ? <span className="text-white">, {s.profile.name}</span> : ''}
+            </div>
+          </div>
+          <button data-tour="profilo" aria-label="Profilo" onClick={() => nav.setTab('profilo')} className="press shrink-0 rounded-full">
+            {s.profile.photo || s.profile.name ? (
+              <Avatar p={s.profile} size={42} />
+            ) : (
+              <span className="flex h-[42px] w-[42px] items-center justify-center rounded-full bg-s2">
+                <User size={20} strokeWidth={2.2} />
+              </span>
+            )}
+          </button>
         </div>
       </div>
 
       {/* attività · alimentazione · sonno */}
+      <div data-tour="anelli">
       <Card className="mt-3">
         <div className="flex items-center gap-4">
           <Rings
@@ -119,6 +136,7 @@ export default function Today() {
           </div>
         </div>
       </Card>
+      </div>
 
       {/* HERO calorie */}
       <button onClick={() => nav.setTab('cibo')} className="press mt-5 block w-full px-1 text-left">
@@ -149,7 +167,7 @@ export default function Today() {
       </div>
 
       {/* azioni rapide */}
-      <div className="mt-5 grid grid-cols-4 gap-2">
+      <div data-tour="rapide" className="mt-5 grid grid-cols-4 gap-2">
         {quick.map((q) => (
           <button key={q.label} onClick={q.on} className="press flex flex-col items-center gap-2 rounded-3xl bg-s2 py-3.5">
             <Tile icon={q.icon} color={q.color} size={34} />
@@ -160,7 +178,7 @@ export default function Today() {
 
       {/* acqua */}
       <SectionTitle>Acqua</SectionTitle>
-      <WaterCard date={today} />
+      <WaterCard date={today} compact />
 
       {/* corpo */}
       <Card className="mt-3" onClick={() => nav.setTab('corpo')}>
@@ -244,9 +262,9 @@ export default function Today() {
 
       <button
         onClick={() => nav.push(<AddFood meal={guessMeal()} date={today} />)}
-        className="press mt-6 flex w-full items-center justify-center gap-2 rounded-full border border-line py-3.5 text-[14px] font-semibold"
+        className="press mt-6 mb-6 flex w-full items-center justify-center gap-2 rounded-full border border-line py-3.5 text-[14px] font-semibold"
       >
-        <Plus size={18} /> Registra cosa hai mangiato
+        <Plus size={18} /> Aggiungi cosa hai mangiato
       </button>
 
       </div>
@@ -264,7 +282,7 @@ export default function Today() {
           suffix={manual === 'steps' ? 'passi' : 'ore'}
           className="!h-16 [&_input]:!text-[28px]"
         />
-        <div className="mt-1 text-[12.5px] text-mute">Si aggiorna da solo se colleghi Health Connect nelle impostazioni.</div>
+        <div className="mt-1 text-[12.5px] text-mute">Con Health Connect collegato nelle impostazioni, il dato si aggiorna automaticamente.</div>
         <Btn
           className="mt-4 w-full"
           onClick={() => {

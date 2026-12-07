@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNav } from '../nav'
 import { makeSet, useStore } from '../store'
 import { exName, useExDB } from '../lib/exercises'
-import { dayKey, fmtDay, uid } from '../lib/calc'
+import { dayKey, fmtDay, uid, fmtShort } from '../lib/calc'
 import { photoToJpeg } from '../lib/files'
 import { SET_TYPE_UI } from '../lib/training'
 import { success, tap } from '../lib/native'
@@ -201,17 +201,18 @@ export default function WorkoutEditor({ id }: { id: string }) {
                   <X size={18} />
                 </button>
               </div>
-              <div className="mt-2 grid grid-cols-[40px_1fr_1fr_36px] items-center gap-x-2 text-[11px] font-medium text-dim uppercase">
+              <div className="mt-2 grid grid-cols-[40px_1fr_1fr_40px_36px] items-center gap-x-2 text-[11px] font-medium text-dim uppercase">
                 <span className="text-center">Serie</span>
                 <span className="text-center">kg</span>
                 <span className="text-center">Rip</span>
+                <span className="text-center">Lato</span>
                 <span />
               </div>
               {e.sets.map((s) => {
                 const ui = SET_TYPE_UI[s.type]
                 const label = s.type === 'n' ? String(++n) : ui.short
                 return (
-                  <div key={s.id} className="mt-1.5 grid grid-cols-[40px_1fr_1fr_36px] items-center gap-x-2">
+                  <div key={s.id} className="mt-1.5 grid grid-cols-[40px_1fr_1fr_40px_36px] items-center gap-x-2">
                     <button
                       aria-label={`Tipo di serie: ${ui.long}. Tocca per cambiare`}
                       onClick={() => {
@@ -225,6 +226,16 @@ export default function WorkoutEditor({ id }: { id: string }) {
                     </button>
                     <NumInput optional value={s.kg} onChange={(kg) => upSet(e.id, s.id, { kg })} placeholder="0" className="h-9 w-full rounded-lg !bg-s3 text-center text-[15px] font-semibold" />
                     <NumInput optional int value={s.reps} onChange={(reps) => upSet(e.id, s.id, { reps })} placeholder="0" className="h-9 w-full rounded-lg !bg-s3 text-center text-[15px] font-semibold" />
+                    <button
+                      aria-label={`Lato: ${s.side === 'sx' ? 'sinistro' : s.side === 'dx' ? 'destro' : 'entrambi'}. Tocca per cambiare`}
+                      onClick={() => {
+                        tap()
+                        upSet(e.id, s.id, { side: s.side === 'sx' ? 'dx' : s.side === 'dx' ? undefined : 'sx' })
+                      }}
+                      className={cx('h-9 rounded-lg bg-s3 text-[13px] font-semibold', !s.side && 'text-dim')}
+                    >
+                      {s.side === 'sx' ? 'Sx' : s.side === 'dx' ? 'Dx' : '–'}
+                    </button>
                     <button
                       aria-label="Elimina serie"
                       onClick={() => upEx(e.id, (x) => ({ ...x, sets: x.sets.filter((y) => y.id !== s.id) }))}
@@ -248,7 +259,7 @@ export default function WorkoutEditor({ id }: { id: string }) {
             </div>
           )
         })}
-        <div className="mb-2 px-1 text-[11.5px] text-dim">Tocca il numero della serie per cambiarne il tipo (R riscaldamento, D drop set, C cedimento). Le serie senza ripetizioni non vengono salvate.</div>
+        <div className="mb-2 px-1 text-[11.5px] text-dim">Tocca il numero della serie per cambiarne il tipo (R riscaldamento, D drop set, C cedimento) e «Lato» per gli esercizi con un arto alla volta. Le serie senza ripetizioni non vengono salvate.</div>
         <Btn variant="dark" icon={Plus} className="w-full" onClick={() => nav.push(<ExercisePicker onPick={addExercises} />)}>
           Aggiungi esercizio
         </Btn>
@@ -264,7 +275,7 @@ export default function WorkoutEditor({ id }: { id: string }) {
         onConfirm={remove}
         icon={Trash2}
         title="Eliminare l’allenamento?"
-        sub={`«${w.name}» del ${fmtDay(dayKey(w.start))} verrà cancellato. Non si può annullare.`}
+        sub={`«${w.name}» del ${fmtShort(dayKey(w.start))} verrà eliminato. L’operazione non è reversibile.`}
         action="Elimina"
       />
       <ConfirmSheet

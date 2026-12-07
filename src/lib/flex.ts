@@ -1,5 +1,5 @@
 /**
- * Ponte verso il plugin nativo Android "FlexNative" (chiamata in corso, widget, passi, impostazioni di sistema).
+ * Ponte verso il plugin nativo Android "FlexNative" (chiamata in corso, widget, passi, icona, blocco, impostazioni di sistema).
  * Su web ogni funzione è un no-op che restituisce un valore neutro.
  */
 import { Capacitor, registerPlugin } from '@capacitor/core'
@@ -9,13 +9,27 @@ export const isNative = Capacitor.isNativePlatform()
 export interface WidgetData {
   /** giorno a cui si riferiscono i dati (YYYY-MM-DD): se non è oggi il widget chiede di aprire l'app */
   date: string
+  /** con il blocco privacy i widget non mostrano numeri */
+  locked: boolean
   kcalLeft: number
   kcalPct: number
   workouts: number
   workoutGoal: number
   waterMl: number
   protein: number
+  proteinGoal: number
+  carbs: number
+  carbsGoal: number
+  fat: number
+  fatGoal: number
+  steps: number
+  stepGoal: number
+  colorP: string
+  colorC: string
+  colorF: string
 }
+
+export type WidgetName = 'day' | 'kcal' | 'macro' | 'steps' | 'actions'
 
 export interface StepsStatus {
   /** Google Play services abbastanza recente */
@@ -26,7 +40,11 @@ export interface StepsStatus {
 interface FlexNativePlugin {
   isInCall(): Promise<{ inCall: boolean }>
   setWidgetData(d: WidgetData): Promise<void>
-  pinWidget(): Promise<{ ok: boolean }>
+  pinWidget(o: { name: WidgetName }): Promise<{ ok: boolean }>
+  setIcon(o: { name: string }): Promise<void>
+  biometricAvailable(): Promise<{ ok: boolean }>
+  biometricAuth(): Promise<{ ok: boolean }>
+  setSecure(o: { on: boolean }): Promise<void>
   openNotificationSettings(): Promise<void>
   canExactAlarms(): Promise<{ ok: boolean }>
   openExactAlarmSettings(): Promise<void>
@@ -41,7 +59,13 @@ const Plugin = isNative ? registerPlugin<FlexNativePlugin>('FlexNative') : null
 
 export const isInCall = async () => (Plugin ? (await Plugin.isInCall().catch(() => ({ inCall: false }))).inCall : false)
 export const setWidgetData = (d: WidgetData) => Plugin?.setWidgetData(d).catch(() => {})
-export const pinWidget = async () => (Plugin ? (await Plugin.pinWidget().catch(() => ({ ok: false }))).ok : false)
+export const pinWidget = async (name: WidgetName) => (Plugin ? (await Plugin.pinWidget({ name }).catch(() => ({ ok: false }))).ok : false)
+/** icona nel launcher (es. "braccio_nero"): Android la cambia quando si esce dall'app */
+export const setAppIcon = (name: string) => Plugin?.setIcon({ name }).catch(() => {})
+export const biometricAvailable = async () => (Plugin ? (await Plugin.biometricAvailable().catch(() => ({ ok: false }))).ok : false)
+export const biometricAuth = async () => (Plugin ? (await Plugin.biometricAuth().catch(() => ({ ok: false }))).ok : false)
+/** impedisce schermate e anteprima nelle app recenti */
+export const setSecure = (on: boolean) => Plugin?.setSecure({ on }).catch(() => {})
 export const openNotificationSettings = async () => {
   if (Plugin) await Plugin.openNotificationSettings().catch(() => {})
 }

@@ -6,6 +6,7 @@ import { demoState } from '../lib/demo'
 import type { Goal, Profile } from '../lib/types'
 import { Btn, cx, NumInput, Segmented, Tile } from '../ui/kit'
 import { tap } from '../lib/native'
+import { EMPTY_TASTES, TastesForm } from '../ui/Tastes'
 
 function Stepper({ label, value, unit, onChange, step = 1, min, max }: { label: string; value: number; unit: string; onChange: (v: number) => void; step?: number; min: number; max: number }) {
   return (
@@ -40,11 +41,13 @@ export default function Onboarding() {
   const [p, setP] = useState<Profile>(store.profile)
   const set = (patch: Partial<Profile>) => setP((x) => ({ ...x, ...patch }))
   const t = suggestTargets(p)
+  const [tastes, setTastes] = useState(store.tastes ?? EMPTY_TASTES)
 
   const finish = () => {
     store.setProfile(p)
     store.setAuto(true)
     store.addBody({ date: dayKey(), weight: p.weight, m: {} })
+    store.setTastes(tastes)
     store.finishOnboarding()
   }
 
@@ -57,7 +60,7 @@ export default function Onboarding() {
     <div className="pt-safe pb-safe mx-auto flex h-full max-w-[480px] flex-col bg-black px-5">
       {step > 0 && (
         <div className="mt-3 flex gap-1.5">
-          {[1, 2, 3, 4].map((i) => (
+          {[1, 2, 3, 4, 5].map((i) => (
             <div key={i} className={cx('h-1 flex-1 rounded-full transition-colors', i <= step ? 'bg-accent' : 'bg-s3')} />
           ))}
         </div>
@@ -84,7 +87,7 @@ export default function Onboarding() {
               Inizia
             </Btn>
             <Btn variant="dark" icon={Sparkles} onClick={() => store.importData(demoState())}>
-              Esplora con dati demo
+              Prova con dati dimostrativi
             </Btn>
           </div>
         </div>
@@ -92,7 +95,7 @@ export default function Onboarding() {
 
       {step === 1 && (
         <div className="anim-fade flex flex-1 flex-col">
-          <h2 className="mt-8 mb-6 text-[30px] font-bold tracking-tight">Su di te</h2>
+          <h2 className="mt-8 mb-6 text-[30px] font-bold tracking-tight">Dati personali</h2>
           <div className="flex flex-col gap-3">
             <input
               value={p.name}
@@ -121,7 +124,7 @@ export default function Onboarding() {
 
       {step === 2 && (
         <div className="anim-fade flex flex-1 flex-col">
-          <h2 className="mt-8 mb-6 text-[30px] font-bold tracking-tight">Quanto ti muovi?</h2>
+          <h2 className="mt-8 mb-6 text-[30px] font-bold tracking-tight">Livello di attività</h2>
           <div className="flex flex-col gap-2">
             {ACTIVITY.map((a) => (
               <button
@@ -193,6 +196,19 @@ export default function Onboarding() {
       )}
 
       {step === 4 && (
+        <div className="anim-fade flex min-h-0 flex-1 flex-col">
+          <h2 className="mt-8 text-[30px] font-bold tracking-tight">I tuoi gusti</h2>
+          <p className="mt-1 mb-4 text-[13.5px] text-mute">Le ricette che corrispondono compaiono per prime.</p>
+          <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto pb-4">
+            <TastesForm value={tastes} onChange={setTastes} />
+          </div>
+          <Btn onClick={next} className="mt-2 mb-6">
+            Continua
+          </Btn>
+        </div>
+      )}
+
+      {step === 5 && (
         <div className="anim-fade flex flex-1 flex-col">
           <h2 className="mt-8 text-[30px] font-bold tracking-tight">Il tuo piano</h2>
           <div className="mt-10 text-center">
@@ -218,7 +234,7 @@ export default function Onboarding() {
           <p className="mt-6 text-center text-[13px] text-dim">Mifflin-St Jeor · modificabile dal profilo</p>
           <div className="flex-1" />
           <Btn onClick={finish} className="mb-6">
-            Andiamo
+            Inizia a usare Flex
           </Btn>
         </div>
       )}

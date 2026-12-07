@@ -16,7 +16,9 @@ export function useMedals() {
   const targets = useStore((s) => s.targets)
   const steps = useStore((s) => s.steps)
   const stepGoal = useStore((s) => s.settings.stepGoal)
-  return useMemo(() => computeMedals({ workouts, log, water, body, targets, steps, stepGoal }), [workouts, log, water, body, targets, steps, stepGoal])
+  const counters = useStore((s) => s.counters)
+  const clips = useStore((s) => s.clips.length)
+  return useMemo(() => computeMedals({ workouts, log, water, body, targets, steps, stepGoal, counters, clips }), [workouts, log, water, body, targets, steps, stepGoal, counters, clips])
 }
 
 /** Medaglia: cerchio del colore del livello (bronzo → diamante); se bloccata mostra l'avanzamento */
@@ -54,7 +56,7 @@ function MedalSheet({ m, onClose }: { m: Medal | null; onClose: () => void }) {
               {m.tier}
             </span>
             <span className="num text-mute">
-              livello {m.level} di {m.levels}
+              Livello {m.level} di {m.levels}
             </span>
           </div>
           <div className="mt-3 text-[13px]">{m.unlocked ? <span className="font-semibold text-up">Raggiunto</span> : <span className="num text-mute">{valueText(m)}</span>}</div>

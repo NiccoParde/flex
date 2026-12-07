@@ -89,6 +89,8 @@ async function init() {
   addCol('food_logs', 'slot', 'TEXT')
   addCol('workouts', 'photos', 'TEXT')
   addCol('workout_sets', 'completed_at', 'INTEGER')
+  // 1.5: lato di una serie eseguita con un arto alla volta
+  addCol('workout_sets', 'side', 'TEXT')
   main.exec({ sql: 'INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)', bind: ['schema_version', String(SCHEMA_VERSION)] })
   return {
     mode,
@@ -232,15 +234,6 @@ async function installPack(stream: ReadableStream<Uint8Array>, info: PackInfo) {
   return { products, size }
 }
 
-async function removePack() {
-  dbs.pack?.close()
-  delete dbs.pack
-  if (pool) pool.unlink('/pack.sqlite')
-  else await idbSet('forma-pack.sqlite', undefined)
-  need('main').exec('DELETE FROM packs')
-  persistSoon()
-}
-
 // ------------------------------------------------------------------ RPC
 async function handle(m: Req): Promise<unknown> {
   switch (m.op) {
@@ -268,8 +261,6 @@ async function handle(m: Req): Promise<unknown> {
       return findBarcode(m.code)
     case 'installPack':
       return installPack(m.stream, m.info)
-    case 'removePack':
-      return removePack()
     case 'export':
       return sqlite3.capi.sqlite3_js_db_export(need('main').pointer!)
   }

@@ -57,18 +57,6 @@ export const db = {
     await initDb()
     return call<{ products: number; size: number }>({ op: 'installPack', stream, info }, [stream as unknown as Transferable])
   },
-  packStatus: async () => {
-    await initDb()
-    return call<{ id: string; version: string; products: number; bytes: number; installed_at: number }[]>({
-      op: 'all',
-      db: 'main',
-      sql: 'SELECT id, version, products, bytes, installed_at FROM packs',
-    })
-  },
-  removePack: async () => {
-    await initDb()
-    return call<void>({ op: 'removePack' })
-  },
   exportMain: async () => {
     await initDb()
     return call<Uint8Array>({ op: 'export' })

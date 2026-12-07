@@ -26,7 +26,13 @@ export interface Profile {
   diet?: 'onnivora' | 'vegetariana' | 'vegana' | 'pescetariana'
   /** intolleranze / alimenti da evitare: lattosio, glutine, uova, pesce, secca */
   avoid?: string[]
+  /** profilo d'uso: adatta gli obiettivi senza toccare lo storico */
+  mode?: PlanMode
+  /** dispendio giornaliero ricavato dai dati reali, al posto della formula */
+  tdeeOverride?: number
 }
+
+export type PlanMode = 'standard' | 'viaggio' | 'infortunio'
 
 export interface Targets {
   kcal: number
@@ -107,6 +113,8 @@ export interface WSet {
   rpe?: number | null
   /** istante in cui la serie è stata completata (per il ritmo dell'allenamento) */
   at?: number
+  /** lato, per gli esercizi eseguiti con un braccio o una gamba alla volta */
+  side?: 'sx' | 'dx'
 }
 
 export interface WExercise {
@@ -170,6 +178,11 @@ export interface BodyComp {
   bmr?: number
 }
 
+/** misure che si possono prendere separatamente a sinistra e a destra */
+export const SIDE_MEASURES = ['braccio', 'avambraccio', 'coscia', 'polpaccio'] as const
+export type SideMeasure = (typeof SIDE_MEASURES)[number]
+export type SideKey = `${SideMeasure}_${'sx' | 'dx'}`
+
 export interface BodyEntry {
   id: string
   date: string
@@ -178,6 +191,10 @@ export interface BodyEntry {
   bf?: number
   comp?: BodyComp
   m: Partial<Record<MeasureKey, number>>
+  /** circonferenze separate per lato (cm) */
+  sides?: Partial<Record<SideKey, number>>
+  /** foto della registrazione (id in lib/media) */
+  photos?: string[]
 }
 
 /** Esercizio della libreria (tabella `exercises`) */

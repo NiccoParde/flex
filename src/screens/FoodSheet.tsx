@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react'
 import { useStore } from '../store'
 import { fmtN, scaleN } from '../lib/calc'
 import type { Food, Meal } from '../lib/types'
-import { Btn, cx, NumField, Sheet } from '../ui/kit'
+import { Btn, cap, cx, NumField, Sheet } from '../ui/kit'
 import { CatDot } from '../ui/cat-icons'
 import { MacroSplit } from '../ui/charts'
 
@@ -74,7 +74,7 @@ export default function FoodSheet({
           <div className="text-[19px] leading-tight font-semibold">{food.name}</div>
           <div className="mt-0.5 flex items-center gap-2 text-[13px] text-mute">
             {food.brand && <span className="truncate">{food.brand}</span>}
-            <span>{food.source === 'crea' ? 'Tabelle CREA' : food.source === 'off' ? 'Open Food Facts' : food.id.startsWith('mealdb:') ? 'TheMealDB' : 'Personale'}</span>
+            <span>{food.source === 'crea' ? 'Tabelle CREA' : food.source === 'off' ? 'Open Food Facts' : food.id.startsWith('mealdb:') ? 'TheMealDB' : food.id.startsWith('wb') ? 'Wikibooks' : 'Personale'}</span>
             {food.nutriscore && (
               <span
                 className="rounded px-1.5 text-[11px] font-bold text-[#000] uppercase"
@@ -123,7 +123,7 @@ export default function FoodSheet({
               grams === p.g ? 'bg-accent text-on-accent' : 'bg-s2',
             )}
           >
-            {p.label} {p.label !== `${p.g} g` && <span className="opacity-60">{p.g} g</span>}
+            {cap(p.label)} {p.label !== `${p.g} g` && <span className="opacity-60">{p.g} g</span>}
           </button>
         ))}
       </div>
@@ -164,12 +164,12 @@ export default function FoodSheet({
         <div className="mt-1">
           <NutriRow label="Energia" v={n.kcal} unit="kcal" />
           <NutriRow label="Grassi" v={n.f} dot="var(--color-fat)" />
-          <NutriRow label="di cui saturi" v={food.per100.sat != null ? n.sat : undefined} sub />
+          <NutriRow label="Di cui saturi" v={food.per100.sat != null ? n.sat : undefined} dot="var(--color-sat)" sub />
           <NutriRow label="Carboidrati" v={n.c} dot="var(--color-carb)" />
-          <NutriRow label="di cui zuccheri" v={food.per100.sug != null ? n.sug : undefined} sub />
+          <NutriRow label="Di cui zuccheri" v={food.per100.sug != null ? n.sug : undefined} dot="var(--color-sug)" sub />
           <NutriRow label="Fibre" v={food.per100.fib != null ? n.fib : undefined} dot="var(--color-fib)" />
           <NutriRow label="Proteine" v={n.p} dot="var(--color-pro)" />
-          <NutriRow label="Sale" v={food.per100.salt != null ? n.salt : undefined} />
+          <NutriRow label="Sale" v={food.per100.salt != null ? n.salt : undefined} dot="var(--color-salt)" />
           <div className="pt-2 text-[11.5px] text-dim">Per 100 g: {fmtN(food.per100.kcal)} kcal</div>
         </div>
       </details>

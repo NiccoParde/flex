@@ -1,5 +1,5 @@
-import { BicepsFlexed, Dumbbell, House, User, UtensilsCrossed, type LucideIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { BicepsFlexed, Dumbbell, GraduationCap, House, User, UtensilsCrossed, type LucideIcon } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { NavProvider, useNav, type Tab } from './nav'
 import { useStore } from './store'
 import { bootData } from './db/boot'
@@ -9,15 +9,16 @@ import { setBarColor, setHaptics, tap } from './lib/native'
 import { applyTheme, BG_TONES } from './lib/theme'
 import { setWeekStartDay } from './lib/calc'
 import { App as CapApp } from '@capacitor/app'
-import { clearWorkout, notifStatus, notifyMedal, onNotifReady, requestNotif, showWorkout, syncReminders } from './lib/notify'
+import { clearWorkout, notifStatus, notifyMedal, onNotifReady, onSummaryTap, requestNotif, showWorkout, syncReminders } from './lib/notify'
 import { isInCall, isNative, setWidgetData } from './lib/flex'
 import { computeMedals } from './lib/medals'
 import { healthAvailable, syncHealth } from './lib/health'
-import { unlockAudio } from './lib/sound'
+import { playSound, unlockAudio } from './lib/sound'
 import { enableSteps, syncSteps } from './lib/steps'
 import Splash from './ui/Splash'
-import { cx } from './ui/kit'
+import { Btn, cx, Sheet } from './ui/kit'
 import { Aurora } from './ui/extras'
+import { TastesSheet } from './ui/Tastes'
 import { MedalToast } from './screens/Medals'
 import Today from './screens/Today'
 import Train from './screens/Train'
@@ -26,6 +27,13 @@ import Body from './screens/Body'
 import Profile from './screens/Profile'
 import Onboarding from './screens/Onboarding'
 import ActiveWorkout from './screens/ActiveWorkout'
+import AddFood from './screens/AddFood'
+import StartWorkoutSheet from './screens/StartWorkout'
+import { WeightSheet } from './screens/Body'
+import LockScreen from './ui/LockScreen'
+import Tour, { startTour, useTour } from './ui/Tour'
+import Summaries from './screens/Summaries'
+import { guessMeal } from './lib/nlp'
 
 const TABS: { id: Tab; icon: LucideIcon; label: string }[] = [
   { id: 'oggi', icon: House, label: 'Oggi' },
@@ -38,13 +46,16 @@ const TABS: { id: Tab; icon: LucideIcon; label: string }[] = [
 function TabBar() {
   const nav = useNav()
   return (
-    <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[480px] border-t border-line/60 bg-black/90 backdrop-blur-xl">
-      <div className="flex h-[60px] items-stretch">
+    <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[480px]">
+      {/* nessuno stacco netto: la barra sfuma nel contenuto */}
+      <div aria-hidden className="tabbar-fade pointer-events-none absolute inset-x-0 -top-9 bottom-0" />
+      <div className="relative flex h-[60px] items-stretch">
         {TABS.map((t) => {
           const on = nav.tab === t.id
           return (
             <button
               key={t.id}
+              data-tour={`tab-${t.id}`}
               onClick={() => {
                 tap()
                 nav.setTab(t.id)
@@ -74,7 +85,8 @@ function ActiveBar() {
   return (
     <button
       onClick={() => nav.push(<ActiveWorkout />)}
-      className="anim-pop press fixed inset-x-3 z-30 mx-auto flex max-w-[456px] items-center gap-3 rounded-2xl bg-accent px-4 py-3 text-on-accent shadow-2xl"
+      data-float
+      className="anim-pop press fixed inset-x-3 z-[31] mx-auto flex max-w-[456px] items-center gap-3 rounded-2xl bg-accent px-4 py-3 text-on-accent shadow-2xl"
       style={{ bottom: 'calc(68px + var(--sab))' }}
     >
       <span className="relative flex h-2.5 w-2.5">
@@ -99,8 +111,101 @@ function Shell() {
       </main>
       <ActiveBar />
       <TabBar />
+      <FirstTastes />
+      <TourOffer />
+      <DeepLinks />
+      <Tour />
     </div>
   )
+}
+
+/** dopo i gusti, una sola volta, la proposta del tutorial guidato */
+function TourOffer() {
+  const nav = useNav()
+  const ask = useStore((s) => s.hydrated && s.tastes !== null && !s.tourSeen)
+  const setTourSeen = useStore((s) => s.setTourSeen)
+  const running = useTour((s) => s.step != null)
+  return (
+    <Sheet open={ask && !running && nav.depth === 0} onClose={setTourSeen}>
+      <div className="py-2 text-center">
+        <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-s2">
+          <GraduationCap size={28} />
+        </span>
+        <div className="mt-3 text-[20px] font-bold">Tutorial guidato</div>
+        <div className="mt-1 text-[14px] text-mute">Due minuti per conoscere le funzioni di Flex, direttamente sulle schermate.</div>
+        <Btn
+          className="mt-5 w-full"
+          onClick={() => {
+            setTourSeen()
+            startTour()
+          }}
+        >
+          Avvia il tutorial
+        </Btn>
+        <Btn variant="dark" className="mt-2 w-full" onClick={setTourSeen}>
+          Non ora
+        </Btn>
+      </div>
+    </Sheet>
+  )
+}
+
+/** scorciatoie dell'icona e widget: app.forma.fitness://open/meal | workout | weight */
+function DeepLinks() {
+  const nav = useNav()
+  const hydrated = useStore((s) => s.hydrated)
+  const [sheet, setSheet] = useState<'workout' | 'weight' | null>(null)
+  const go = useRef<(url: string) => void>(() => {})
+  go.current = (url) => {
+    const action = /^app\.forma\.fitness:\/\/open\/(meal|workout|weight)/.exec(url)?.[1]
+    if (!action) return
+    nav.popAll()
+    setSheet(null)
+    if (action === 'meal') {
+      nav.setTab('cibo')
+      nav.push(<AddFood meal={guessMeal()} date={dayKey()} />)
+    } else if (action === 'workout') {
+      nav.setTab('allena')
+      if (useStore.getState().active) nav.push(<ActiveWorkout />)
+      else setSheet('workout')
+    } else {
+      nav.setTab('corpo')
+      setSheet('weight')
+    }
+  }
+  const openSummary = useRef<(kind: number) => void>(() => {})
+  openSummary.current = (kind) => {
+    nav.popAll()
+    // se la settimana o il mese sono appena iniziati, interessa quello concluso
+    nav.push(<Summaries start={kind === 1 ? 'month' : kind === 2 ? 'year' : 'week'} previous={kind === 1 || (kind === 0 && dayKey() === weekStart(dayKey()))} />)
+  }
+  useEffect(() => (hydrated ? onSummaryTap((k) => openSummary.current(k)) : undefined), [hydrated])
+  useEffect(() => {
+    if (!isNative || !hydrated) return
+    // avvio da scorciatoia: una volta sola per apertura dell'app
+    if (!launched) {
+      launched = true
+      void CapApp.getLaunchUrl().then((r) => r?.url && go.current(r.url))
+    }
+    const sub = CapApp.addListener('appUrlOpen', (e) => go.current(e.url))
+    return () => {
+      void sub.then((x) => x.remove())
+    }
+  }, [hydrated])
+  return (
+    <>
+      <StartWorkoutSheet open={sheet === 'workout'} onClose={() => setSheet(null)} />
+      <WeightSheet open={sheet === 'weight'} onClose={() => setSheet(null)} />
+    </>
+  )
+}
+let launched = false
+
+/** chi aggiorna da una versione precedente riceve una volta sola la domanda sui gusti */
+function FirstTastes() {
+  const ask = useStore((s) => s.hydrated && s.tastes === null)
+  const [closed, setClosed] = useState(false)
+  return <TastesSheet first open={ask && !closed} onClose={() => setClosed(true)} />
 }
 
 /** tema, notifiche e impostazioni globali: si aggiornano quando cambiano le impostazioni */
@@ -159,10 +264,11 @@ function useGlobalSettings() {
   useEffect(() => setWeekStartDay(weekStart), [weekStart])
 
   // promemoria ricorrenti
-  const key = JSON.stringify([notif.meals, notif.mealTimes, notif.water, notif.waterEvery, notif.weigh, notif.weighDay, notif.weighTime, notif.train, notif.trainDays, notif.trainTime])
+  const resting = useStore((s) => !!s.profile.mode && s.profile.mode !== 'standard')
+  const key = JSON.stringify([notif.meals, notif.mealTimes, notif.water, notif.waterEvery, notif.weigh, notif.weighDay, notif.weighTime, notif.train, notif.trainDays, notif.trainTime, notif.summary, notif.summaryDay, notif.summaryTime, notif.summaryMonth, notif.summaryYear, resting])
   useEffect(() => {
     if (!hydrated) return
-    const t = setTimeout(() => void syncReminders(notif), 500)
+    const t = setTimeout(() => void syncReminders(notif, resting), 500)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, hydrated, permTick])
@@ -198,14 +304,18 @@ function useCallPause() {
   }, [running, auto])
 }
 
-/** dati del widget della Home */
+/** dati dei widget della Home */
 function useWidgetSync() {
   const hydrated = useStore((s) => s.hydrated)
   const log = useStore((s) => s.log)
   const water = useStore((s) => s.water)
+  const steps = useStore((s) => s.steps)
   const workouts = useStore((s) => s.workouts)
   const targets = useStore((s) => s.targets)
   const notif = useStore((s) => s.settings.notif)
+  const macro = useStore((s) => s.settings.macro)
+  const stepGoal = useStore((s) => s.settings.stepGoal)
+  const locked = useStore((s) => s.lock.on)
   useEffect(() => {
     if (!isNative || !hydrated) return
     const t = setTimeout(() => {
@@ -214,16 +324,27 @@ function useWidgetSync() {
       const ws = weekStart(today)
       void setWidgetData({
         date: today,
+        locked,
         kcalLeft: Math.round(targets.kcal - tot.kcal),
         kcalPct: targets.kcal > 0 ? Math.round((tot.kcal / targets.kcal) * 100) : 0,
         workouts: workouts.filter((w) => dayKey(w.start) >= ws).length,
         workoutGoal: notif.train ? notif.trainDays.length : 0,
         waterMl: water[today] ?? 0,
         protein: Math.round(tot.p),
+        proteinGoal: Math.round(targets.p),
+        carbs: Math.round(tot.c),
+        carbsGoal: Math.round(targets.c),
+        fat: Math.round(tot.f),
+        fatGoal: Math.round(targets.f),
+        steps: steps[today] ?? 0,
+        stepGoal,
+        colorP: macro.p,
+        colorC: macro.c,
+        colorF: macro.f,
       })
     }, 1000)
     return () => clearTimeout(t)
-  }, [hydrated, log, water, workouts, targets, notif.train, notif.trainDays.length])
+  }, [hydrated, log, water, steps, workouts, targets, notif.train, notif.trainDays.length, macro, stepGoal, locked])
 }
 
 /** obiettivi nuovi: avviso nell'app e notifica; la prima volta (e quando cambia l'elenco) registra solo quelli già raggiunti */
@@ -235,16 +356,18 @@ function useMedalWatch() {
   const body = useStore((s) => s.body)
   const targets = useStore((s) => s.targets)
   const steps = useStore((s) => s.steps)
+  const counters = useStore((s) => s.counters)
+  const clips = useStore((s) => s.clips.length)
   useEffect(() => {
     if (!hydrated) return
     const t = setTimeout(() => {
       const st = useStore.getState()
-      const medals = computeMedals({ workouts: st.workouts, log: st.log, water: st.water, body: st.body, targets: st.targets, steps: st.steps, stepGoal: st.settings.stepGoal })
+      const medals = computeMedals({ workouts: st.workouts, log: st.log, water: st.water, body: st.body, targets: st.targets, steps: st.steps, stepGoal: st.settings.stepGoal, counters: st.counters, clips: st.clips.length })
       const got = medals.filter((m) => m.unlocked).map((m) => m.id)
       if (st.medalsSeen == null) return st.setMedals(got, [])
       // nuovi livelli aggiunti da un aggiornamento: chi li ha già raggiunti non riceve una raffica di avvisi
-      if (localStorage.getItem('flex-obiettivi-v') !== '3') {
-        localStorage.setItem('flex-obiettivi-v', '3')
+      if (localStorage.getItem('flex-obiettivi-v') !== '4') {
+        localStorage.setItem('flex-obiettivi-v', '4')
         return st.setMedals([...new Set([...st.medalsSeen, ...got])], [])
       }
       const seen = new Set(st.medalsSeen)
@@ -257,7 +380,7 @@ function useMedalWatch() {
       }
     }, 1200)
     return () => clearTimeout(t)
-  }, [hydrated, workouts, log, water, body, targets, steps])
+  }, [hydrated, workouts, log, water, body, targets, steps, counters, clips])
 }
 
 /** con Health Connect collegato aggiorna passi e sonno all'apertura (al massimo ogni 2 ore) */
@@ -307,7 +430,10 @@ export default function App() {
   const ready = hydrated && shown
   useEffect(() => {
     if (!ready) return
-    const t = setTimeout(() => setGone(true), 550)
+    const t = setTimeout(() => {
+      setGone(true)
+      if (useStore.getState().settings.introSound) playSound('enter')
+    }, 550)
     return () => clearTimeout(t)
   }, [ready])
 
@@ -335,6 +461,7 @@ export default function App() {
           </NavProvider>
         </div>
       )}
+      <LockScreen />
       {!gone && <Splash error={err} leaving={ready} />}
     </>
   )

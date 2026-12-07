@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/widget_root" android:layout_width="match_parent" android:layout_height="match_parent"
+    android:background="@drawable/widget_bg" android:gravity="center_vertical" android:orientation="vertical" android:paddingStart="16dp" android:paddingEnd="16dp" android:paddingTop="10dp" android:paddingBottom="10dp">
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+        <TextView android:id="@+id/w_title" android:layout_width="0dp" android:layout_height="wrap_content" android:text="Macro di oggi" android:textColor="#FFFFFF" android:textSize="13sp" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" android:layout_weight="1" />
+        <TextView android:id="@+id/w_kcal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="1.250 kcal rimaste" android:textColor="#9A9A9A" android:textSize="11.5sp" android:maxLines="1" android:includeFontPadding="false" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:text="Proteine" android:textColor="#9A9A9A" android:textSize="11.5sp" android:maxLines="1" android:includeFontPadding="false" android:layout_weight="1" />
+            <TextView android:id="@+id/w_p" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="92 / 150 g" android:textColor="#FFFFFF" android:textSize="11.5sp" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" />
+        </LinearLayout>
+        <ImageView android:id="@+id/w_bar_p" android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="4dp" android:scaleType="fitXY" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:text="Carboidrati" android:textColor="#9A9A9A" android:textSize="11.5sp" android:maxLines="1" android:includeFontPadding="false" android:layout_weight="1" />
+            <TextView android:id="@+id/w_c" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="140 / 260 g" android:textColor="#FFFFFF" android:textSize="11.5sp" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" />
+        </LinearLayout>
+        <ImageView android:id="@+id/w_bar_c" android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="4dp" android:scaleType="fitXY" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp" android:orientation="vertical">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+            <TextView android:layout_width="0dp" android:layout_height="wrap_content" android:text="Grassi" android:textColor="#9A9A9A" android:textSize="11.5sp" android:maxLines="1" android:includeFontPadding="false" android:layout_weight="1" />
+            <TextView android:id="@+id/w_f" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="41 / 70 g" android:textColor="#FFFFFF" android:textSize="11.5sp" android:maxLines="1" android:includeFontPadding="false" android:textStyle="bold" />
+        </LinearLayout>
+        <ImageView android:id="@+id/w_bar_f" android:layout_width="match_parent" android:layout_height="6dp" android:layout_marginTop="4dp" android:scaleType="fitXY" />
+    </LinearLayout>
+</LinearLayout>

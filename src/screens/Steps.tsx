@@ -26,7 +26,7 @@ function StepsPermission() {
   const status = useStepsStatus((s) => s.status)
   if (!isNative) return <div className="mt-2 text-[12px] text-dim">Il conteggio automatico funziona nell’app sul telefono.</div>
   if (!status || stepsOn(status)) return null
-  if (!status.available) return <div className="mt-2 text-[12.5px] text-warn">Aggiorna Google Play services per contare i passi.</div>
+  if (!status.available) return <div className="mt-2 text-[12.5px] text-warn">Per il conteggio dei passi è necessario aggiornare Google Play services.</div>
   return (
     // il tocco sul pulsante non deve aprire anche il riquadro che lo contiene
     <div onClick={(e) => e.stopPropagation()}>
@@ -66,7 +66,7 @@ export function StepsCard() {
         </Ring>
         <div className="min-w-0 flex-1">
           <div className="num text-[28px] leading-none font-bold tracking-tight">{fmtN(now)}</div>
-          <div className="num mt-1 text-[12.5px] text-mute">passi oggi · obiettivo {fmtN(goal)}</div>
+          <div className="num mt-1 text-[12.5px] text-mute">Passi oggi · obiettivo {fmtN(goal)}</div>
         </div>
         <div className="flex h-11 items-end gap-[3px]" aria-hidden>
           {week.map((d) => (
@@ -128,9 +128,9 @@ export default function StepsScreen() {
         </div>
         <div className="mt-4 grid grid-cols-3 gap-2">
           {[
-            { i: MapPin, c: '#4f8cff', v: `${fmtN(stepsKm(now, height), 2)} km`, l: 'distanza' },
-            { i: Flame, c: '#ff6b5a', v: `${fmtN(stepsKcal(now, height, weight))} kcal`, l: 'bruciate' },
-            { i: Target, c: GREEN, v: `${Math.round((now / goal) * 100)}%`, l: 'obiettivo' },
+            { i: MapPin, c: '#4f8cff', v: `${fmtN(stepsKm(now, height), 2)} km`, l: 'Distanza' },
+            { i: Flame, c: '#ff6b5a', v: `${fmtN(stepsKcal(now, height, weight))} kcal`, l: 'Bruciate' },
+            { i: Target, c: GREEN, v: `${Math.round((now / goal) * 100)}%`, l: 'Obiettivo' },
           ].map((x) => (
             <Card key={x.l} className="!p-3.5">
               <Tile icon={x.i} color={x.c} size={24} />
@@ -162,9 +162,9 @@ export default function StepsScreen() {
           />
           <div className="mt-3 grid grid-cols-3 gap-2 border-t border-line pt-3 text-center">
             {[
-              { l: 'totale', v: fmtN(total) },
-              { l: 'giorno migliore', v: fmtN(best) },
-              { l: 'a obiettivo', v: `${hits} di ${data.length}` },
+              { l: 'Totale', v: fmtN(total) },
+              { l: 'Giorno migliore', v: fmtN(best) },
+              { l: 'A obiettivo', v: `${hits} di ${data.length}` },
             ].map((x) => (
               <div key={x.l}>
                 <div className="num text-[16px] font-semibold">{x.v}</div>

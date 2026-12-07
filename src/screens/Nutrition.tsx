@@ -1,9 +1,10 @@
-import { ChefHat, ChevronLeft, ChevronRight, Clock, Plus, Sparkles, Trash2 } from 'lucide-react'
+import { ChefHat, ChevronLeft, ChevronRight, Clock, CookingPot, Plus, ShoppingCart, Sparkles, Store, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNav } from '../nav'
 import { useStore } from '../store'
 import { addDays, dayKey, dayTotals, dow, entryN, fmtDay, fmtN, fmtShort, sumN } from '../lib/calc'
 import { guessMeal } from '../lib/nlp'
+import { shoppingList } from '../lib/recipes'
 import type { LogEntry } from '../lib/types'
 import { Chart, MacroSplit } from '../ui/charts'
 import { CatDot } from '../ui/cat-icons'
@@ -16,6 +17,9 @@ import { GradeRow, GradeSheet } from '../ui/Grade'
 import { gradeMeal } from '../lib/grade'
 import { BigTitle, Btn, Card, cx, Progress, Segmented, SectionTitle, Sheet, Tile } from '../ui/kit'
 import Recipes from './Recipes'
+import Shopping from './Shopping'
+import Dish from './Dish'
+import Compare from '../ui/Compare'
 import AddFood from './AddFood'
 import FoodSheet, { MEALS } from './FoodSheet'
 
@@ -24,6 +28,7 @@ export default function Nutrition() {
   const { log, targets: t, updateEntry, removeEntry, mealSlots, setMealSlot, removeMealSlot } = useStore()
   const mealTimes = useStore((s) => s.settings.notif.mealTimes)
   const active = useStore((s) => !!s.active)
+  const toBuy = useStore((s) => shoppingList(s.kitchen).filter((i) => !s.kitchen.checked.includes(i.id)).length)
   const [date, setDate] = useState(dayKey())
   const [edit, setEdit] = useState<LogEntry | null>(null)
   const [range, setRange] = useState<'7' | '30'>('7')
@@ -60,10 +65,10 @@ export default function Nutrition() {
     { l: 'Carboidrati', v: tot.c, max: t.c, c: MC.c },
     { l: 'Proteine', v: tot.p, max: t.p, c: MC.p },
     { l: 'Grassi', v: tot.f, max: t.f, c: MC.f },
-    { l: 'Fibre', v: tot.fib, max: t.fib, c: MC.o, dec: 1 },
-    { l: 'Zuccheri', v: tot.sug, max: t.sug, c: MC.o, dec: 1, limit: true },
-    { l: 'Grassi saturi', v: tot.sat, max: Math.round((t.kcal * 0.1) / 9), c: MC.o, dec: 1, limit: true },
-    { l: 'Sale', v: tot.salt, max: t.salt, c: MC.o, dec: 1, limit: true },
+    { l: 'Fibre', v: tot.fib, max: t.fib, c: MC.fib, dec: 1 },
+    { l: 'Zuccheri', v: tot.sug, max: t.sug, c: MC.sug, dec: 1, limit: true },
+    { l: 'Grassi saturi', v: tot.sat, max: Math.round((t.kcal * 0.1) / 9), c: MC.sat, dec: 1, limit: true },
+    { l: 'Sale', v: tot.salt, max: t.salt, c: MC.salt, dec: 1, limit: true },
   ]
 
   return (
@@ -96,7 +101,7 @@ export default function Nutrition() {
           </div>
           <div className={cx('num text-right text-[15px] font-semibold', left >= 0 ? 'text-up' : 'text-down')}>
             {left >= 0 ? fmtN(left) : '+' + fmtN(-left)}
-            <div className="text-[12px] font-medium text-mute">{left >= 0 ? 'rimanenti' : 'in eccesso'}</div>
+            <div className="text-[12px] font-medium text-mute">{left >= 0 ? 'Rimanenti' : 'In eccesso'}</div>
           </div>
         </div>
         <div className="mt-3">
@@ -128,12 +133,24 @@ export default function Nutrition() {
 
       {/* input testo rapido */}
       <button
-        onClick={() => nav.push(<AddFood meal={MEALS[0].v} date={date} />)}
+        data-tour="scrivi"
+        onClick={() => nav.push(<AddFood meal={guessMeal()} date={date} />)}
         className="press mt-3 flex w-full items-center gap-3 rounded-full bg-s2 px-5 py-3.5 text-left"
       >
         <Sparkles size={18} className="text-[#ffd23d]" />
-        <span className="flex-1 text-[15px] text-mute">Scrivi cosa hai mangiato…</span>
+        <span className="flex-1 text-[15px] text-mute">Aggiungi cosa hai mangiato…</span>
       </button>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        {[
+          { icon: Store, color: '#ff6b5a', label: 'Fuori casa', on: () => nav.push(<AddFood meal={guessMeal()} date={date} start="fuori" />) },
+          { icon: CookingPot, color: '#8f5cf7', label: 'Piatto composto', on: () => nav.push(<Dish />) },
+        ].map((x) => (
+          <button key={x.label} onClick={x.on} className="press flex items-center gap-2.5 rounded-2xl bg-s2 px-3.5 py-3 text-left">
+            <Tile icon={x.icon} color={x.color} size={28} />
+            <span className="text-[13.5px] font-semibold">{x.label}</span>
+          </button>
+        ))}
+      </div>
 
       {/* pasti */}
       <div className="stagger">
@@ -211,7 +228,9 @@ export default function Nutrition() {
 
       {/* acqua */}
       <SectionTitle>Acqua</SectionTitle>
-      <WaterCard date={date} />
+      <div data-tour="acqua">
+        <WaterCard date={date} />
+      </div>
 
       {/* storico */}
       <SectionTitle>Andamento</SectionTitle>
@@ -235,24 +254,41 @@ export default function Nutrition() {
 
       {/* ricette */}
       <SectionTitle>Ricette</SectionTitle>
+      <div data-tour="ricette">
       <Card onClick={() => nav.push(<Recipes />)}>
         <div className="flex items-center gap-3">
           <Tile icon={ChefHat} color="#ff9f2f" size={40} />
           <div className="min-w-0 flex-1">
-            <div className="text-[15px] font-semibold">Cucina con quello che hai</div>
-            <div className="text-[12.5px] text-mute">Alimenti in casa, calorie e tempo</div>
+            <div className="text-[15px] font-semibold">Ricette per te</div>
+            <div className="text-[12.5px] text-mute">Dispensa, gusti, calorie e tempo</div>
           </div>
           <ChevronRight size={18} className="text-dim" />
         </div>
       </Card>
+      </div>
+      <Card className="mt-2" onClick={() => nav.push(<Shopping />)}>
+        <div className="flex items-center gap-3">
+          <Tile icon={ShoppingCart} color="#2fd27a" size={40} />
+          <div className="min-w-0 flex-1">
+            <div className="text-[15px] font-semibold">Lista della spesa</div>
+            <div className="num text-[12.5px] text-mute">{toBuy === 0 ? 'Nessuna voce da acquistare' : toBuy === 1 ? '1 voce da acquistare' : `${toBuy} voci da acquistare`}</div>
+          </div>
+          <ChevronRight size={18} className="text-dim" />
+        </div>
+      </Card>
+
+      {/* confronto */}
+      <SectionTitle>Confronto alimenti</SectionTitle>
+      <Compare />
       <div className="h-16" />
 
       {/* pulsante fisso: aggiungi pasto */}
       <div
-        className="pointer-events-none fixed inset-x-0 z-30 mx-auto flex max-w-[480px] justify-end px-5"
+        className="pointer-events-none fixed inset-x-0 z-[31] mx-auto flex max-w-[480px] justify-end px-5"
         style={{ bottom: `calc(${active ? 128 : 76}px + var(--sab))` }}
       >
         <button
+          data-float
           onClick={() => nav.push(<AddFood meal={guessMeal()} date={date} />)}
           className="press pointer-events-auto flex h-13 items-center gap-2 rounded-full bg-accent px-5 text-[15px] font-semibold text-on-accent shadow-[0_8px_30px_rgba(0,0,0,0.55)]"
         >

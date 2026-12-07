@@ -1,5 +1,5 @@
-import { e1rm as estimate1rm, isWorkSet, setVolume, workoutVolume } from './training'
-import type { BodyEntry, Food, LogEntry, Nutr, Profile, Targets, WExercise, Workout } from './types'
+import { e1rm as estimate1rm, isWorkSet, workoutVolume } from './training'
+import type { BodyEntry, LogEntry, Nutr, Profile, Targets, WExercise, Workout } from './types'
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)
 
@@ -25,7 +25,8 @@ export const fmtDay = (k: string) => {
   if (k === addDays(t, -1)) return 'Ieri'
   if (k === addDays(t, 1)) return 'Domani'
   const d = fromKey(k)
-  return `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`
+  const s = `${DAYS[d.getDay()]} ${d.getDate()} ${MONTHS[d.getMonth()]}`
+  return s[0].toUpperCase() + s.slice(1)
 }
 export const fmtShort = (k: string) => {
   const d = fromKey(k)
@@ -87,7 +88,7 @@ export const sumN = (list: Nutr[]): Required<Nutr> =>
 export const entryN = (e: LogEntry) => scaleN(e.food.per100, e.grams)
 export const dayTotals = (log: LogEntry[], date: string) => sumN(log.filter((e) => e.date === date).map(entryN))
 
-export const defaultPortion = (f: Food) => f.portions[0] ?? { label: '100 g', g: 100 }
+
 
 /* ---------- Metabolismo ---------- */
 
@@ -113,10 +114,13 @@ export const tdee = (p: Profile, weight = p.weight, bf?: number) => Math.round(b
 const PROT_KG = { principiante: 1.6, intermedio: 1.8, avanzato: 2.0 } as const
 
 export const suggestTargets = (p: Profile, weight = p.weight, bf?: number): Targets => {
-  const t = tdee(p, weight, bf)
-  const delta = p.goal === 'cut' ? -p.rate * 1100 : p.goal === 'bulk' ? p.rate * 1100 : 0
+  const mode = p.mode ?? 'standard'
+  // in viaggio si mantiene; durante un infortunio ci si muove meno ma servono più proteine
+  const t = (p.tdeeOverride ?? tdee(p, weight, bf)) * (mode === 'infortunio' ? 0.95 : 1)
+  const delta = mode !== 'standard' ? 0 : p.goal === 'cut' ? -p.rate * 1100 : p.goal === 'bulk' ? p.rate * 1100 : 0
   const kcal = Math.round((t + delta) / 10) * 10
-  const perKg = p.experience ? PROT_KG[p.experience] + (p.goal === 'cut' ? 0.3 : 0) : p.goal === 'cut' ? 2.2 : 1.8
+  const perKg =
+    mode === 'infortunio' ? 2 : mode === 'viaggio' ? 1.6 : p.experience ? PROT_KG[p.experience] + (p.goal === 'cut' ? 0.3 : 0) : p.goal === 'cut' ? 2.2 : 1.8
   const pG = Math.round(weight * perKg)
   const fG = Math.round((kcal * 0.27) / 9)
   const cG = Math.max(50, Math.round((kcal - pG * 4 - fG * 9) / 4))
@@ -160,11 +164,6 @@ export const ffmi = (w: number, h: number, bf: number) => {
   return lean / (h / 100) ** 2 + 6.1 * (1.8 - h / 100)
 }
 
-export const latest = <K extends keyof BodyEntry>(body: BodyEntry[], key: K) => {
-  for (let i = body.length - 1; i >= 0; i--) if (body[i][key] != null) return body[i][key]
-  return undefined
-}
-
 export const latestMeasure = (body: BodyEntry[], key: string, skip = 0) => {
   let s = skip
   for (let i = body.length - 1; i >= 0; i--) {
@@ -181,9 +180,6 @@ export const latestMeasure = (body: BodyEntry[], key: string, skip = 0) => {
 
 /** 1RM stimato (Epley + Brzycki, vedi training.ts); 0 se la serie non è stimabile */
 export const e1rm = (kg: number, reps: number) => estimate1rm(kg, reps) ?? 0
-
-/** volume dell'esercizio: Σ peso × reps sulle serie completate */
-export const exVolume = (ex: WExercise) => ex.sets.reduce((a, s) => a + setVolume(s), 0)
 
 export const wVolume = workoutVolume
 

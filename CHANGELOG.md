@@ -2,6 +2,62 @@
 
 La versione si aggiorna a ogni modifica: `src/lib/version.ts`, `android/app/build.gradle` (versionName/versionCode), `package.json`.
 
+## Alpha 1.5 — Flex
+
+**Avvio e Home**
+- Animazione iniziale: linee del movimento più a destra e in alto; versione e "By NiccoParde" più in basso; stesso sfondo della Home; suono breve alla fine della dissolvenza (disattivabile).
+- "Flex App" sopra il benvenuto e profilo in alto a destra.
+- Acqua: solo barra con − e +.
+- Barra delle sezioni sfumata; più spazio in fondo alla schermata.
+
+**Aspetto e testi**
+- Fibre verdi, zuccheri bianchi, grassi saturi arancio, sale viola; ogni colore si imposta da solo.
+- Icona dell'app a scelta (5 disegni × 7 colori).
+- Maiuscole nelle etichette, testi più formali, nomi dei database con iniziale maiuscola.
+- Versione scritta "Alpha 1.5"; crediti © NiccoParde in fondo alle Impostazioni.
+
+**Nutrizione**
+- "Aggiungi cosa hai mangiato" cerca in tutti i database, come "Cerca".
+- "Fuori casa": preset da bar, pizzeria, sushi e fast food con porzione e condimenti.
+- "Piatto composto": ingredienti a crudo e peso cotto → valori per 100 g.
+- Confronto tra due alimenti (ricerca o codice a barre).
+- Prodotti italiani offline inclusi nell'app (campione di 286 prodotti), senza pulsante di download.
+
+**Ricette, dispensa e spesa**
+- Ricettario offline di 3.206 ricette (Wikibooks, italiano e inglese), più TheMealDB quando c'è rete.
+- Gusti alimentari chiesti al primo avvio e modificabili: le ricette che li usano compaiono per prime.
+- Porzioni da 1 a 12: dosi, peso, calorie e spesa si adattano (corretto l'aumento delle calorie diminuendo le porzioni).
+- Ingredienti da acquistare: nessuno, un numero, oppure "Necessari".
+- Dispensa con scadenza e scorta facoltative; lista della spesa da ricette pianificate e scorte in esaurimento.
+
+**Allenamento**
+- Timer: cronometro, intervalli, EMOM, AMRAP.
+- Durante la seduta: tasti grandi e contrasto alto per l'uso con una mano.
+- Lato sinistro/destro per le serie; galleria foto e video per esercizio con sovrapposizione dell'ultimo scatto.
+- Recupero muscolare stimato; riepilogo della seduta condivisibile come testo.
+
+**Corpo**
+- Viste frontale, laterale, posteriore e blocco della rotazione.
+- Pulsante "Misurazione"; registrazioni con foto, apribili, modificabili ed eliminabili con conferma.
+- Guida ai punti di misura, media mobile a 7 e 14 giorni, dispendio reale stimato, avviso di stallo o calo rapido.
+- Foto "prima / ora" con i dati, simmetria destra/sinistra, "Sopra la media" e "Sotto la media".
+- Etichette dei grafici sempre leggibili: i pulsanti flottanti si spostano.
+
+**Riepiloghi, obiettivi e guida**
+- Riepiloghi di settimana, mese e anno in PDF, testo o CSV, con parti a scelta e note.
+- Notifiche dei riepiloghi: giorno e ora a scelta per la settimana, più mensile e annuale.
+- Nuovi obiettivi per le nuove funzioni.
+- Tutorial interattivo con riflettore sugli elementi; guida riscritta con schermate nuove.
+
+**Android e privacy**
+- Widget: Giornata, Calorie, Passi, Macro, Azioni rapide.
+- Scorciatoie sull'icona: Pasto, Allenamento, Peso.
+- Blocco privacy con PIN e biometria (non cifra i dati).
+- Profili d'uso: Standard, Viaggio, Infortunio.
+
+**Pulizia**
+- Tolti codice, classi CSS e risorse Android non più usati; l'anteprima di sviluppo non finisce più nell'APK.
+
 ## 1.4-alpha — Flex
 
 **Home**

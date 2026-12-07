@@ -3,6 +3,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useNav } from '../nav'
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
+/** iniziale maiuscola per le etichette che arrivano dai dati (es. porzioni) */
+export const cap = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s)
 
 /** Iconcina colorata quadrata (stile impostazioni) */
 export function Tile({ icon: I, color, size = 30 }: { icon: LucideIcon; color: string; size?: number }) {
@@ -11,7 +13,8 @@ export function Tile({ icon: I, color, size = 30 }: { icon: LucideIcon; color: s
       className="inline-flex shrink-0 items-center justify-center rounded-[9px]"
       style={{ width: size, height: size, background: color }}
     >
-      <I size={size * 0.56} strokeWidth={2.4} color="#fff" />
+      {/* sui colori dei nutrienti l'icona segue la luminosità (es. nera sullo zucchero bianco) */}
+      <I size={size * 0.56} strokeWidth={2.4} style={{ color: color.startsWith('var(--color-') ? `var(--on-${color.slice(12, -1)}, #fff)` : '#fff' }} />
     </span>
   )
 }
@@ -562,24 +565,6 @@ export function Empty({ icon: I, title, sub, action }: { icon: LucideIcon; title
       <div className="text-[16px] font-semibold">{title}</div>
       {sub && <div className="mt-1 max-w-[260px] text-[14px] text-mute">{sub}</div>}
       {action && <div className="mt-5">{action}</div>}
-    </div>
-  )
-}
-
-export function Stat({ label, value, unit, delta, good }: { label: string; value: ReactNode; unit?: string; delta?: number | null; good?: 'up' | 'down' }) {
-  const col = delta == null || delta === 0 ? 'text-mute' : (delta > 0) === (good !== 'down') ? 'text-up' : 'text-down'
-  return (
-    <div>
-      <div className="text-[12px] font-medium text-mute">{label}</div>
-      <div className="num mt-0.5 text-[20px] font-semibold">
-        {value}
-        {unit && <span className="ml-0.5 text-[13px] font-medium text-mute">{unit}</span>}
-      </div>
-      {delta != null && (
-        <div className={cx('num text-[12px] font-medium', col)}>
-          {delta > 0 ? '▲' : delta < 0 ? '▼' : '•'} {Math.abs(Math.round(delta * 10) / 10).toString().replace('.', ',')}
-        </div>
-      )}
     </div>
   )
 }

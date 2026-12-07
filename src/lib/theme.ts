@@ -23,9 +23,13 @@ export interface NotifSettings {
   trainTime: string
   /** obiettivi e record raggiunti */
   medals: boolean
-  /** riepilogo della settimana, la domenica sera */
+  /** riepilogo della settimana */
   summary: boolean
+  summaryDay: number // 0 = domenica
   summaryTime: string
+  /** riepilogo del mese (il giorno 1) e dell'anno (31 dicembre) */
+  summaryMonth: boolean
+  summaryYear: boolean
 }
 
 /** volumi dei suoni dell'app (0–1) */
@@ -37,13 +41,23 @@ export interface Volumes {
   notif: number
 }
 
+/** un colore per ogni nutriente */
+export interface MacroColors {
+  c: string
+  p: string
+  f: string
+  fib: string
+  sug: string
+  sat: string
+  salt: string
+}
+
 export interface Settings {
   accent: string
   bg: BgTone
   /** colore dei testi: 'auto' segue lo sfondo (bianco sugli scuri, nero sui chiari) */
   text: string
-  /** carboidrati, proteine, grassi, altro */
-  macro: { c: string; p: string; f: string; o: string }
+  macro: MacroColors
   haptics: boolean
   /** 1 = lunedì, 0 = domenica */
   weekStart: 0 | 1
@@ -63,10 +77,18 @@ export interface Settings {
   glassMl: number
   /** obiettivo di passi al giorno */
   stepGoal: number
+  /** icona dell'app sul telefono */
+  icon: { glyph: string; color: string }
+  /** modello 3D in rotazione automatica */
+  bodySpin: boolean
+  /** durante l'allenamento: pulsanti grandi e contrasto elevato */
+  bigMode: boolean
+  /** suono all'apertura */
+  introSound: boolean
 }
 
-/** proteine rosse, carboidrati ambra, grassi grigio, altro verde */
-export const MACRO_DEFAULT = { c: '#d28e05', p: '#e5484d', f: '#9a9aa4', o: '#0aac23' }
+/** proteine rosse, carboidrati ambra, grassi grigi, fibre verdi, zuccheri bianchi, saturi corallo, sale viola */
+export const MACRO_DEFAULT: MacroColors = { c: '#d28e05', p: '#e5484d', f: '#9a9aa4', fib: '#0aac23', sug: '#ffffff', sat: '#ff7a45', salt: '#a78bfa' }
 
 export const DEFAULT_SETTINGS: Settings = {
   accent: '#ffffff',
@@ -90,7 +112,10 @@ export const DEFAULT_SETTINGS: Settings = {
     trainTime: '18:00',
     medals: true,
     summary: false,
+    summaryDay: 0,
     summaryTime: '20:00',
+    summaryMonth: false,
+    summaryYear: false,
   },
   charts: {},
   health: false,
@@ -100,6 +125,10 @@ export const DEFAULT_SETTINGS: Settings = {
   autoPause: true,
   glassMl: 200,
   stepGoal: 8000,
+  icon: { glyph: 'braccio', color: 'nero' },
+  bodySpin: true,
+  bigMode: false,
+  introSound: true,
 }
 
 export interface Tone {
@@ -138,7 +167,7 @@ export const BG_TONES: Record<BgTone, Tone> = {
 }
 
 export const ACCENTS = ['#ffffff', '#2fd27a', '#338ced', '#a78bfa', '#e24d8b', '#ff9f0a', '#ffd60a', '#ff5a5f']
-export const MACRO_SWATCHES = ['#d28e05', '#e5484d', '#9a9aa4', '#0aac23', '#338ced', '#a78bfa', '#e24d8b', '#22b8f0', '#ff7a45', '#ffd60a']
+export const MACRO_SWATCHES = ['#d28e05', '#e5484d', '#9a9aa4', '#0aac23', '#ffffff', '#ff7a45', '#a78bfa', '#338ced', '#e24d8b', '#22b8f0', '#ffd60a']
 /** colori dei testi proposti, diversi per sfondi scuri e chiari */
 export const TEXT_SWATCHES = {
   dark: ['#ffffff', '#e8e6e0', '#f5e9c8', '#cfe3ff', '#cdf5dc', '#ffd9e4', '#e4dbff', '#ffd9b8'],
@@ -211,10 +240,21 @@ export function applyTheme(s: Pick<Settings, 'accent' | 'bg' | 'macro' | 'text'>
   r.setProperty('--color-line', t.line)
   r.setProperty('--color-accent', accent)
   r.setProperty('--color-on-accent', onColor(accent))
-  r.setProperty('--color-carb', s.macro.c)
-  r.setProperty('--color-pro', s.macro.p)
-  r.setProperty('--color-fat', s.macro.f)
-  r.setProperty('--color-fib', s.macro.o)
+  // un colore quasi uguale allo sfondo (es. bianco sui temi chiari) nelle barre diventa quello dei testi
+  const vis = (c: string) => accentFor(c, ink, s.bg)
+  // --on-x: colore dell'icona sopra il quadratino di quel nutriente (nera su colori chiari)
+  for (const [name, c] of [
+    ['carb', s.macro.c],
+    ['pro', s.macro.p],
+    ['fat', s.macro.f],
+    ['fib', s.macro.fib],
+    ['sug', s.macro.sug],
+    ['sat', s.macro.sat],
+    ['salt', s.macro.salt],
+  ]) {
+    r.setProperty(`--color-${name}`, vis(c))
+    r.setProperty(`--on-${name}`, onColor(vis(c)))
+  }
   r.setProperty('--color-up', t.light ? '#0f8a4a' : '#2fd27a')
   r.setProperty('--color-down', t.light ? '#d32f36' : '#ff5a5f')
   r.setProperty('--color-water', t.light ? '#0a95cc' : '#22b8f0')
@@ -229,5 +269,8 @@ export const MC = {
   c: 'var(--color-carb)',
   p: 'var(--color-pro)',
   f: 'var(--color-fat)',
-  o: 'var(--color-fib)',
+  fib: 'var(--color-fib)',
+  sug: 'var(--color-sug)',
+  sat: 'var(--color-sat)',
+  salt: 'var(--color-salt)',
 }

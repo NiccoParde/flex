@@ -177,6 +177,3 @@ export function loadAnatomy(): Promise<Anatomy> {
 
 /** nome del fascio del deltoide dato l'indice di materiale */
 export const DELT_PARTS: MuscleId[] = ['front-delt', 'side-delt', 'rear-delt']
-
-export const ANAT_CREDIT =
-  'Modello anatomico: BodyParts3D, © The Database Center for Life Science, licenza CC Attribution-Share Alike 2.1 Japan (versione glTF: organui/muscles-3d).'

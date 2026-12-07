@@ -30,8 +30,14 @@ export default function Body3D({
   heat,
   selected,
   onPick,
+  view,
+  spin = true,
 }: {
   height: number
+  /** vista richiesta (n cambia a ogni tocco, anche sulla stessa vista) */
+  view?: { side: 'front' | 'side' | 'back'; n: number }
+  /** rotazione automatica */
+  spin?: boolean
   focus?: MeasureKey | null
   /** intensità 0-1 per muscolo (carico recente): se presente colora il modello con la mappa termica */
   heat?: Partial<Record<MuscleId, number>>
@@ -41,6 +47,9 @@ export default function Body3D({
   const pick = useRef(onPick)
   pick.current = onPick
   const host = useRef<HTMLDivElement>(null)
+  const turning = useRef(spin)
+  turning.current = spin
+  const orbit = useRef<{ camera: THREE.PerspectiveCamera; controls: OrbitControls } | null>(null)
   const [failed, setFailed] = useState(false)
   const st = useRef<{
     scene: THREE.Scene
@@ -83,7 +92,7 @@ export default function Body3D({
     controls.maxDistance = 520
     controls.minPolarAngle = Math.PI * 0.12
     controls.maxPolarAngle = Math.PI * 0.68
-    controls.autoRotate = true
+    controls.autoRotate = turning.current
     controls.autoRotateSpeed = 1.6
     controls.enableDamping = true
     controls.target.set(0, 2, 0)
@@ -93,8 +102,9 @@ export default function Body3D({
       clearTimeout(idle)
     })
     controls.addEventListener('end', () => {
-      idle = setTimeout(() => (controls.autoRotate = true), 4000)
+      idle = setTimeout(() => (controls.autoRotate = turning.current), 4000)
     })
+    orbit.current = { camera, controls }
 
     // tocco su un muscolo (senza trascinamento)
     let down: [number, number] | null = null
@@ -147,6 +157,20 @@ export default function Body3D({
     }
     return () => st.current?.dispose()
   }, [])
+
+  useEffect(() => {
+    if (orbit.current) orbit.current.controls.autoRotate = spin
+  }, [spin])
+
+  // vista frontale, laterale o posteriore: stessa distanza, nuova direzione
+  useEffect(() => {
+    const o = orbit.current
+    if (!o || !view) return
+    const d = Math.hypot(o.camera.position.x, o.camera.position.z) || 420
+    const a = view.side === 'front' ? 0 : view.side === 'side' ? Math.PI / 2 : Math.PI
+    o.camera.position.set(Math.sin(a) * d, 10, Math.cos(a) * d)
+    o.controls.update()
+  }, [view])
 
   // (ri)colora il modello
   useEffect(() => {

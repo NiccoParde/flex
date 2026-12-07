@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="icon_nero">#000000</color>
+    <color name="icon_bianco">#FFFFFF</color>
+    <color name="icon_viola">#6D4AFF</color>
+    <color name="icon_blu">#1F6FEB</color>
+    <color name="icon_verde">#12A150</color>
+    <color name="icon_rosso">#E5484D</color>
+    <color name="icon_arancio">#F08C00</color>
+</resources>

@@ -1,4 +1,4 @@
-import { Award, Bell, BookOpen, BellRing, CalendarCheck, ChevronRight, Database, Download, Droplets, FileJson, GlassWater, FileSpreadsheet, HeartPulse, Info, LayoutGrid, PhoneCall, Palette, Scale, Sparkles, Timer, Trash2, Upload, Utensils, Vibrate, Volume2, Dumbbell, type LucideIcon } from 'lucide-react'
+import { Award, Bell, BookOpen, BellRing, CalendarCheck, ChevronRight, Database, Download, Droplets, FileJson, GlassWater, FileSpreadsheet, HeartPulse, Info, LayoutGrid, PhoneCall, Palette, Scale, GraduationCap, ShieldCheck, Smartphone, Music, Heart, FileText, CalendarRange, CalendarDays, Share2, Sparkles, Timer, Trash2, Upload, Utensils, Vibrate, Volume2, Dumbbell, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useStore } from '../store'
 import { useExDB } from '../lib/exercises'
@@ -8,7 +8,15 @@ import { exportBackup, importBackup } from '../lib/backup'
 import { readTextFile, saveTextFile } from '../lib/files'
 import { connectHealth, healthAvailable, openHealthSettings, openHealthStore, showHealthPrivacy, syncHealth, type HealthAvail } from '../lib/health'
 import { canNotify, notifStatus, requestNotif, testNotification, type NotifStatus } from '../lib/notify'
-import { canExactAlarms, openExactAlarmSettings, openNotificationSettings, pinWidget } from '../lib/flex'
+import { canExactAlarms, openExactAlarmSettings, openNotificationSettings } from '../lib/flex'
+import { ICON_COLORS, ICON_GLYPHS } from '../lib/appIcon'
+import type { PlanMode } from '../lib/types'
+import { TastesSheet } from '../ui/Tastes'
+import AppIcon from './AppIcon'
+import Privacy from './Privacy'
+import Widgets from './Widgets'
+import Summaries from './Summaries'
+import { startTour } from '../ui/Tour'
 import { playSound } from '../lib/sound'
 import { success, tap } from '../lib/native'
 import { App as CapApp } from '@capacitor/app'
@@ -17,8 +25,7 @@ import { BG_TONES, MC, type NotifSettings, type Volumes } from '../lib/theme'
 import { useNav } from '../nav'
 import Colors from './Colors'
 import Guide from './Guide'
-import { APP_BUILD, APP_NAME, APP_VERSION } from '../lib/version'
-import OfflinePack from '../ui/OfflinePack'
+import { APP_NAME, APP_VERSION } from '../lib/version'
 import { RestRow } from '../ui/RestPicker'
 import { Btn, Card, ConfirmSheet, cx, Header, Segmented, SectionTitle, Stepper, Tile, Toggle } from '../ui/kit'
 import DataSheet from './DataTransfer'
@@ -75,6 +82,12 @@ function DayChips({ value, onToggle }: { value: number[]; onToggle: (d: number) 
   )
 }
 
+const MODES: Record<PlanMode, string> = {
+  standard: 'Obiettivi secondo il tuo profilo: dimagrimento, mantenimento o massa.',
+  viaggio: 'Calorie di mantenimento e proteine più flessibili. Promemoria di allenamento sospesi.',
+  infortunio: 'Calorie di mantenimento leggermente ridotte e più proteine. Promemoria di allenamento sospesi.',
+}
+
 const DAYS = ['D', 'L', 'M', 'M', 'G', 'V', 'S']
 const DAYS_FULL = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato']
 
@@ -98,7 +111,12 @@ export default function Settings() {
   const [busy, setBusy] = useState(false)
   const [ns, setNs] = useState<NotifStatus>('unsupported')
   const [hmsg, setHmsg] = useState('')
-  const [wmsg, setWmsg] = useState('')
+  const [tastes, setTastes] = useState(false)
+  const mode = useStore((x) => x.profile.mode ?? 'standard')
+  const setMode = useStore((x) => x.setMode)
+  const locked = useStore((x) => x.lock.on)
+  const glyph = ICON_GLYPHS.find((g) => g.id === s.icon.glyph) ?? ICON_GLYPHS[0]
+  const iconColor = ICON_COLORS.find((c) => c.id === s.icon.color) ?? ICON_COLORS[0]
   const [tmsg, setTmsg] = useState('')
   const [exact, setExact] = useState(true)
   const file = useRef<HTMLInputElement>(null)
@@ -180,11 +198,6 @@ export default function Settings() {
     else void sync()
   }
 
-  const addWidget = async () => {
-    const ok = await pinWidget()
-    setWmsg(ok ? 'Conferma l’aggiunta nella schermata che si è aperta' : 'Tieni premuto sulla Home → Widget → Flex')
-  }
-
   const exportHeat = () => {
     const out = Object.fromEntries(([7, 30, 90] as const).map((d) => [d, muscleHeatmap(workouts, byId, d)]))
     return saveTextFile(`flex-muscoli-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(out, null, 2), 'application/json')
@@ -194,6 +207,24 @@ export default function Settings() {
     <div className="pb-16">
       <Header title="Impostazioni" />
       <div className="px-5">
+        {/* profilo d'uso */}
+        <SectionTitle>Profilo d’uso</SectionTitle>
+        <Card>
+          <Segmented
+            value={mode}
+            onChange={(v) => {
+              tap()
+              setMode(v)
+            }}
+            options={[
+              { v: 'standard', label: 'Standard' },
+              { v: 'viaggio', label: 'Viaggio' },
+              { v: 'infortunio', label: 'Infortunio' },
+            ]}
+          />
+          <div className="mt-2.5 text-[12.5px] leading-snug text-mute">{MODES[mode]} Lo storico resta invariato.</div>
+        </Card>
+
         {/* aspetto */}
         <SectionTitle>Aspetto</SectionTitle>
         <Card className="!py-1.5">
@@ -212,6 +243,32 @@ export default function Settings() {
               </span>
             }
           />
+          <div className="border-t border-line" />
+          <Line
+            icon={Smartphone}
+            color="#4f8cff"
+            label="Icona dell’app"
+            sub={`${glyph.label} · ${iconColor.label.toLowerCase()}`}
+            onClick={() => nav.push(<AppIcon />)}
+            right={
+              <span className="flex items-center gap-1">
+                <span className="flex h-8 w-8 items-center justify-center rounded-[10px] border border-line" style={{ background: iconColor.bg, color: iconColor.ink }}>
+                  <glyph.icon size={17} />
+                </span>
+                <ChevronRight size={18} className="text-dim" />
+              </span>
+            }
+          />
+          <div className="border-t border-line" />
+          <Line icon={LayoutGrid} color="#2fd27a" label="Widget" sub="Cinque formati per la schermata Home" onClick={() => nav.push(<Widgets />)} right={<ChevronRight size={18} className="text-dim" />} />
+        </Card>
+
+        {/* preferenze e riservatezza */}
+        <SectionTitle>Preferenze e privacy</SectionTitle>
+        <Card className="!py-1.5">
+          <Line icon={Heart} color="#ff4fa0" label="Gusti alimentari" sub="Cucine, alimenti preferiti e non graditi: ordinano le ricette" onClick={() => setTastes(true)} right={<ChevronRight size={18} className="text-dim" />} />
+          <div className="border-t border-line" />
+          <Line icon={ShieldCheck} color="#2fd27a" label="Blocco privacy" sub={locked ? 'Attivo' : 'PIN, impronta o volto'} onClick={() => nav.push(<Privacy />)} right={<ChevronRight size={18} className="text-dim" />} />
         </Card>
 
         {/* allenamento */}
@@ -246,6 +303,27 @@ export default function Settings() {
         <SectionTitle>Suoni e volumi</SectionTitle>
         <Card className="!py-2">
           <Line icon={Volume2} color="#a78bfa" label="Suoni" sub="Fine serie, record e fine recupero" right={<Toggle on={s.sounds} onChange={(sounds) => set({ sounds })} label="Suoni" />} />
+          {s.sounds && (
+            <>
+              <div className="border-t border-line" />
+              <Line
+                icon={Music}
+                color="#22c3a6"
+                label="Suono di apertura"
+                sub="Un breve accordo dopo il caricamento"
+                right={
+                  <Toggle
+                    on={s.introSound}
+                    label="Suono di apertura"
+                    onChange={(introSound) => {
+                      set({ introSound })
+                      if (introSound) playSound('enter')
+                    }}
+                  />
+                }
+              />
+            </>
+          )}
           {s.sounds && (
             <div className="anim-fade flex flex-col gap-3 border-t border-line pt-3 pb-2">
               {(
@@ -315,7 +393,7 @@ export default function Settings() {
                 value={String(n.waterEvery)}
                 onChange={(v) => setN({ waterEvery: Number(v) })}
                 options={[
-                  { v: '1', label: 'ogni 1 h' },
+                  { v: '1', label: 'Ogni 1 h' },
                   { v: '2', label: '2 h' },
                   { v: '3', label: '3 h' },
                   { v: '4', label: '4 h' },
@@ -354,13 +432,34 @@ export default function Settings() {
           <div className="border-t border-line" />
           <Line icon={Award} color="#ffd60a" label="Obiettivi e record" sub="Quando ne raggiungi uno" right={<Toggle on={n.medals} onChange={(v) => toggleN({ medals: v })} label="Obiettivi e record" />} />
           <div className="border-t border-line" />
-          <Line icon={LayoutGrid} color="#d65cff" label="Riepilogo settimanale" sub="La domenica sera" right={<Toggle on={n.summary} onChange={(v) => toggleN({ summary: v })} label="Riepilogo settimanale" />} />
+          <Line icon={FileText} color="#d65cff" label="Riepilogo settimanale" sub={`Ogni ${DAYS_FULL[n.summaryDay].toLowerCase()}`} right={<Toggle on={n.summary} onChange={(v) => toggleN({ summary: v })} label="Riepilogo settimanale" />} />
           {n.summary && (
-            <div className="anim-fade flex items-center justify-between pb-2">
-              <span className="text-[13px] text-mute">Orario</span>
-              <TimeField value={n.summaryTime} title="Orario riepilogo" onChange={(v) => setN({ summaryTime: v })} />
+            <div className="anim-fade flex gap-1 pb-2">
+              {[1, 2, 3, 4, 5, 6, 0].map((d) => (
+                <button
+                  key={d}
+                  aria-label={DAYS_FULL[d]}
+                  aria-pressed={n.summaryDay === d}
+                  onClick={() => setN({ summaryDay: d })}
+                  className={cx('h-9 flex-1 rounded-full text-[13px] font-semibold', n.summaryDay === d ? 'bg-accent text-on-accent' : 'bg-s3 text-mute')}
+                >
+                  {DAYS[d]}
+                </button>
+              ))}
             </div>
           )}
+          <div className="border-t border-line" />
+          <Line icon={CalendarRange} color="#8f7bff" label="Riepilogo mensile" sub="Il primo giorno del mese" right={<Toggle on={n.summaryMonth} onChange={(v) => toggleN({ summaryMonth: v })} label="Riepilogo mensile" />} />
+          <div className="border-t border-line" />
+          <Line icon={CalendarDays} color="#4f8cff" label="Riepilogo annuale" sub="Il 31 dicembre" right={<Toggle on={n.summaryYear} onChange={(v) => toggleN({ summaryYear: v })} label="Riepilogo annuale" />} />
+          {(n.summary || n.summaryMonth || n.summaryYear) && (
+            <div className="anim-fade flex items-center justify-between pb-2">
+              <span className="text-[13px] text-mute">Orario dei riepiloghi</span>
+              <TimeField value={n.summaryTime} title="Orario riepiloghi" onChange={(v) => setN({ summaryTime: v })} />
+            </div>
+          )}
+          <div className="border-t border-line" />
+          <Line icon={Share2} color="#22c3a6" label="Apri i riepiloghi" sub="PDF, testo o CSV da condividere" onClick={() => nav.push(<Summaries />)} right={<ChevronRight size={18} className="text-dim" />} />
           {canNotify && (
             <>
               <div className="border-t border-line" />
@@ -376,13 +475,6 @@ export default function Settings() {
               {tmsg && <div className="pb-2 pl-[42px] text-[12.5px] text-warn">{tmsg}</div>}
             </>
           )}
-        </Card>
-
-        {/* widget */}
-        <SectionTitle>Widget</SectionTitle>
-        <Card className="!py-2">
-          <Line icon={LayoutGrid} color="#2fd27a" label="Widget per la Home" sub="Calorie, allenamenti e acqua di oggi" onClick={addWidget} right={<span className="rounded-full bg-s3 px-3 py-1 text-[12.5px] font-semibold">Aggiungi</span>} />
-          {wmsg && <div className="pb-2 pl-[42px] text-[12.5px] text-warn">{wmsg}</div>}
         </Card>
 
         {/* salute */}
@@ -462,24 +554,29 @@ export default function Settings() {
           }}
         />
 
-        <SectionTitle>Offline</SectionTitle>
-        <OfflinePack />
-
         <SectionTitle>Info</SectionTitle>
         <Card className="!py-1.5">
-          <Line icon={BookOpen} color="#4f8cff" label="Guida di Flex" sub="Sezioni, voti, ricette e funzioni" onClick={() => nav.push(<Guide />)} right={<ChevronRight size={18} className="text-dim" />} />
-          <Line icon={Database} color="#ff9f2f" label="Ricette" right={<span className="text-[13.5px] text-mute">TheMealDB</span>} />
-          <Line icon={Database} color="#22c3a6" label="Alimenti generici" right={<span className="text-[13.5px] text-mute">CREA · USDA · cucina europea</span>} />
-          <Line icon={Database} color="#ff8a3d" label="Prodotti confezionati" right={<span className="text-[13.5px] text-mute">Open Food Facts · Europa</span>} />
-          <Line icon={Database} color="#d65cff" label="Esercizi" right={<span className="text-[13.5px] text-mute">free-exercise-db</span>} />
+          <Line icon={GraduationCap} color="#2fd27a" label="Tutorial interattivo" sub="Un giro guidato tra le sezioni" onClick={startTour} right={<ChevronRight size={18} className="text-dim" />} />
+          <Line icon={BookOpen} color="#4f8cff" label="Guida di Flex" sub="Descrizione di sezioni e funzioni" onClick={() => nav.push(<Guide />)} right={<ChevronRight size={18} className="text-dim" />} />
+          <Line icon={Database} color="#ff9f2f" label="Ricette" right={<span className="text-[13.5px] text-mute">Wikibooks · TheMealDB</span>} />
+          <Line icon={Database} color="#22c3a6" label="Alimenti generici" right={<span className="text-[13.5px] text-mute">CREA · USDA · Cucina Europea</span>} />
+          <Line icon={Database} color="#ff8a3d" label="Prodotti confezionati" right={<span className="text-[13.5px] text-mute">Open Food Facts · Italia ed Europa</span>} />
+          <Line icon={Database} color="#d65cff" label="Esercizi" right={<span className="text-[13.5px] text-mute">Free Exercise DB</span>} />
           <Line icon={Database} color="#338ced" label="Modello 3D" right={<span className="text-[13.5px] text-mute">BodyParts3D</span>} />
-          <Line icon={Info} color="#8a8a8a" label="Versione" right={<span className="num text-[13.5px] text-mute">{APP_NAME} {APP_VERSION} ({APP_BUILD})</span>} />
+          <Line icon={Info} color="#8a8a8a" label="Versione" right={<span className="num text-[13.5px] text-mute">{APP_NAME} {APP_VERSION}</span>} />
         </Card>
         <div className="mt-4 px-1 text-[11.5px] leading-relaxed text-dim">I valori nutrizionali sono indicativi. {APP_NAME} non sostituisce il parere di un medico o di un nutrizionista.</div>
         <div className="mt-2 px-1 text-[11.5px] leading-relaxed text-dim">Modello anatomico: BodyParts3D, © The Database Center for Life Science, licenza CC Attribution-Share Alike 2.1 Japan.</div>
+        <div className="mt-2 px-1 text-[11.5px] leading-relaxed text-dim">Ricette: © autori di Wikibooks, licenza CC Attribution-ShareAlike 4.0 (testi adattati; quantità, tempi e valori sono stime) e TheMealDB.</div>
+        <div className="mt-6 text-center text-[11.5px] leading-relaxed text-mute">
+          © 2026 NiccoParde · Tutti i diritti riservati
+          <br />
+          <span className="text-dim">I contenuti di terze parti restano soggetti alle rispettive licenze.</span>
+        </div>
       </div>
 
       <DataSheet open={csv} onClose={() => setCsv(false)} />
+      <TastesSheet open={tastes} onClose={() => setTastes(false)} />
       <ConfirmSheet
         open={confirm}
         onClose={() => setConfirm(false)}

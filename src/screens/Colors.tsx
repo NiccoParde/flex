@@ -79,7 +79,7 @@ const ASK = {
   accent: { title: 'Ripristinare il colore?', sub: 'Torna al colore predefinito.' },
   bg: { title: 'Ripristinare lo sfondo?', sub: 'Torna nero, con la sfumatura attiva.' },
   text: { title: 'Ripristinare i testi?', sub: 'Il colore torna automatico.' },
-  macro: { title: 'Ripristinare i nutrienti?', sub: 'Proteine rosse, carboidrati ambra, grassi grigi, altro verde.' },
+  macro: { title: 'Ripristinare i nutrienti?', sub: 'Proteine rosse, carboidrati ambra, grassi grigi, fibre verdi, zuccheri bianchi, saturi arancio, sale viola.' },
   all: { title: 'Ripristinare tutto?', sub: 'Colore, sfondo, testi e nutrienti tornano come all’inizio.' },
 }
 
@@ -91,9 +91,20 @@ const DEFAULTS: Record<keyof typeof ASK, Partial<Settings>> = {
   all: { accent: DEFAULT_SETTINGS.accent, bg: DEFAULT_SETTINGS.bg, gradient: DEFAULT_SETTINGS.gradient, text: DEFAULT_SETTINGS.text, macro: { ...MACRO_DEFAULT } },
 }
 
+const NUTRIENTS = [
+  ['p', 'Proteine'],
+  ['c', 'Carboidrati'],
+  ['f', 'Grassi'],
+  ['fib', 'Fibre'],
+  ['sug', 'Zuccheri'],
+  ['sat', 'Grassi saturi'],
+  ['salt', 'Sale'],
+] as const
+
 export default function Colors() {
   const s = useStore((x) => x.settings)
   const set = useStore((x) => x.setSettings)
+  const [nutrient, setNutrient] = useState<(typeof NUTRIENTS)[number][0]>('fib')
   const [ask, setAsk] = useState<keyof typeof ASK | null>(null)
   const light = BG_TONES[s.bg]?.light ?? false
   const ink = inkFor(s.text, s.bg)
@@ -149,22 +160,26 @@ export default function Colors() {
 
         <SectionTitle>Nutrienti</SectionTitle>
         <Card>
-          {(
-            [
-              ['p', 'Proteine'],
-              ['c', 'Carboidrati'],
-              ['f', 'Grassi'],
-              ['o', 'Altro (fibre, zuccheri, sale)'],
-            ] as const
-          ).map(([k, label]) => (
-            <div key={k} className="py-2">
-              <div className="mb-2 flex items-center gap-2 text-[13.5px] font-medium">
-                <span className="h-2.5 w-2.5 rounded-full" style={{ background: s.macro[k] }} />
+          {/* ogni nutriente ha il suo colore: si sceglie quale cambiare, poi la tinta */}
+          <div className="flex flex-wrap gap-1.5">
+            {NUTRIENTS.map(([k, label]) => (
+              <button
+                key={k}
+                aria-pressed={nutrient === k}
+                onClick={() => {
+                  tap()
+                  setNutrient(k)
+                }}
+                className={cx('press flex items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-semibold', nutrient === k ? 'bg-s3 ring-2 ring-white' : 'bg-s3 text-mute')}
+              >
+                <span className="h-2.5 w-2.5 rounded-full border border-line" style={{ background: accentFor(s.macro[k], ink, s.bg) }} />
                 {label}
-              </div>
-              <Swatches value={s.macro[k]} colors={MACRO_SWATCHES} onChange={(c) => set({ macro: { ...s.macro, [k]: c } })} />
-            </div>
-          ))}
+              </button>
+            ))}
+          </div>
+          <div className="mt-4 border-t border-line pt-4">
+            <Swatches value={s.macro[nutrient]} colors={MACRO_SWATCHES} onChange={(c) => set({ macro: { ...s.macro, [nutrient]: c } })} />
+          </div>
           <Reset onClick={() => setAsk('macro')} />
         </Card>
 

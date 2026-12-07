@@ -35,6 +35,7 @@ let FOODS: Food[] = []
 export function setNlpFoods(list: Food[]) {
   FOODS = list
   INDEX = null
+  IDS = new Set(list.map((f) => f.id))
 }
 
 interface Indexed {
@@ -43,6 +44,7 @@ interface Indexed {
 }
 
 let INDEX: Indexed[] | null = null
+let IDS = new Set<string>()
 const index = () =>
   (INDEX ??= FOODS.map((food) => ({
     food,
@@ -80,7 +82,11 @@ export function searchLocal(query: string, limit = 30, extra: Food[] = [], min =
     if (best > 0 && it.food.source === 'crea') best += 6
     if (best > min) out.push({ food: it.food, score: best })
   }
+  const seen = new Set<string>()
   for (const f of extra) {
+    // già tra gli alimenti generici, o ripetuto da più ricerche
+    if (IDS.has(f.id) || seen.has(f.id)) continue
+    seen.add(f.id)
     const s = scoreCand(qToks, qFull, { toks: tokens(f.name + ' ' + (f.brand ?? '')), full: norm(f.name), isName: true })
     if (s > min) out.push({ food: f, score: s + 3 })
   }
@@ -218,9 +224,9 @@ const fmtQ = (n: number) => (n === 0.5 ? '½' : String(n).replace('.', ','))
 function matchChunk(chunk: string, extra: Food[]): ParsedItem | null {
   const q = extractQty(chunk)
   if (!q.rest.trim()) return null
-  let res = searchLocal(q.rest, 4, extra)
+  let res = searchLocal(q.rest, 10, extra)
   if (q.unitWord && q.grams == null) {
-    const alt = searchLocal(q.unitWord + ' ' + q.rest, 4, extra)
+    const alt = searchLocal(q.unitWord + ' ' + q.rest, 10, extra)
     const top = alt[0]
     if (top && norm(top.food.name).split(' ').map(stem).includes(stem(q.unitWord)) && top.score >= (res[0]?.score ?? 0) - 25) {
       res = alt
@@ -239,18 +245,36 @@ function matchChunk(chunk: string, extra: Food[]): ParsedItem | null {
   }
 }
 
-export function parseFoodText(text: string, extra: Food[] = []): ParsedItem[] {
-  const out: ParsedItem[] = []
-  let meal: Meal | undefined
-  // dividi per righe, virgole, punto e virgola, "+", "poi", "più"
-  const parts = text
+/** dividi per righe, virgole, punto e virgola, "+", "poi", "più" */
+const splitParts = (text: string) =>
+  text
     .split(/[\n;+]|,(?!\d)|\bpoi\b|\bpiù\b|\bpiu\b|\.(?!\d)/i)
     // "spaghetti con ragù e un tiramisù": una "e" seguita da una nuova quantità apre sempre un nuovo alimento
     .flatMap((p) => p.split(/\s+(?:e|ed)\s+(?=(?:\d|(?:un|uno|una|mezzo|mezza|due|tre|quattro|cinque|qualche)\b))/i))
     .map((s) => s.trim())
     .filter(Boolean)
 
-  for (let part of parts) {
+/** parole da cercare in tutti i database per un testo libero (senza quantità, unità e pasto) */
+export function queryTerms(text: string): string[] {
+  const out = new Set<string>()
+  for (let part of splitParts(text)) {
+    for (const [re] of MEALS) part = norm(part).replace(re, ' ')
+    for (const chunk of [part, ...part.split(/\s+(?:e|ed|con|insieme a)\s+/i)]) {
+      const term = extractQty(chunk)
+        .rest.split(' ')
+        .filter((w) => w && !STOP.has(w))
+        .join(' ')
+      if (term.length >= 2) out.add(term)
+    }
+  }
+  return [...out].slice(0, 10)
+}
+
+export function parseFoodText(text: string, extra: Food[] = []): ParsedItem[] {
+  const out: ParsedItem[] = []
+  let meal: Meal | undefined
+
+  for (let part of splitParts(text)) {
     for (const [re, m] of MEALS) {
       if (re.test(norm(part))) {
         meal = m

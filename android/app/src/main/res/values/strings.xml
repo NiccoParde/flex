@@ -4,5 +4,4 @@
     <string name="title_activity_main">Flex</string>
     <string name="package_name">app.forma.fitness</string>
     <string name="custom_url_scheme">app.forma.fitness</string>
-    <string name="widget_desc">Calorie, allenamenti e acqua di oggi</string>
 </resources>

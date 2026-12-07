@@ -4,7 +4,8 @@ import { dayKey, suggestTargets, uid } from './lib/calc'
 import { detectPRs, type PREvent } from './lib/training'
 import * as repo from './db/repo'
 import { DEFAULT_SETTINGS, MACRO_DEFAULT, type Settings } from './lib/theme'
-import type { BodyEntry, Food, LogEntry, Meal, MealSlot, Profile, Routine, Targets, WExercise, Workout, WSet } from './lib/types'
+import { deleteMedia } from './lib/media'
+import type { BodyEntry, Food, LogEntry, Meal, MealSlot, PlanMode, Profile, Routine, Targets, WExercise, Workout, WSet } from './lib/types'
 
 /** scrittura su SQLite in background: un errore non blocca la UI ma resta visibile in console */
 const bg = (p: Promise<unknown>) => void p.catch((e) => console.error('[db]', e))
@@ -35,9 +36,32 @@ export interface State {
   sleep: Record<string, number>
   /** passi per giorno (telefono, Health Connect o a mano) */
   steps: Record<string, number>
-  /** ricette: alimenti in casa e limiti scelti */
+  /** ricette: alimenti in casa, scadenze, ricette pianificate e limiti scelti */
   kitchen: Kitchen
   setKitchen: (p: Partial<Kitchen>) => void
+  /** gusti dichiarati (null = non ancora chiesti) */
+  tastes: Tastes | null
+  setTastes: (t: Tastes) => void
+  /** foto e video di esecuzione, per esercizio */
+  clips: Clip[]
+  addClip: (c: Omit<Clip, 'id'>) => void
+  removeClip: (id: string) => void
+  /** quante volte sono state usate alcune funzioni (obiettivi) */
+  counters: Record<string, number>
+  bump: (key: string) => void
+  /** blocco con PIN o impronta: non entra nei backup */
+  lock: Lock
+  setLock: (p: Partial<Lock>) => void
+  /** obiettivi scritti a mano, messi da parte mentre è attivo un profilo diverso da quello standard */
+  manualTargets: Targets | null
+  setMode: (m: PlanMode) => void
+  setTdee: (kcal: number | undefined) => void
+  /** avvisi chiusi: chiave → giorno di chiusura */
+  dismissed: Record<string, string>
+  dismiss: (key: string) => void
+  /** tutorial guidato già proposto */
+  tourSeen: boolean
+  setTourSeen: () => void
   /** medaglie già viste (null = non ancora inizializzato) */
   medalsSeen: string[] | null
   /** medaglie appena sbloccate (da mostrare) */
@@ -90,6 +114,7 @@ export interface State {
   deleteRoutine: (id: string) => void
 
   addBody: (e: Omit<BodyEntry, 'id'>) => void
+  updateBody: (e: BodyEntry) => void
   deleteBody: (id: string) => void
   setRest: (s: number) => void
 
@@ -99,14 +124,61 @@ export interface State {
   reset: () => void
 }
 
+export interface PlannedRecipe {
+  id: string
+  name: string
+  servings: number
+  /** ingredienti per una porzione: chiave (se riconosciuto), nome e grammi */
+  items: { key?: string; name: string; grams: number }[]
+}
+
 export interface Kitchen {
   pantry: string[]
   basics: boolean
   maxKcal: number
   maxMin: number
+  /** ingredienti acquistabili: 0 nessuno, n al massimo n, -1 tutti i necessari */
   maxMissing: number
+  /** ultimo numero scelto per "al massimo n" */
+  missingN: number
+  /** data di scadenza facoltativa (YYYY-MM-DD) */
+  expiry: Record<string, string>
+  /** alimenti quasi finiti */
+  low: string[]
+  planned: PlannedRecipe[]
+  /** voci aggiunte a mano alla lista della spesa */
+  manual: { id: string; name: string }[]
+  /** voci spuntate nella lista della spesa */
+  checked: string[]
 }
-const DEFAULT_KITCHEN: Kitchen = { pantry: [], basics: true, maxKcal: 700, maxMin: 45, maxMissing: 3 }
+export const DEFAULT_KITCHEN: Kitchen = { pantry: [], basics: true, maxKcal: 700, maxMin: 45, maxMissing: 3, missingN: 3, expiry: {}, low: [], planned: [], manual: [], checked: [] }
+
+export interface Tastes {
+  cuisines: string[]
+  foods: string[]
+  /** ingredienti non graditi (chiavi di lib/recipes) */
+  dislikes: string[]
+}
+
+export interface Clip {
+  id: string
+  exId: string
+  date: string
+  /** id del file in lib/media */
+  media: string
+  kind: 'photo' | 'video'
+}
+
+export interface Lock {
+  on: boolean
+  hash?: string
+  salt?: string
+  /** consenti impronta o volto */
+  bio: boolean
+  /** secondi in secondo piano dopo i quali si richiede di nuovo lo sblocco */
+  after: number
+}
+const DEFAULT_LOCK: Lock = { on: false, bio: false, after: 30 }
 
 const newSet = (kg: number | null = null, reps: number | null = null): WSet => ({
   id: uid(),
@@ -139,6 +211,39 @@ export const useStore = create<State>()(
       body: [],
       kitchen: DEFAULT_KITCHEN,
       setKitchen: (p) => set((s) => ({ kitchen: { ...s.kitchen, ...p } })),
+      tastes: null,
+      setTastes: (tastes) => set({ tastes }),
+      clips: [],
+      addClip: (c) => set((s) => ({ clips: [...s.clips, { ...c, id: uid() }] })),
+      removeClip: (id) =>
+        set((s) => {
+          const c = s.clips.find((x) => x.id === id)
+          if (c) void deleteMedia([c.media])
+          return { clips: s.clips.filter((x) => x.id !== id) }
+        }),
+      counters: {},
+      bump: (key) => set((s) => ({ counters: { ...s.counters, [key]: (s.counters[key] ?? 0) + 1 } })),
+      lock: DEFAULT_LOCK,
+      setLock: (p) => set((s) => ({ lock: { ...s.lock, ...p } })),
+      manualTargets: null,
+      setMode: (mode) =>
+        set((s) => {
+          const profile = { ...s.profile, mode }
+          const auto = suggestTargets(profile, currentWeight(s.body, profile), currentBF(s.body))
+          // un profilo diverso usa obiettivi calcolati; quelli scritti a mano tornano con il profilo standard
+          if (mode !== 'standard') return { profile, manualTargets: s.autoTargets ? s.manualTargets : s.targets, autoTargets: true, targets: auto }
+          if (s.manualTargets) return { profile, targets: s.manualTargets, autoTargets: false, manualTargets: null }
+          return { profile, targets: s.autoTargets ? auto : s.targets }
+        }),
+      setTdee: (tdeeOverride) =>
+        set((s) => {
+          const profile = { ...s.profile, tdeeOverride }
+          return { profile, targets: s.autoTargets ? suggestTargets(profile, currentWeight(s.body, profile), currentBF(s.body)) : s.targets }
+        }),
+      dismissed: {},
+      dismiss: (key) => set((s) => ({ dismissed: { ...s.dismissed, [key]: dayKey() } })),
+      tourSeen: false,
+      setTourSeen: () => set({ tourSeen: true }),
       restSec: 120,
       settings: DEFAULT_SETTINGS,
       setSettings: (p) => set((s) => ({ settings: { ...s.settings, ...p } })),
@@ -312,7 +417,24 @@ export const useStore = create<State>()(
           )
           return { body, targets: s.autoTargets ? suggestTargets(s.profile, currentWeight(body, s.profile), currentBF(body)) : s.targets }
         }),
-      deleteBody: (id) => set((s) => ({ body: s.body.filter((b) => b.id !== id) })),
+      updateBody: (e) =>
+        set((s) => {
+          const old = s.body.find((b) => b.id === e.id)
+          const gone = (old?.photos ?? []).filter((p) => !e.photos?.includes(p))
+          if (gone.length) void deleteMedia(gone)
+          // spostando la data su un giorno già registrato le due voci si uniscono
+          const other = s.body.find((b) => b.id !== e.id && b.date === e.date)
+          const next = other ? { ...mergeSameDay([other], e), id: e.id } : e
+          const body = [...s.body.filter((b) => b.id !== e.id && b.date !== e.date), next as BodyEntry].sort((a, b) => a.date.localeCompare(b.date))
+          return { body, targets: s.autoTargets ? suggestTargets(s.profile, currentWeight(body, s.profile), currentBF(body)) : s.targets }
+        }),
+      deleteBody: (id) =>
+        set((s) => {
+          const old = s.body.find((b) => b.id === id)
+          if (old?.photos?.length) void deleteMedia(old.photos)
+          const body = s.body.filter((b) => b.id !== id)
+          return { body, targets: s.autoTargets ? suggestTargets(s.profile, currentWeight(body, s.profile), currentBF(body)) : s.targets }
+        }),
       setRest: (restSec) => set({ restSec }),
 
       importData: (d) => {
@@ -362,12 +484,20 @@ export const useStore = create<State>()(
           routines: [],
           body: [],
           kitchen: DEFAULT_KITCHEN,
+          tastes: null,
+          clips: [],
+          counters: {},
+          lock: DEFAULT_LOCK,
+          manualTargets: null,
+          dismissed: {},
+          tourSeen: false,
         })
+        void deleteMedia()
       },
     }),
     {
       name: 'forma-v1',
-      version: 4,
+      version: 5,
       // diario, allenamenti e routine vivono in SQLite; qui solo impostazioni, profilo, corpo e bozza attiva
       partialize: (s) => ({
         onboarded: s.onboarded,
@@ -383,6 +513,13 @@ export const useStore = create<State>()(
         active: s.active,
         body: s.body,
         kitchen: s.kitchen,
+        tastes: s.tastes,
+        clips: s.clips,
+        counters: s.counters,
+        lock: s.lock,
+        manualTargets: s.manualTargets,
+        dismissed: s.dismissed,
+        tourSeen: s.tourSeen,
         restSec: s.restSec,
         settings: s.settings,
       }),
@@ -391,10 +528,15 @@ export const useStore = create<State>()(
         if (version < 2 && (o.log?.length || o.workouts?.length || o.routines?.length))
           localStorage.setItem(LEGACY_KEY, JSON.stringify({ log: o.log ?? [], workouts: o.workouts ?? [], routines: o.routines ?? [] }))
         // 1.4: chi aveva ancora i vecchi colori predefiniti di proteine e grassi passa ai nuovi
-        const mc = o.settings?.macro
+        const mc = o.settings?.macro as (Partial<Settings['macro']> & { o?: string }) | undefined
         if (version < 4 && mc) {
           if (mc.p === '#338ced') mc.p = MACRO_DEFAULT.p
           if (mc.f === '#e24d8b') mc.f = MACRO_DEFAULT.f
+        }
+        // 1.5: il colore unico "altro" diventa quello delle fibre; zuccheri, saturi e sale ne hanno uno proprio
+        if (version < 5 && mc) {
+          if (mc.o) mc.fib = mc.o
+          delete mc.o
         }
         return o as State
       },
@@ -424,7 +566,17 @@ export const LEGACY_KEY = 'forma-legacy-v1'
 const mergeSameDay = (body: BodyEntry[], e: Omit<BodyEntry, 'id'>) => {
   const prev = body.find((b) => b.date === e.date)
   if (!prev) return e
-  return { ...prev, ...e, weight: e.weight ?? prev.weight, bf: e.bf ?? prev.bf, comp: { ...prev.comp, ...e.comp }, m: { ...prev.m, ...e.m } }
+  const photos = [...new Set([...(prev.photos ?? []), ...(e.photos ?? [])])]
+  return {
+    ...prev,
+    ...e,
+    weight: e.weight ?? prev.weight,
+    bf: e.bf ?? prev.bf,
+    comp: { ...prev.comp, ...e.comp },
+    m: { ...prev.m, ...e.m },
+    sides: { ...prev.sides, ...e.sides },
+    photos: photos.length ? photos : undefined,
+  }
 }
 
 const mergeBody = (body: BodyEntry[], e: Omit<BodyEntry, 'id'>) =>

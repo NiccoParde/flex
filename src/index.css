@@ -22,6 +22,9 @@
   --color-carb: #d28e05;
   --color-fat: #9a9aa4;
   --color-fib: #0aac23;
+  --color-sug: #ffffff;
+  --color-sat: #ff7a45;
+  --color-salt: #a78bfa;
   --color-water: #22b8f0;
   /* mappa muscolare: muscolo non allenato e resto della sagoma */
   --color-heat-empty: #3a3a40;
@@ -109,12 +112,17 @@ input[type='number'] {
 .pt-safe { padding-top: max(var(--sat), 12px); }
 .pb-safe { padding-bottom: var(--sab); }
 
+/* barra di navigazione: niente bordo, il fondo sfuma verso il contenuto */
+.tabbar-fade {
+  background: linear-gradient(to top, var(--color-black) 0%, color-mix(in srgb, var(--color-black) 94%, transparent) 45%, color-mix(in srgb, var(--color-black) 62%, transparent) 68%, transparent 100%);
+}
+
 /* ───────── Flex 1.2: animazioni leggere ───────── */
 @keyframes fadeUp {
   from { opacity: 0; transform: translateY(10px); }
   to { opacity: 1; transform: translateY(0); }
 }
-.anim-up { animation: fadeUp 380ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+
 /* le schede di una schermata entrano in sequenza */
 .stagger > * { animation: fadeUp 380ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
 .stagger > *:nth-child(1) { animation-delay: 0ms; }
@@ -170,7 +178,7 @@ input[type='number'] {
 .pause-pulse { animation: pausePulse 1.4s ease-in-out infinite; }
 
 @media (prefers-reduced-motion: reduce) {
-  .stagger > *, .anim-up, .ring-draw, .check-pop, .trophy-in, .tab-on, .aurora-wave, .liquid-edge, .pause-pulse { animation: none !important; }
+  .stagger > *, .ring-draw, .check-pop, .trophy-in, .tab-on, .aurora-wave, .liquid-edge, .pause-pulse { animation: none !important; }
 }
 
 /* sui temi chiari la sfumatura va tenuta più leggera, o sporca lo sfondo */
@@ -178,4 +186,61 @@ input[type='number'] {
 :root[data-theme='light'] {
   --color-heat-empty: #c9c9ce;
   --color-heat-body: #dededf;
+}
+
+/* allenamento "una mano / all'aperto": nero o bianco pieni, testi forti e bordi netti */
+.big-mode {
+  --color-mute: color-mix(in srgb, var(--color-white) 88%, var(--color-black));
+  --color-dim: color-mix(in srgb, var(--color-white) 72%, var(--color-black));
+  --color-line: color-mix(in srgb, var(--color-white) 55%, var(--color-black));
+  --color-s1: var(--color-black);
+  --color-s2: var(--color-black);
+  --color-s3: color-mix(in srgb, var(--color-white) 20%, var(--color-black));
+  background: var(--color-black);
+  color: var(--color-white);
+}
+:root[data-theme='dark'] .big-mode {
+  --color-black: #000000;
+  --color-white: #ffffff;
+}
+:root[data-theme='light'] .big-mode {
+  --color-black: #ffffff;
+  --color-white: #000000;
+}
+.big-mode .big-card {
+  border: 2px solid var(--color-line);
+}
+.big-actions button {
+  min-height: 52px;
+  padding-inline: 18px;
+  font-size: 17px;
+}
+
+/* tutorial: il riflettore si sposta da un elemento all'altro */
+.tour-spot {
+  box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.8), 0 0 0 2px #fff, 0 0 24px 6px rgb(255 255 255 / 0.25);
+  animation: tour-glow 1.8s ease-in-out infinite;
+}
+@keyframes tour-glow {
+  50% {
+    box-shadow: 0 0 0 9999px rgb(0 0 0 / 0.8), 0 0 0 3px #fff, 0 0 34px 10px rgb(255 255 255 / 0.35);
+  }
+}
+.tour-section {
+  animation: tour-section 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@keyframes tour-section {
+  0% {
+    opacity: 0;
+    transform: translateY(28px) scale(0.9);
+  }
+  30%,
+  75% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-16px) scale(1.04);
+  }
 }

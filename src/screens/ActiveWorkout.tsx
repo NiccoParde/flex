@@ -1,4 +1,4 @@
-import { Flag, Check, ChevronDown, MoreHorizontal, Pause, Play, Plus, Timer, Trash2, Trophy, X } from 'lucide-react'
+import { Flag, Check, ChevronDown, MoreHorizontal, Pause, Play, Plus, Sun, Timer, Trash2, Trophy, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNav } from '../nav'
 import { lastSetsFor, makeSet, useStore } from '../store'
@@ -13,6 +13,7 @@ import { Btn, cx, NumInput, Sheet } from '../ui/kit'
 import { ExThumb } from '../ui/exercise'
 import { RestRow } from '../ui/RestPicker'
 import { cancelRestEnd, scheduleRestEnd } from '../lib/notify'
+import IntervalTimer, { TimerChip } from '../ui/IntervalTimer'
 import ExercisePicker from './ExercisePicker'
 import ExerciseDetail from './ExerciseDetail'
 import WorkoutDetail from './WorkoutDetail'
@@ -36,6 +37,10 @@ export default function ActiveWorkout() {
   const [exMenu, setExMenu] = useState<string | null>(null)
   const [nameEdit, setNameEdit] = useState(false)
   const [cancelOpen, setCancelOpen] = useState(false)
+  const [timerOpen, setTimerOpen] = useState(false)
+  /** una mano / sole diretto: pulsanti grandi e contrasto massimo */
+  const big = useStore((s) => s.settings.bigMode)
+  const setSettings = useStore((s) => s.setSettings)
   const beeped = useRef(false)
   const soundRef = useRef<'set' | null>(null)
   const announced = useRef<Set<string> | null>(null)
@@ -181,8 +186,19 @@ export default function ActiveWorkout() {
   const elapsed = activeMs(active)
   const doneSets = active.exercises.reduce((a, e) => a + e.sets.filter((s) => s.done).length, 0)
 
+  // la prossima serie da completare, per il pulsante grande in basso
+  const next = (() => {
+    for (const e of active.exercises) {
+      const i = e.sets.findIndex((s) => !s.done)
+      if (i >= 0) return { e, s: e.sets[i], i, prev: lastSetsFor(workouts, e.exId)?.[i] }
+    }
+    return null
+  })()
+  const nextReps = next ? (next.s.reps ?? next.prev?.reps ?? null) : null
+  const cols = big ? 'grid-cols-[48px_1fr_1fr_60px]' : 'grid-cols-[34px_1fr_64px_56px_40px]'
+
   return (
-    <div className="min-h-full pb-40">
+    <div className={cx('min-h-full pb-40', big && 'big-mode')}>
       {/* header */}
       <div className="pt-safe sticky top-0 z-20 bg-black/90 backdrop-blur-xl">
         <div className="flex h-12 items-center gap-2 px-3">
@@ -190,7 +206,7 @@ export default function ActiveWorkout() {
             <ChevronDown size={26} />
           </button>
           <div className="flex flex-1 items-center justify-center gap-2">
-            <div className={cx('num text-[17px] font-semibold', paused && 'pause-pulse text-warn')}>{fmtDur(elapsed)}</div>
+            <div className={cx('num font-semibold', big ? 'text-[22px]' : 'text-[17px]', paused && 'pause-pulse text-warn')}>{fmtDur(elapsed)}</div>
             <button
               onClick={() => {
                 tap()
@@ -203,6 +219,20 @@ export default function ActiveWorkout() {
               {paused ? <Play size={15} fill="currentColor" /> : <Pause size={15} fill="currentColor" />}
             </button>
           </div>
+          <button data-tour="timer" aria-label="Timer a intervalli" onClick={() => setTimerOpen(true)} className="press flex h-8 w-8 items-center justify-center rounded-full bg-s3">
+            <Timer size={16} />
+          </button>
+          <button
+            aria-label="Alto contrasto e pulsanti grandi"
+            aria-pressed={big}
+            onClick={() => {
+              tap()
+              setSettings({ bigMode: !big })
+            }}
+            className={cx('press flex h-8 w-8 items-center justify-center rounded-full', big ? 'bg-accent text-on-accent' : 'bg-s3')}
+          >
+            <Sun size={16} />
+          </button>
           <button
             onClick={() => setFinishOpen(true)}
             className="press rounded-full bg-accent px-4 py-1.5 text-[14px] font-semibold text-on-accent"
@@ -213,15 +243,15 @@ export default function ActiveWorkout() {
         <div className="grid grid-cols-3 border-b border-line px-5 pb-3 text-center">
           <div>
             <div className="num text-[16px] font-semibold">{fmtN(wVolume(active))}</div>
-            <div className="text-[11px] text-mute">kg volume</div>
+            <div className="text-[11px] text-mute">Volume (kg)</div>
           </div>
           <div>
             <div className="num text-[16px] font-semibold">{wSets(active)}</div>
-            <div className="text-[11px] text-mute">serie</div>
+            <div className="text-[11px] text-mute">Serie</div>
           </div>
           <div>
             <div className="num text-[16px] font-semibold">{active.exercises.length}</div>
-            <div className="text-[11px] text-mute">esercizi</div>
+            <div className="text-[11px] text-mute">Esercizi</div>
           </div>
         </div>
       </div>
@@ -243,12 +273,14 @@ export default function ActiveWorkout() {
           </h1>
         )}
 
+        <TimerChip onOpen={() => setTimerOpen(true)} className="mt-2" />
+
         {active.exercises.map((e) => {
           const ex = byId[e.exId]
           const prev = lastSetsFor(workouts, e.exId)
           let n = 0
           return (
-            <div key={e.id} className="mt-4 rounded-3xl bg-s2 p-3">
+            <div key={e.id} className="big-card mt-4 rounded-3xl bg-s2 p-3">
               <div className="flex items-center gap-3">
                 <button onClick={() => nav.push(<ExerciseDetail id={e.exId} />)} className="press">
                   <ExThumb ex={ex} size={44} animate />
@@ -262,9 +294,9 @@ export default function ActiveWorkout() {
                 </button>
               </div>
 
-              <div className="mt-3 grid grid-cols-[34px_1fr_64px_56px_40px] items-center gap-x-2 px-1 text-[11px] font-medium text-dim uppercase">
+              <div className={cx('mt-3 grid items-center gap-x-2 px-1 text-[11px] font-medium text-dim uppercase', cols)}>
                 <span className="text-center">Serie</span>
-                <span>Prec.</span>
+                {!big && <span>Prec.</span>}
                 <span className="text-center">kg</span>
                 <span className="text-center">Rip</span>
                 <span />
@@ -282,27 +314,28 @@ export default function ActiveWorkout() {
                     }}
                   >
                   <div
-                    className={cx(
-                      'grid grid-cols-[34px_1fr_64px_56px_40px] items-center gap-x-2 rounded-xl px-1 py-1 transition-colors',
-                      s.done && 'bg-up/12',
-                    )}
+                    className={cx('grid items-center gap-x-2 rounded-xl px-1 py-1 transition-colors', cols, s.done && 'bg-up/12')}
                   >
                     <button
                       onClick={() => setSetMenu({ ex: e.id, set: s.id })}
-                      className="num relative flex h-8 flex-col items-center justify-center rounded-lg text-center text-[14px] leading-none font-semibold"
+                      className={cx('num relative flex flex-col items-center justify-center rounded-lg text-center leading-none font-semibold', big ? 'h-14 bg-s3 text-[20px]' : 'h-8 text-[14px]')}
                       style={{ color: TYPE_LABEL[s.type].color }}
                     >
                       {label}
-                      {s.rpe != null && <span className="mt-0.5 text-[9px] font-medium text-mute">@{fmtN(s.rpe, 1)}</span>}
+                      {(s.rpe != null || s.side) && (
+                        <span className="mt-0.5 text-[9px] font-medium text-mute">
+                          {[s.side && (s.side === 'sx' ? 'Sx' : 'Dx'), s.rpe != null && `@${fmtN(s.rpe, 1)}`].filter(Boolean).join(' ')}
+                        </span>
+                      )}
                       {prSets.has(s.id) && <Trophy key="pr" size={13} className="trophy-in absolute -top-1 -right-1.5 text-[#ffd60a]" fill="currentColor" />}
                     </button>
-                    <span className="num truncate text-[13px] text-dim">{p ? `${fmtN(p.kg ?? 0, 1)} × ${p.reps}` : '—'}</span>
+                    {!big && <span className="num truncate text-[13px] text-dim">{p ? `${fmtN(p.kg ?? 0, 1)} × ${p.reps}` : '—'}</span>}
                     <NumInput
                       optional
                       value={s.kg}
                       placeholder={p?.kg != null ? String(p.kg) : '0'}
                       onChange={(kg) => upSet(e.id, s.id, { kg })}
-                      className="h-9 w-full rounded-lg !bg-s3 text-center text-[15px] font-semibold focus:!bg-white/15"
+                      className={cx('w-full rounded-lg !bg-s3 text-center font-semibold focus:!bg-white/15', big ? 'h-14 text-[24px]' : 'h-9 text-[15px]')}
                     />
                     <NumInput
                       optional
@@ -310,16 +343,18 @@ export default function ActiveWorkout() {
                       value={s.reps}
                       placeholder={p?.reps != null ? String(p.reps) : '0'}
                       onChange={(reps) => upSet(e.id, s.id, { reps })}
-                      className="h-9 w-full rounded-lg !bg-s3 text-center text-[15px] font-semibold focus:!bg-white/15"
+                      className={cx('w-full rounded-lg !bg-s3 text-center font-semibold focus:!bg-white/15', big ? 'h-14 text-[24px]' : 'h-9 text-[15px]')}
                     />
                     <button
                       onClick={() => toggleDone(e, s, p)}
+                      aria-label={s.done ? 'Segna come da fare' : 'Completa la serie'}
                       className={cx(
-                        'flex h-9 w-9 items-center justify-center justify-self-end rounded-lg transition-colors',
+                        'flex items-center justify-center justify-self-end rounded-lg transition-colors',
+                        big ? 'h-14 w-[60px]' : 'h-9 w-9',
                         s.done ? 'bg-up text-black' : 'bg-s3 text-dim',
                       )}
                     >
-                      <Check key={String(s.done)} size={18} strokeWidth={3} className={s.done ? 'check-pop' : ''} />
+                      <Check key={String(s.done)} size={big ? 30 : 18} strokeWidth={3} className={s.done ? 'check-pop' : ''} />
                     </button>
                   </div>
                   </SwipeRow>
@@ -331,9 +366,9 @@ export default function ActiveWorkout() {
                   const lastS = e.sets[e.sets.length - 1]
                   upEx(e.id, (x) => ({ ...x, sets: [...x.sets, makeSet(lastS?.kg ?? null, lastS?.reps ?? null)] }))
                 }}
-                className="press mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl bg-s3 py-2.5 text-[13px] font-semibold"
+                className={cx('press mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl bg-s3 font-semibold', big ? 'py-4 text-[17px]' : 'py-2.5 text-[13px]')}
               >
-                <Plus size={16} /> Serie
+                <Plus size={big ? 22 : 16} /> Serie
               </button>
             </div>
           )
@@ -378,9 +413,9 @@ export default function ActiveWorkout() {
             <div className="h-1 bg-on-accent/10">
               <div className="h-full bg-on-accent transition-[width] duration-500" style={{ width: `${(restLeft / restTotal) * 100}%` }} />
             </div>
-            <div className="flex items-center gap-2 px-4 py-3">
+            <div className={cx('flex items-center gap-2 px-4', big ? 'big-actions py-4' : 'py-3')}>
               <Timer size={20} />
-              <span className="num flex-1 text-[22px] font-bold">{fmtDur(restLeft * 1000)}</span>
+              <span className={cx('num flex-1 font-bold', big ? 'text-[34px]' : 'text-[22px]')}>{fmtDur(restLeft * 1000)}</span>
               <button
                 onClick={() => {
                   setRestEnd((x) => (x ? x - 15000 : x))
@@ -406,12 +441,49 @@ export default function ActiveWorkout() {
         </div>
       )}
 
+      {/* una mano: la prossima serie si completa dal fondo dello schermo */}
+      {big && !paused && !(restLeft != null && restLeft > 0) && next && (
+        <div className="pb-safe fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[480px] px-4 pb-4">
+          <button
+            disabled={nextReps == null}
+            onClick={() => toggleDone(next.e, next.s, next.prev)}
+            className="press flex min-h-[76px] w-full items-center gap-3 rounded-3xl bg-accent px-5 py-3 text-left text-on-accent shadow-2xl disabled:opacity-60"
+          >
+            <Check size={30} strokeWidth={3} className="shrink-0" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-[18px] font-bold">{nextReps == null ? 'Inserisci le ripetizioni' : `Completa la serie ${next.i + 1}`}</span>
+              <span className="num block truncate text-[14px] font-semibold opacity-70">
+                {exName(byId[next.e.exId])}
+                {nextReps != null && ` · ${fmtN(next.s.kg ?? next.prev?.kg ?? 0, 1)} kg × ${nextReps}`}
+              </span>
+            </span>
+          </button>
+        </div>
+      )}
+
+      {timerOpen && <IntervalTimer onClose={() => setTimerOpen(false)} />}
+
       {/* menu serie */}
       <Sheet open={!!setMenu} onClose={() => setSetMenu(null)} title="Serie">
         {(() => {
           const cur = setMenu && active.exercises.find((x) => x.id === setMenu.ex)?.sets.find((x) => x.id === setMenu.set)
           return (
             <>
+              <div className="mb-2 text-[13px] text-mute">Lato · per gli esercizi con un arto alla volta</div>
+              <div className="mb-4 grid grid-cols-3 gap-1.5">
+                {([undefined, 'sx', 'dx'] as const).map((side) => (
+                  <button
+                    key={side ?? 'no'}
+                    onClick={() => {
+                      if (setMenu) upSet(setMenu.ex, setMenu.set, { side })
+                      tap()
+                    }}
+                    className={cx('rounded-full py-2 text-[13px] font-semibold', cur?.side === side ? 'bg-accent text-on-accent' : 'bg-s3')}
+                  >
+                    {side === 'sx' ? 'Sinistro' : side === 'dx' ? 'Destro' : 'Entrambi'}
+                  </button>
+                ))}
+              </div>
               <div className="mb-2 text-[13px] text-mute">RPE · sforzo percepito</div>
               <div className="mb-4 grid grid-cols-5 gap-1.5">
                 {RPE.map((r) => (
@@ -500,7 +572,7 @@ export default function ActiveWorkout() {
             </Btn>
           ) : (
             <>
-              <div className="mt-2 text-[12.5px] text-mute">Nessuna serie completata: non c’è niente da salvare.</div>
+              <div className="mt-2 text-[12.5px] text-mute">Nessuna serie completata: non ci sono dati da salvare.</div>
               <Btn
                 variant="danger"
                 icon={Trash2}
@@ -529,7 +601,7 @@ export default function ActiveWorkout() {
           </span>
           <div className="mt-2 text-[20px] font-bold">Annullare l’allenamento?</div>
           <div className="mt-1 text-[14px] text-mute">
-            {doneSets > 0 ? `Le ${doneSets} serie completate andranno perse.` : 'Non è stato registrato nulla.'}
+            {doneSets > 0 ? `Le ${doneSets} serie completate andranno perse.` : 'Non è stato registrato alcun dato.'}
           </div>
           <Btn
             variant="danger"
@@ -540,10 +612,10 @@ export default function ActiveWorkout() {
               nav.pop()
             }}
           >
-            Sì, annulla
+            Annulla allenamento
           </Btn>
           <Btn variant="dark" className="mt-2 w-full" onClick={() => setCancelOpen(false)}>
-            Continua ad allenarti
+            Continua
           </Btn>
         </div>
       </Sheet>

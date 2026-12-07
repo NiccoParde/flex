@@ -1,8 +1,8 @@
 # Flex
 
 Allenamento, alimentazione e corpo in un'unica app Android, offline-first, senza AI né account:
-ogni calcolo è deterministico e i dati restano sul telefono (SQLite). Internet serve solo per ricette,
-prodotti confezionati e pacchetti offline.
+ogni calcolo è deterministico e i dati restano sul telefono (SQLite). Internet serve solo per le foto delle ricette,
+le ricette di TheMealDB e i prodotti confezionati non ancora salvati.
 
 ## Avvio
 
@@ -27,7 +27,13 @@ npm run preview        # serve dist/
 | 1RM, volume, record | `src/lib/training.ts` — salvataggio in `src/store.ts` → `repo.saveWorkout` |
 | Heatmap muscolare | `src/lib/heatmap.ts` (JSON) + `src/ui/heatmap/` (SVG fronte/retro) |
 | Voto dei pasti A–F | `src/lib/grade.ts`, `src/ui/Grade.tsx` |
-| Ricette | `src/lib/recipes.ts` (TheMealDB, stime), `src/lib/recipe-data.ts` (generato), `src/screens/Recipes.tsx` |
+| Ricette | `src/lib/recipes.ts` (ricettario offline + TheMealDB), `src/lib/ingredients.ts`, `public/recipes/book.json` (generato), `src/screens/Recipes.tsx`, `Shopping.tsx` |
+| Riepiloghi (PDF, testo, CSV) | `src/lib/report.ts`, `src/lib/pdf.ts`, `src/screens/Summaries.tsx` |
+| Tendenze del peso e dispendio | `src/lib/trends.ts` |
+| Recupero, timer, galleria | `src/lib/recovery.ts`, `src/ui/IntervalTimer.tsx`, `src/ui/ExerciseGallery.tsx` |
+| Blocco privacy | `src/lib/lock.ts`, `src/ui/LockScreen.tsx` |
+| Widget, icone, scorciatoie | `FlexWidgets.java`, `FlexWidgetProvider.java`, `scripts/build-android-icons.py` |
+| Tutorial interattivo | `src/ui/Tour.tsx` |
 | Passi | `FlexNativePlugin.java` (Recording API), `src/lib/steps.ts`, `src/screens/Steps.tsx` |
 | Colori e temi | `src/lib/theme.ts`, `src/screens/Colors.tsx` |
 | Guida nell'app | `src/screens/Guide.tsx`, immagini in `public/guide/` |
@@ -39,7 +45,9 @@ npm run preview        # serve dist/
 - **Record** (peso massimo, 1RM stimato, miglior serie, più ripetizioni): confronto con lo storico al salvataggio, riscaldamento escluso; la prima volta che si esegue un esercizio fissa la base.
 - **Heatmap**: +1 per serie al muscolo primario, +0,5 a ciascun secondario; intensità = min(1, serie a settimana ÷ 20) → 10 serie/sett. = 0,5. Periodi 7/30/90 giorni.
 - **Voto del pasto**: si parte da 62 punti e si aggiunge o toglie per proteine (rispetto alla quota del piano), frutta e verdura, fibre, zuccheri non da frutta e latte, grassi saturi, sale, dolci/snack/alcol/salumi e calorie attese per quel pasto. A ≥ 82, B ≥ 69, C ≥ 56, D ≥ 43, E ≥ 30, altrimenti F.
-- **Ricette**: TheMealDB non dà tempo, porzioni né valori. Il tempo si ricava dai minuti scritti nel procedimento, le porzioni dal peso degli ingredienti, i macro dalle misure convertite in grammi × valori USDA. Sono stime.
+- **Ricette**: le fonti non danno valori affidabili. Il tempo si ricava dai minuti scritti nel procedimento, la resa in porzioni dal peso degli ingredienti, i macro dalle quantità convertite in grammi × valori USDA. Sono stime, proporzionali alle porzioni scelte.
+- **Dispendio reale**: calorie medie degli ultimi 28 giorni − andamento del peso × 7.700 kcal/kg; servono almeno 14 giorni di diario e 4 pesate su due settimane.
+- **Recupero muscolare**: ogni seduta lascia una fatica proporzionale alle serie (primario 1, secondari 0,5) che si esaurisce in 24–96 ore. Indicativo.
 
 ## Dati
 
@@ -56,11 +64,18 @@ node scripts/build-pack.mjs --jsonl openfoodfacts-products.jsonl.gz --out dist-p
 # valori degli ingredienti delle ricette → src/lib/recipe-data.ts (tabella in scripts/data/recipe-ingredients.txt)
 node scripts/build-recipe-ingredients.mjs --usda <cartella SR Legacy CSV> [--check <elenco ingredienti TheMealDB.json>]
 
-# pacchetto di prova (poche centinaia di prodotti via API)
+# pacchetto di prova (poche centinaia di prodotti via API): è quello incluso nell'app
 node scripts/build-pack.mjs --sample 300 --out public/packs
+
+# ricettario offline → public/recipes/book.json (3.206 ricette)
+node scripts/fetch-wikibooks.mjs <cartella temporanea>
+node scripts/build-recipes.mjs <cartella temporanea> [--report]
+
+# icone alternative, scorciatoie e alias nel manifest (dopo aver cambiato src/lib/appIcon.ts)
+python scripts/build-android-icons.py
 ```
 
-L'app scarica il pacchetto in streaming, lo decomprime nel browser e lo importa su OPFS; lo verifica
+L'app installa da sola il pacchetto incluso al primo avvio: lo decomprime, lo importa su OPFS e lo verifica
 con dimensione attesa, `PRAGMA quick_check` e versione prima di usarlo.
 
 ## Android
@@ -76,10 +91,11 @@ cd android && ./gradlew assembleDebug   # → app/build/outputs/apk/debug/app-de
 
 Il percorso dell'SDK è in `android/local.properties`; `android.overridePathCheck=true` in
 `android/gradle.properties` serve perché il percorso del progetto contiene caratteri non ASCII.
-L'APK di debug compilato è anche in `Flex-1.4-alpha-debug.apk` (versione in `src/lib/version.ts`, `android/app/build.gradle` e `package.json`: aggiornarle insieme a ogni modifica).
+L'APK di debug compilato è anche in `Flex-Alpha-1.5-debug.apk` (versione in `src/lib/version.ts`, `android/app/build.gradle` e `package.json`: aggiornarle insieme a ogni modifica).
 
-Configurato: tema nero, icona adattiva (bicipite), barre di sistema edge-to-edge, permesso fotocamera per lo scanner,
-notifiche locali, Health Connect, passi (permesso Attività fisica), schema `https://localhost` (necessario per OPFS).
+Configurato: tema nero, icone adattive a scelta (un `activity-alias` per combinazione), barre di sistema edge-to-edge,
+fotocamera, notifiche locali, Health Connect, passi (permesso Attività fisica), biometria, widget, scorciatoie,
+schema `https://localhost` (necessario per OPFS).
 
 ## Animazioni degli esercizi (GIF)
 
@@ -98,6 +114,9 @@ Importa Hevy, Strong, Samsung Health, diari alimentari generici e misure; il for
 | Dati | Licenza |
 | --- | --- |
 | USDA FoodData Central, SR Legacy (nomi tradotti, porzioni italiane, valori degli ingredienti delle ricette) | CC0 / pubblico dominio |
+| Wikibooks, libri di cucina italiano e inglese (testi del ricettario incluso, adattati) | **CC BY-SA 4.0** — © autori di Wikibooks: attribuzione e stessa licenza per `book.json` |
+| Foto delle ricette di Wikibooks (Wikimedia, caricate online, non incluse) | licenza propria di ogni file |
+| Icone alternative e scorciatoie: tracciati Lucide | ISC |
 | TheMealDB (ricette e foto, scaricate quando si cerca, non incluse nell'app) | chiave di prova "1": solo sviluppo e studio; **per pubblicare sull'app store serve la chiave da sostenitore** |
 | Valori nutrizionali degli alimenti curati: riferimento CREA "Tabelle di composizione degli alimenti" | compilati a mano |
 | Open Food Facts (prodotti, codici a barre, pacchetto offline) | ODbL 1.0 — © contributori Open Food Facts |

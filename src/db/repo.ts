@@ -87,6 +87,8 @@ export function foodParams(f: Food): Params {
 }
 
 export const upsertFoodStmt = (f: Food): [string, Params] => [UPSERT_FOOD, foodParams(f)]
+/** salva un alimento personale (es. un piatto composto), così compare nella ricerca */
+export const saveFood = (f: Food) => db.tx('main', [upsertFoodStmt(f)])
 
 /** alimenti generici del seed (usati dal parser del testo libero, che lavora in memoria) */
 export async function loadGenericFoods(): Promise<Food[]> {
@@ -239,9 +241,9 @@ export function workoutStmts(w: Workout, prs: PREvent[] = []): [string, Params][
     s.push(['INSERT INTO workout_exercises (workout_id, position, exercise_id, note) VALUES (?, ?, ?, ?)', [w.id, pos, e.exId, e.note ?? null]])
     e.sets.forEach((st, i) =>
       s.push([
-        `INSERT INTO workout_sets (id, workout_id, exercise_id, exercise_position, set_index, weight_kg, reps, rpe, set_type, is_completed, completed_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [st.id, w.id, e.exId, pos, i, st.kg, st.reps, st.rpe ?? null, SET_TYPE_DB[st.type], st.done ? 1 : 0, st.at ?? null],
+        `INSERT INTO workout_sets (id, workout_id, exercise_id, exercise_position, set_index, weight_kg, reps, rpe, set_type, is_completed, completed_at, side)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [st.id, w.id, e.exId, pos, i, st.kg, st.reps, st.rpe ?? null, SET_TYPE_DB[st.type], st.done ? 1 : 0, st.at ?? null, st.side ?? null],
       ]),
     )
   })
@@ -298,9 +300,6 @@ export interface PRRow {
   achieved_at: number
   kinds: string
 }
-export const loadPRs = () =>
-  db.all<PRRow>('main', 'SELECT exercise_id, max_weight_kg, max_volume_set, max_reps, estimated_1rm, achieved_at, kinds FROM personal_records ORDER BY achieved_at DESC')
-
 // ------------------------------------------------------------------ caricamento completo
 export async function loadUserData() {
   const [logRows, foodRows, wRows, weRows, sRows, tRows, teRows] = await Promise.all([
@@ -328,6 +327,7 @@ export async function loadUserData() {
       set_type: string
       is_completed: number
       completed_at: number | null
+      side: 'sx' | 'dx' | null
     }>('main', 'SELECT * FROM workout_sets ORDER BY workout_id, exercise_position, set_index'),
     db.all<{ id: string; title: string; color: string | null; created_at: number; icon: string | null }>(
       'main',
@@ -361,6 +361,7 @@ export async function loadUserData() {
         done: !!s.is_completed,
         type: SET_TYPE_APP[s.set_type] ?? 'n',
         at: s.completed_at ?? undefined,
+        side: s.side ?? undefined,
       })
   }
   const workouts: Workout[] = wRows.map((w) => ({

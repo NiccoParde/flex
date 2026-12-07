@@ -72,7 +72,7 @@ export function gradeMeal(items: GradeItem[], type: Meal, goal: Goal, t: Targets
   if (pr >= 0.9) add(Math.round(12 * pw), 'Ricco di proteine')
   else if (pr >= 0.65) add(6, 'Buona quota di proteine')
   else if (pr < 0.4) add(Math.round(-10 * pw * (smallSnack ? 0.3 : 1)), 'Poche proteine')
-  else add(smallSnack ? 0 : -3, 'Proteine un po’ basse')
+  else add(smallSnack ? 0 : -3, 'Proteine leggermente basse')
 
   // frutta e verdura
   const fv = list.reduce((a, x) => a + (FRUIT_VEG.has(x.cat) ? x.g : 0), 0)
@@ -100,7 +100,7 @@ export function gradeMeal(items: GradeItem[], type: Meal, goal: Goal, t: Targets
     const share = (s * 4) / sug.kcal
     if (share > 0.3) add(-22, 'Troppi zuccheri')
     else if (share > 0.18) add(-14, 'Tanti zuccheri')
-    else if (share > 0.1) add(-6, 'Zuccheri un po’ alti')
+    else if (share > 0.1) add(-6, 'Zuccheri leggermente alti')
     else if (share <= 0.05) add(5, 'Pochi zuccheri')
   }
 
@@ -111,7 +111,7 @@ export function gradeMeal(items: GradeItem[], type: Meal, goal: Goal, t: Targets
     satShare = (sat.has.reduce((a, x) => a + x.n.sat!, 0) * 9) / sat.kcal
     if (satShare > 0.2) add(-16, 'Troppi grassi saturi')
     else if (satShare > 0.14) add(-10, 'Tanti grassi saturi')
-    else if (satShare > 0.1) add(-4, 'Grassi saturi un po’ alti')
+    else if (satShare > 0.1) add(-4, 'Grassi saturi leggermente alti')
     else if (satShare <= 0.07) add(5, 'Pochi grassi saturi')
   }
   // tanti grassi pesano solo se non sono quasi tutti "buoni" (olio d'oliva, pesce, frutta secca)
@@ -124,7 +124,7 @@ export function gradeMeal(items: GradeItem[], type: Meal, goal: Goal, t: Targets
     const per1000 = (g / salt.kcal) * 1000
     if (per1000 > 4) add(-12, 'Molto salato')
     else if (per1000 > 2.8) add(-7, 'Salato')
-    else if (per1000 > 2.2) add(-3, 'Sale un po’ alto')
+    else if (per1000 > 2.2) add(-3, 'Sale leggermente alto')
     else if (per1000 <= 1.2) add(4, 'Poco sale')
     if (g > 3.5) add(-5, 'Più di metà del sale del giorno')
   }
@@ -137,7 +137,7 @@ export function gradeMeal(items: GradeItem[], type: Meal, goal: Goal, t: Targets
   // calorie rispetto al pasto che dovrebbe essere
   const ratio = kcal / (t.kcal * SHARE[type])
   if (ratio > 1.6) add(goal === 'cut' ? -18 : goal === 'maintain' ? -12 : -4, 'Troppe calorie per questo pasto')
-  else if (ratio > 1.25) add(goal === 'cut' ? -10 : goal === 'maintain' ? -6 : 0, goal === 'bulk' ? undefined : 'Un po’ abbondante')
+  else if (ratio > 1.25) add(goal === 'cut' ? -10 : goal === 'maintain' ? -6 : 0, goal === 'bulk' ? undefined : 'Porzione leggermente abbondante')
   else if (ratio >= 0.5) add(6, 'Calorie giuste per il tuo obiettivo')
   else if (goal === 'bulk' && (type === 'pranzo' || type === 'cena')) add(-8, 'Poche calorie per mettere massa')
 

@@ -1,0 +1,149 @@
+/** Riepiloghi di settimana, mese e anno: si scelgono le parti, poi PDF, testo o CSV. */
+import { ChevronLeft, ChevronRight, FileSpreadsheet, FileText, Share2 } from 'lucide-react'
+import { useMemo, useState } from 'react'
+import { useStore } from '../store'
+import { exName, useExDB } from '../lib/exercises'
+import { saveBinaryFile, saveTextFile, shareText } from '../lib/files'
+import { success, tap } from '../lib/native'
+import { buildPdf } from '../lib/pdf'
+import { buildReport, periodRange, reportCsv, reportText, SECTIONS, type Period, type Section } from '../lib/report'
+import { APP_NAME } from '../lib/version'
+import { Btn, Card, cx, Header, Segmented, SectionTitle } from '../ui/kit'
+
+const NAMES: Record<Period, string> = { week: 'Riepilogo settimanale', month: 'Riepilogo mensile', year: 'Riepilogo annuale' }
+const SLUG: Record<Period, string> = { week: 'settimana', month: 'mese', year: 'anno' }
+const STORE = 'flex-report-sections'
+
+const savedSections = (): Section[] => {
+  try {
+    const v = JSON.parse(localStorage.getItem(STORE) ?? '') as Section[]
+    return SECTIONS.map((s) => s.id).filter((id) => v.includes(id))
+  } catch {
+    return SECTIONS.map((s) => s.id)
+  }
+}
+
+export default function Summaries({ start = 'week', previous }: { start?: Period; /** apre il periodo appena concluso */ previous?: boolean }) {
+  const { profile, targets, workouts, log, body, water, steps, sleep, bump } = useStore()
+  const byId = useExDB((s) => s.byId)
+  const [period, setPeriod] = useState<Period>(start)
+  const [offset, setOffset] = useState(previous ? -1 : 0)
+  const [sections, setSections] = useState<Section[]>(savedSections)
+  const [note, setNote] = useState('')
+  const [msg, setMsg] = useState('')
+
+  const range = periodRange(period, offset)
+  const data = { profile, targets, workouts, log, body, water, steps, sleep }
+  const blocks = useMemo(
+    () => buildReport({ profile, targets, workouts, log, body, water, steps, sleep }, range, sections, byId, (id) => exName(byId[id])),
+    [profile, targets, workouts, log, body, water, steps, sleep, range.from, range.to, sections, byId],
+  )
+  const title = `${NAMES[period]}${profile.name ? ` di ${profile.name}` : ''}`
+  const file = `flex-${SLUG[period]}-${range.from}`
+
+  const toggle = (id: Section) => {
+    tap()
+    const next = sections.includes(id) ? sections.filter((x) => x !== id) : SECTIONS.map((s) => s.id).filter((x) => x === id || sections.includes(x))
+    setSections(next)
+    localStorage.setItem(STORE, JSON.stringify(next))
+  }
+
+  const run = async (task: () => Promise<unknown>, done: string) => {
+    setMsg('')
+    try {
+      const r = await task()
+      if (r === 'cancelled') return
+      bump('export')
+      success()
+      setMsg(r === 'copied' ? 'Testo copiato negli appunti' : done)
+    } catch {
+      // chiudere il pannello di condivisione non è un errore da segnalare
+      setMsg('')
+    }
+  }
+
+  const pdf = () =>
+    run(
+      () =>
+        saveBinaryFile(
+          `${file}.pdf`,
+          buildPdf(title, range.label, note.trim() ? [...blocks, { title: 'Note', note: note.trim() }] : blocks, `Creato con ${APP_NAME} · dati inseriti dall’utente, valori indicativi`),
+          'application/pdf',
+        ),
+      'PDF pronto',
+    )
+
+  return (
+    <div className="min-h-full pb-12">
+      <Header title="Riepiloghi" />
+      <div className="px-5">
+        <Segmented
+          value={period}
+          onChange={(v) => {
+            setPeriod(v)
+            setOffset(0)
+          }}
+          options={[
+            { v: 'week', label: 'Settimana' },
+            { v: 'month', label: 'Mese' },
+            { v: 'year', label: 'Anno' },
+          ]}
+        />
+        <div className="mt-3 flex items-center justify-between gap-2">
+          <button aria-label="Periodo precedente" onClick={() => setOffset(offset - 1)} className="press flex h-10 w-10 items-center justify-center rounded-full bg-s2">
+            <ChevronLeft size={20} />
+          </button>
+          <span className="num text-center text-[15px] font-semibold">{range.label}</span>
+          <button aria-label="Periodo successivo" disabled={offset >= 0} onClick={() => setOffset(offset + 1)} className="press flex h-10 w-10 items-center justify-center rounded-full bg-s2 disabled:opacity-30">
+            <ChevronRight size={20} />
+          </button>
+        </div>
+
+        <SectionTitle>Contenuto</SectionTitle>
+        <div className="flex flex-wrap gap-1.5">
+          {SECTIONS.map((s) => (
+            <button key={s.id} aria-pressed={sections.includes(s.id)} onClick={() => toggle(s.id)} className={cx('press rounded-full px-3.5 py-2 text-[13px] font-semibold', sections.includes(s.id) ? 'bg-accent text-on-accent' : 'bg-s2 text-mute')}>
+              {s.label}
+            </button>
+          ))}
+        </div>
+
+        {blocks.map((b) => (
+          <Card key={b.title} className="mt-2.5">
+            <div className="mb-1 text-[15px] font-semibold">{b.title}</div>
+            {(b.rows ?? []).map(([k, v]) => (
+              <div key={k} className="num flex items-start justify-between gap-4 border-t border-line py-2 text-[13px] first:border-t-0">
+                <span className="shrink-0 text-mute">{k}</span>
+                <span className="text-right font-medium">{v}</span>
+              </div>
+            ))}
+          </Card>
+        ))}
+        {!blocks.length && <div className="py-8 text-center text-[13.5px] text-mute">Scegli almeno una parte da includere</div>}
+
+        <SectionTitle>Note (facoltative)</SectionTitle>
+        <textarea
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+          rows={3}
+          placeholder="Domande o informazioni per nutrizionista, fisioterapista o coach"
+          className="w-full resize-none rounded-2xl bg-s2 px-4 py-3 text-[14px] outline-none placeholder:text-dim"
+        />
+
+        <Btn icon={FileText} className="mt-4 w-full" disabled={!blocks.length} onClick={pdf}>
+          Condividi PDF
+        </Btn>
+        <div className="mt-2 grid grid-cols-2 gap-2">
+          <Btn variant="dark" icon={Share2} disabled={!blocks.length} onClick={() => run(() => shareText(title, reportText(title, range.label, blocks, note)), 'Testo condiviso')}>
+            Testo
+          </Btn>
+          <Btn variant="dark" icon={FileSpreadsheet} disabled={!blocks.length} onClick={() => run(() => saveTextFile(`${file}.csv`, reportCsv(data, range, sections)), 'CSV pronto')}>
+            CSV
+          </Btn>
+        </div>
+        {msg && <div className="mt-2 text-center text-[12.5px] text-mute">{msg}</div>}
+        <div className="mt-3 px-1 text-[12px] leading-relaxed text-dim">Il file contiene i tuoi dati personali: condividilo solo con chi deve leggerlo.</div>
+      </div>
+    </div>
+  )
+}

@@ -1,4 +1,4 @@
-import { Bookmark, BicepsFlexed, Camera, Check, Pencil, Repeat, Share2, Trophy, X } from 'lucide-react'
+import { Bookmark, BicepsFlexed, Camera, Check, FileText, Pencil, Repeat, Share2, Trophy, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNav } from '../nav'
 import { lastSetsFor, useStore } from '../store'
@@ -9,7 +9,7 @@ import { detectPRs, e1rm, historyBests, isValidSet, PR_LABEL, setVolume, type PR
 import type { Exercise, Workout } from '../lib/types'
 import MuscleMap from '../ui/heatmap/MuscleMap'
 import { bestSet, dayKey, fmtDay, fmtMin, fmtN, uid, wSets, wVolume } from '../lib/calc'
-import { saveCanvasImage, photoToJpeg } from '../lib/files'
+import { saveCanvasImage, photoToJpeg, shareText } from '../lib/files'
 import { renderWorkoutImage, type ShareOpts } from '../lib/shareImage'
 import { success, tap } from '../lib/native'
 import { Chart } from '../ui/charts'
@@ -395,6 +395,20 @@ function ShareSheet({ onClose, accent, w, prs, byId, worked }: { onClose: () => 
     }
   }, [data, o])
 
+  // riepilogo in puro testo per WhatsApp, Telegram, Note o Keep
+  const [copied, setCopied] = useState(false)
+  const sendText = async () => {
+    const lines = [`${w.name} · ${data.date}`, `Durata ${data.duration} · ${data.volume} · ${data.sets} serie`]
+    for (const e of w.exercises) {
+      lines.push('', exName(byId[e.exId]))
+      e.sets.forEach((s, i) => lines.push(`  ${s.type === 'w' ? 'R' : i + 1}. ${s.kg ? `${fmtN(s.kg, 1)} kg × ` : ''}${s.reps ?? 0}${s.kg ? '' : ' rip.'}${s.side ? ` (${s.side === 'sx' ? 'sinistro' : 'destro'})` : ''}${s.rpe != null ? ` · RPE ${fmtN(s.rpe, 1)}` : ''}`))
+    }
+    if (data.records.length) lines.push('', 'Record: ' + data.records.map((r) => `${r.name} (${r.what})`).join(', '))
+    lines.push('', 'Flex')
+    const r = await shareText(w.name, lines.join('\n'))
+    if (r === 'copied') setCopied(true)
+  }
+
   const send = async () => {
     if (!cv.current) return
     setBusy(true)
@@ -459,6 +473,9 @@ function ShareSheet({ onClose, accent, w, prs, byId, worked }: { onClose: () => 
       </div>
       <Btn icon={Share2} className="mt-5 w-full" disabled={!url || busy} onClick={send}>
         Condividi immagine
+      </Btn>
+      <Btn variant="dark" icon={FileText} className="mt-2 w-full" onClick={sendText}>
+        {copied ? 'Testo copiato' : 'Condividi come testo'}
       </Btn>
     </Sheet>
   )

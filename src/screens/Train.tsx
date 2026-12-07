@@ -12,6 +12,8 @@ import { ExThumb } from '../ui/exercise'
 import { iconOfRoutine, iconOfWorkout, WorkoutDot } from '../ui/workout-icons'
 import ActiveWorkout from './ActiveWorkout'
 import MuscleHeatCard from '../ui/heatmap/MuscleHeatCard'
+import RecoveryCard from '../ui/RecoveryCard'
+import IntervalTimer, { TimerChip } from '../ui/IntervalTimer'
 import ExercisePicker from './ExercisePicker'
 import RoutineEditor from './RoutineEditor'
 import StartWorkoutSheet, { useStartWorkout } from './StartWorkout'
@@ -32,6 +34,7 @@ export default function Train() {
   const [chooser, setChooser] = useState(false)
   const [preview, setPreview] = useState<Routine | null>(null)
   const [visible, setVisible] = useState(PAGE)
+  const [timerOpen, setTimerOpen] = useState(false)
   const start = useStartWorkout()
   const trendRef = useRef<HTMLDivElement>(null)
   const historyRef = useRef<HTMLDivElement>(null)
@@ -116,13 +119,27 @@ export default function Train() {
 
   return (
     <div className="px-5">
-      <BigTitle right={<IconBtn icon={BookOpen} label="Esercizi" onClick={() => nav.push(<ExercisePicker browse />)} />}>Allenamento</BigTitle>
+      <BigTitle
+        right={
+          <div className="flex gap-2">
+            <span data-tour="timer-btn" className="rounded-full">
+              <IconBtn icon={Timer} label="Timer a intervalli" onClick={() => setTimerOpen(true)} />
+            </span>
+            <IconBtn icon={BookOpen} label="Esercizi" onClick={() => nav.push(<ExercisePicker browse />)} />
+          </div>
+        }
+      >
+        Allenamento
+      </BigTitle>
 
       <StepsCard />
 
-      <Btn className="mt-3 w-full" icon={Play} onClick={() => (active ? nav.push(<ActiveWorkout />) : setChooser(true))}>
-        {active ? 'Riprendi allenamento' : 'Allenamento'}
-      </Btn>
+      <div data-tour="allena-start" className="mt-3 rounded-full">
+        <Btn className="w-full" icon={Play} onClick={() => (active ? nav.push(<ActiveWorkout />) : setChooser(true))}>
+          {active ? 'Riprendi allenamento' : 'Allenamento'}
+        </Btn>
+      </div>
+      <TimerChip onOpen={() => setTimerOpen(true)} className="mt-2 w-full justify-center" />
 
       <div className="mt-3 grid grid-cols-3 gap-2">
         <Card
@@ -134,12 +151,12 @@ export default function Train() {
         >
           <Tile icon={Flame} color="#ff6b5a" size={24} />
           <div className="num mt-2 text-[20px] font-semibold">{streak}</div>
-          <div className="text-[11.5px] text-mute">sett. di fila</div>
+          <div className="text-[11.5px] text-mute">Settimane consecutive</div>
         </Card>
         <Card className="!p-3.5" onClick={() => go(historyRef.current)}>
           <Tile icon={Trophy} color="#ffa53d" size={24} />
           <div className="num mt-2 text-[20px] font-semibold">{workouts.length}</div>
-          <div className="text-[11.5px] text-mute">sessioni</div>
+          <div className="text-[11.5px] text-mute">Sessioni</div>
         </Card>
         <Card
           className="!p-3.5"
@@ -150,7 +167,7 @@ export default function Train() {
         >
           <Tile icon={Timer} color="#4f8cff" size={24} />
           <div className="num mt-2 text-[20px] font-semibold">{avgDur}′</div>
-          <div className="text-[11.5px] text-mute">durata media</div>
+          <div className="text-[11.5px] text-mute">Durata media</div>
         </Card>
       </div>
 
@@ -229,11 +246,14 @@ export default function Train() {
       </Card>
 
       {workouts.length > 0 && <MuscleHeatCard workouts={workouts} byId={byId} />}
+      <div data-tour="recupero">
+        <RecoveryCard workouts={workouts} byId={byId} />
+      </div>
 
       <div ref={historyRef} className="scroll-mt-4">
         <SectionTitle>Storico</SectionTitle>
       </div>
-      {!workouts.length && <div className="py-6 text-center text-[14px] text-mute">I tuoi allenamenti appariranno qui</div>}
+      {!workouts.length && <div className="py-6 text-center text-[14px] text-mute">Nessun allenamento registrato</div>}
       {grouped.map((g) => (
         <div key={g.title} className="mb-4">
           <div className="mb-1 px-1 text-[12px] font-semibold text-dim uppercase">{g.title}</div>
@@ -271,6 +291,7 @@ export default function Train() {
       )}
 
       <StartWorkoutSheet open={chooser} onClose={() => setChooser(false)} />
+      {timerOpen && <IntervalTimer onClose={() => setTimerOpen(false)} />}
 
       <Sheet open={!!preview} onClose={() => setPreview(null)} title={preview?.name}>
         {preview && (

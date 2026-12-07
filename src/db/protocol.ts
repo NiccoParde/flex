@@ -10,7 +10,6 @@ export type Req =
   | { op: 'searchFoods'; q: string; limit: number }
   | { op: 'barcode'; code: string }
   | { op: 'installPack'; stream: ReadableStream<Uint8Array>; info: { id: string; version: string; sha256: string; size: number } }
-  | { op: 'removePack' }
   | { op: 'export' }
 
 export interface InitInfo {

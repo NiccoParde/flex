@@ -9,10 +9,15 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.hardware.biometrics.BiometricManager;
+import android.hardware.biometrics.BiometricPrompt;
 import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
+import android.os.CancellationSignal;
 import android.provider.Settings;
+import android.view.WindowManager;
 
 import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
@@ -41,7 +46,7 @@ import java.util.concurrent.TimeUnit;
 /**
  * Funzioni native di Flex che non esistono nei plugin ufficiali:
  * chiamata in corso (senza permessi), widget della schermata Home, impostazioni di sistema,
- * conteggio passi del telefono (Recording API di Google Play services: nessun account, dati solo locali).
+ * icona dell'app, blocco con impronta o volto, conteggio passi del telefono (Recording API di Google Play services: nessun account, dati solo locali).
  */
 @CapacitorPlugin(
     name = "FlexNative",
@@ -177,24 +182,23 @@ public class FlexNativePlugin extends Plugin {
         call.resolve(o);
     }
 
-    /** Aggiorna i dati mostrati dal widget e lo ridisegna. */
+    /** Aggiorna i dati mostrati dai widget e li ridisegna. */
     @PluginMethod
     public void setWidgetData(PluginCall call) {
         Context c = getContext();
-        SharedPreferences.Editor e = c.getSharedPreferences(FlexWidgetProvider.PREFS, Context.MODE_PRIVATE).edit();
+        SharedPreferences.Editor e = c.getSharedPreferences(FlexWidgets.PREFS, Context.MODE_PRIVATE).edit();
         e.putString("date", call.getString("date", ""));
-        e.putInt("kcalLeft", call.getInt("kcalLeft", 0));
-        e.putInt("kcalPct", call.getInt("kcalPct", 0));
-        e.putInt("workouts", call.getInt("workouts", 0));
-        e.putInt("workoutGoal", call.getInt("workoutGoal", 0));
-        e.putInt("waterMl", call.getInt("waterMl", 0));
-        e.putInt("protein", call.getInt("protein", 0));
+        e.putBoolean("locked", Boolean.TRUE.equals(call.getBoolean("locked", false)));
+        for (String k : new String[] { "kcalLeft", "kcalPct", "workouts", "workoutGoal", "waterMl", "protein", "proteinGoal", "carbs", "carbsGoal", "fat", "fatGoal", "steps", "stepGoal" }) {
+            e.putInt(k, call.getInt(k, 0));
+        }
+        for (String k : new String[] { "colorP", "colorC", "colorF" }) e.putString(k, call.getString(k, ""));
         e.apply();
-        FlexWidgetProvider.updateAll(c);
+        FlexWidgets.updateAll(c);
         call.resolve();
     }
 
-    /** Chiede al launcher di aggiungere il widget (Android 8+). false = va aggiunto a mano. */
+    /** Chiede al launcher di aggiungere un widget (Android 8+). false = va aggiunto a mano. */
     @PluginMethod
     public void pinWidget(PluginCall call) {
         boolean ok = false;
@@ -202,13 +206,89 @@ public class FlexNativePlugin extends Plugin {
             Context c = getContext();
             AppWidgetManager m = AppWidgetManager.getInstance(c);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && m.isRequestPinAppWidgetSupported()) {
-                ok = m.requestPinAppWidget(new ComponentName(c, FlexWidgetProvider.class), null, null);
+                ok = m.requestPinAppWidget(new ComponentName(c, FlexWidgets.byName(call.getString("name", "day"))), null, null);
             }
         } catch (Exception ignored) {
         }
         JSObject o = new JSObject();
         o.put("ok", ok);
         call.resolve(o);
+    }
+
+    /** Sceglie l'icona (es. "braccio_nero"): viene applicata quando si esce dall'app, per non chiuderla. */
+    @PluginMethod
+    public void setIcon(PluginCall call) {
+        MainActivity.setPendingIcon(getContext(), call.getString("name", ""));
+        call.resolve();
+    }
+
+    /** true se si può sbloccare con impronta o volto (Android 9+ con una biometria registrata). */
+    @PluginMethod
+    public void biometricAvailable(PluginCall call) {
+        boolean ok = false;
+        try {
+            Context c = getContext();
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                BiometricManager bm = c.getSystemService(BiometricManager.class);
+                ok = bm != null && bm.canAuthenticate() == BiometricManager.BIOMETRIC_SUCCESS;
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                ok = c.getPackageManager().hasSystemFeature(PackageManager.FEATURE_FINGERPRINT);
+            }
+        } catch (Exception ignored) {
+        }
+        JSObject o = new JSObject();
+        o.put("ok", ok);
+        call.resolve(o);
+    }
+
+    /** Mostra la richiesta biometrica di Android. ok = false se annullata o non disponibile (resta il PIN). */
+    @PluginMethod
+    public void biometricAuth(PluginCall call) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.P) {
+            resolveOk(call, false);
+            return;
+        }
+        getActivity().runOnUiThread(() -> {
+            try {
+                final boolean[] done = { false };
+                BiometricPrompt prompt = new BiometricPrompt.Builder(getContext())
+                    .setTitle("Sblocca Flex")
+                    .setNegativeButton("Usa il PIN", getContext().getMainExecutor(), (dialog, which) -> {
+                        if (!done[0]) { done[0] = true; resolveOk(call, false); }
+                    })
+                    .build();
+                prompt.authenticate(new CancellationSignal(), getContext().getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
+                    @Override
+                    public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                        if (!done[0]) { done[0] = true; resolveOk(call, true); }
+                    }
+
+                    @Override
+                    public void onAuthenticationError(int errorCode, CharSequence errString) {
+                        if (!done[0]) { done[0] = true; resolveOk(call, false); }
+                    }
+                });
+            } catch (Exception e) {
+                resolveOk(call, false);
+            }
+        });
+    }
+
+    private void resolveOk(PluginCall call, boolean ok) {
+        JSObject o = new JSObject();
+        o.put("ok", ok);
+        call.resolve(o);
+    }
+
+    /** Con il blocco attivo: niente anteprima nelle app recenti e niente schermate. */
+    @PluginMethod
+    public void setSecure(PluginCall call) {
+        boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
+        getActivity().runOnUiThread(() -> {
+            if (on) getActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_SECURE);
+            else getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+        });
+        call.resolve();
     }
 
     /** Impostazioni notifiche di Flex (categorie/canali) nelle impostazioni di Android. */

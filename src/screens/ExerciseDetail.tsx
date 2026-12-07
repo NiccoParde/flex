@@ -9,13 +9,14 @@ import MuscleMap from '../ui/heatmap/MuscleMap'
 import { Chart, type Pt } from '../ui/charts'
 import { Btn, Card, Header, Segmented, Tile } from '../ui/kit'
 import { ExAnim } from '../ui/exercise'
+import ExerciseGallery from '../ui/ExerciseGallery'
 
 type Metric = 'e1rm' | 'kg' | 'vol'
 
 export default function ExerciseDetail({ id }: { id: string }) {
   const ex = useExDB((s) => s.byId[id])
   const workouts = useStore((s) => s.workouts)
-  const [tab, setTab] = useState<'come' | 'grafici' | 'storico'>('come')
+  const [tab, setTab] = useState<'come' | 'grafici' | 'storico' | 'galleria'>('come')
   const [metric, setMetric] = useState<Metric>('e1rm')
   const [scrub, setScrub] = useState<Pt | null>(null)
   const [shown, setShown] = useState(10)
@@ -45,7 +46,7 @@ export default function ExerciseDetail({ id }: { id: string }) {
 
   if (!ex) return <Header title="Esercizio" />
 
-  const unit = metric === 'vol' ? 'kg' : 'kg'
+  const unit = 'kg'
   const headline = scrub?.y ?? series[series.length - 1]?.y
 
   return (
@@ -81,6 +82,7 @@ export default function ExerciseDetail({ id }: { id: string }) {
             { v: 'come', label: 'Esecuzione' },
             { v: 'grafici', label: 'Progressi' },
             { v: 'storico', label: 'Storico' },
+            { v: 'galleria', label: 'Galleria' },
           ]}
         />
 
@@ -128,7 +130,7 @@ export default function ExerciseDetail({ id }: { id: string }) {
                 { l: '1RM stimato', v: records.be, u: 'kg', i: Trophy, c: '#ffa53d' },
                 { l: 'Peso max', v: records.bk, u: 'kg', i: Weight, c: '#4f8cff' },
                 { l: 'Serie migliore', v: records.bv, u: 'kg', i: Zap, c: '#ff4fa0' },
-                { l: 'Rip. max', v: records.br, u: '', i: Medal, c: '#2fd27a' },
+                { l: 'Ripetizioni max', v: records.br, u: '', i: Medal, c: '#2fd27a' },
               ].map((r) => (
                 <Card key={r.l} className="!p-3.5">
                   <Tile icon={r.i} color={r.c} size={24} />
@@ -161,9 +163,11 @@ export default function ExerciseDetail({ id }: { id: string }) {
           </div>
         )}
 
+        {tab === 'galleria' && <ExerciseGallery exId={id} />}
+
         {tab === 'storico' && (
           <div className="mt-4 flex flex-col gap-2">
-            {!sessions.length && <div className="py-8 text-center text-mute">Ancora nessuna sessione</div>}
+            {!sessions.length && <div className="py-8 text-center text-mute">Nessuna sessione registrata</div>}
             {[...sessions].reverse().slice(0, shown).map(({ w, e }) => (
               <Card key={w.id}>
                 <div className="mb-2 flex justify-between text-[13px]">

@@ -4,7 +4,7 @@
  */
 import { useStore } from '../store'
 
-type Kind = 'tap' | 'set' | 'rest' | 'pr' | 'medal'
+type Kind = 'tap' | 'set' | 'rest' | 'pr' | 'medal' | 'enter'
 let ctx: AudioContext | null = null
 
 const audio = () => {
@@ -35,6 +35,16 @@ interface Note {
 }
 
 const SOUNDS: Record<Kind, { notes: Note[]; cat: 'fx' | 'notif' }> = {
+  // apertura: accordo leggero che sale (Re–La–Mi) con un riflesso acuto
+  enter: {
+    cat: 'fx',
+    notes: [
+      { f: 587.3, t: 0, d: 0.5, type: 'sine', g: 0.22 },
+      { f: 880, t: 0.09, d: 0.55, type: 'sine', g: 0.2 },
+      { f: 1318.5, t: 0.18, d: 0.65, type: 'sine', g: 0.17 },
+      { f: 2637, t: 0.26, d: 0.4, type: 'sine', g: 0.045 },
+    ],
+  },
   tap: { cat: 'fx', notes: [{ f: 1200, t: 0, d: 0.03, type: 'triangle', g: 0.25 }] },
   // fine serie: "pop" in due toni
   set: {

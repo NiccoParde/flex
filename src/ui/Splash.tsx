@@ -1,4 +1,5 @@
 import { APP_NAME, APP_VERSION } from '../lib/version'
+import { Aurora } from './extras'
 
 // braccio del logo (Lucide "biceps-flexed", ISC) in tre pose con gli stessi comandi: disteso, flesso, "pompato"
 const ARM = [
@@ -32,7 +33,9 @@ export default function Splash({ error, leaving }: { error?: string; leaving?: b
       className="fixed inset-0 z-[200] flex flex-col items-center justify-center bg-black transition-opacity duration-500"
       style={{ opacity: leaving ? 0 : 1, pointerEvents: leaving ? 'none' : 'auto' }}
     >
-      <svg width="192" height="104" viewBox="-12 -1 48 26" fill="none" stroke="var(--color-white)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label={APP_NAME}>
+      {/* lo stesso sfondo della Home */}
+      <Aurora />
+      <svg width="192" height="104" viewBox="-12 -1 48 26" fill="none" stroke="var(--color-white)" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" role="img" aria-label={APP_NAME} className="relative overflow-visible">
         {ARM.map((a, i) => (
           <path key={i} d={still ? a.flex : a.rest}>
             {!still && (
@@ -42,14 +45,14 @@ export default function Splash({ error, leaving }: { error?: string; leaving?: b
         ))}
         {/* tre trattini di "sforzo" quando il muscolo è contratto */}
         {!still && (
-          <path d="M17.5 7L18.4 4.4M20.8 9L23 7.2M22.4 12.4L25.1 11.8" strokeWidth="1.3" opacity="0">
+          <path d="M19.7 5.2L20.6 2.6M23 7.2L25.2 5.4M24.6 10.6L27.3 10" strokeWidth="1.3" opacity="0">
             <animate attributeName="opacity" dur={DUR} repeatCount="indefinite" keyTimes="0;0.28;0.38;0.6;0.8;1" values="0;0;1;1;0;0" />
           </path>
         )}
       </svg>
-      <div className="mt-4 text-[26px] font-bold tracking-tight">{APP_NAME}</div>
-      {error && <div className="mt-3 max-w-[280px] text-center text-[13px] text-down">{error}</div>}
-      <div className="mt-3 text-center text-[11.5px] leading-relaxed text-mute">
+      <div className="relative mt-4 text-[26px] font-bold tracking-tight">{APP_NAME}</div>
+      {error && <div className="relative mt-3 max-w-[280px] text-center text-[13px] text-down">{error}</div>}
+      <div className="absolute inset-x-0 text-center text-[11.5px] leading-relaxed text-mute" style={{ bottom: 'calc(var(--sab) + 22px)' }}>
         Versione {APP_VERSION}
         <br />
         By NiccoParde

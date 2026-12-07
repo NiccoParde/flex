@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Flex · anteprima</title>
+    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+    <style>
+      :root { color-scheme: dark; }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; height: 100%; background: #000; font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; }
+      body { display: grid; place-items: center; gap: 18px; padding: 24px; }
+      .phone {
+        position: relative;
+        width: 412px; height: 892px;             /* Pixel 8: 412 × 915 dp, senza barra di sistema */
+        max-height: calc(100vh - 90px);
+        aspect-ratio: 412 / 892;
+        border-radius: 46px;
+        padding: 12px;
+        background: #1b1b1b;
+        box-shadow: 0 0 0 2px #2a2a2a, 0 40px 120px rgba(0, 0, 0, .8);
+      }
+      .phone::before {                            /* fotocamera "punch-hole" */
+        content: ''; position: absolute; top: 22px; left: 50%; width: 12px; height: 12px;
+        margin-left: -6px; border-radius: 50%; background: #000; z-index: 2; box-shadow: 0 0 0 2px #111;
+      }
+      iframe { width: 100%; height: 100%; border: 0; border-radius: 36px; background: #000; display: block; }
+      .bar { display: flex; gap: 8px; }
+      .bar button {
+        border: 0; border-radius: 999px; padding: 7px 14px; font-size: 13px; font-weight: 600;
+        background: #151515; color: #8c8c8c; cursor: pointer;
+      }
+      .bar button.on { background: #fff; color: #000; }
+    </style>
+  </head>
+  <body>
+    <div class="phone"><iframe id="app" src="./" title="Flex"></iframe></div>
+    <div class="bar">
+      <button class="on" data-w="412" data-h="892">Pixel 8</button>
+      <button data-w="360" data-h="780">Compatto</button>
+      <button data-w="448" data-h="972">Max</button>
+      <button id="reload">Ricarica</button>
+    </div>
+    <script>
+      const phone = document.querySelector('.phone')
+      document.querySelectorAll('[data-w]').forEach((b) =>
+        b.addEventListener('click', () => {
+          document.querySelectorAll('[data-w]').forEach((x) => x.classList.toggle('on', x === b))
+          phone.style.width = b.dataset.w + 'px'
+          phone.style.height = b.dataset.h + 'px'
+          phone.style.aspectRatio = b.dataset.w + ' / ' + b.dataset.h
+        }),
+      )
+      document.getElementById('reload').onclick = () => document.getElementById('app').contentWindow.location.reload()
+    </script>
+  </body>
+</html>

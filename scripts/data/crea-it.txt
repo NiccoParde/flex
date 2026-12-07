@@ -1,0 +1,221 @@
+# Alimenti generici italiani curati a mano (valori medi per 100 g di parte edibile,
+# compilati sui valori di riferimento delle tabelle CREA/BDA; porzioni LARN/SINU).
+# nome|alias ; emoji ; categoria ; kcal,prot,carb,grassi,fibre,zuccheri,sale ; porzione:g,...
+Pasta di semola|pasta,spaghetti,penne,fusilli,rigatoni,maccheroni,linguine,farfalle,tagliatelle secche,pasta secca;🍝;Cereali;353,12.5,72.7,1.5,3,3.5,0;porzione:80,piatto abbondante:120
+Pasta cotta|pasta bollita;🍝;Cereali;158,5.8,30.9,0.9,1.8,0.6,0;porzione:200
+Pasta integrale|spaghetti integrali,penne integrali;🍝;Cereali;340,13.4,66.2,2.5,8,3,0;porzione:80
+Pasta all'uovo|tagliatelle,fettuccine,pappardelle;🍝;Cereali;366,13,68,4,2.5,2,0;porzione:80
+Riso|riso bianco,riso carnaroli,riso arborio;🍚;Cereali;332,6.7,80.4,0.4,1,0.2,0;porzione:80
+Riso basmati;🍚;Cereali;350,8,78,0.6,1,0.2,0;porzione:80
+Riso integrale;🍚;Cereali;337,7.5,77.4,1.9,3.5,0.5,0;porzione:80
+Riso cotto|riso bollito;🍚;Cereali;130,2.7,28.5,0.3,0.4,0.1,0;porzione:180
+Pane|pane bianco,pane comune,pane di grano,rosetta,michetta,pagnotta;🍞;Cereali;275,8.1,58.5,0.5,3.1,2,1.3;fetta:30,rosetta:60,porzione:50
+Pane integrale;🍞;Cereali;243,7.5,48.5,1.3,6.5,2,1.2;fetta:30
+Pane in cassetta|pancarrè,pan bauletto;🍞;Cereali;270,8,50,4,3,5,1.2;fetta:25
+Baguette|filone;🥖;Cereali;270,9,55,1.5,2.7,3,1.4;porzione:60
+Fette biscottate|fetta biscottata;🍞;Cereali;410,11.3,82.3,6,3.5,6,1;fetta:8,porzione:24
+Grissini|grissino;🥖;Cereali;431,12.3,68.4,13.9,3.5,3,1.8;grissino:5,pacchetto:25
+Crackers|cracker;🍘;Cereali;428,9.4,70,12,3,2,2;pacchetto:25
+Gallette di riso|galletta;🍘;Cereali;389,8,81,3,3,0.5,0.1;galletta:8
+Piadina|piadina romagnola;🫓;Cereali;330,8,50,10,2,1.5,1.5;piadina:120
+Focaccia|focaccia genovese,schiacciata;🫓;Cereali;330,7,45,13,2,2,2;trancio:100
+Corn flakes|cornflakes,cereali;🥣;Cereali;361,7,84,0.9,3,8,1.1;tazza:30
+Fiocchi d'avena|avena,porridge,oats;🥣;Cereali;372,13.5,58.7,7,10,1,0;porzione:40
+Muesli|granola;🥣;Cereali;370,9.7,66,6,7.5,20,0.1;porzione:40
+Farro;🌾;Cereali;335,15,67,2.5,7,1,0;porzione:80
+Orzo perlato|orzo;🌾;Cereali;319,10.4,70.5,1.4,9,1,0;porzione:80
+Quinoa;🌾;Cereali;368,14,64,6,7,1,0;porzione:70
+Cous cous|couscous;🌾;Cereali;360,13,72,0.6,5,1,0;porzione:80
+Farina 00|farina;🌾;Cereali;340,11,77,1,2.2,1,0;cucchiaio:10
+Gnocchi di patate|gnocchi;🥟;Primi;133,3.4,30,0.3,1.5,1,0.6;porzione:200
+Tortellini|tortellini freschi,ravioli,cappelletti;🥟;Primi;300,12,43,9,2,2,1.2;porzione:125
+Pasta al pomodoro|spaghetti al pomodoro,pasta al sugo,penne al pomodoro,spaghetti al sugo;🍝;Primi;140,4.6,24,3.3,2,2.5,0.5;piatto:280
+Spaghetti alla carbonara|carbonara,pasta alla carbonara;🍝;Primi;260,11,26,12,1.5,1,0.9;piatto:250
+Pasta al pesto|trofie al pesto,pesto;🍝;Primi;230,6.5,27,10.5,1.8,1,0.6;piatto:250
+Pasta al ragù|tagliatelle al ragù,pasta alla bolognese,spaghetti al ragù,lasagne al ragù;🍝;Primi;165,7.5,21,5.5,1.6,2,0.6;piatto:300
+Pasta all'amatriciana|amatriciana;🍝;Primi;200,7,25,8,1.7,2,0.9;piatto:280
+Cacio e pepe;🍝;Primi;250,10,30,10,1.5,0.5,0.9;piatto:220
+Pasta e fagioli;🍲;Primi;110,5,16,2.5,3,1,0.5;piatto:300
+Lasagne|lasagna,lasagne al forno;🍝;Primi;160,8.5,13,8.5,1,2,0.7;porzione:300
+Risotto|risotto alla milanese,risotto ai funghi;🍚;Primi;160,3.5,24,5.5,0.8,0.5,0.6;piatto:300
+Insalata di riso;🍚;Primi;165,5.5,22,6,1.2,1,0.7;piatto:250
+Minestrone|zuppa di verdure,passato di verdure;🍲;Primi;50,2,7,1.5,2,2,0.5;piatto:300
+Pizza margherita|pizza;🍕;Piatti;250,10.5,33,8.5,2,3,1.2;pizza:330,trancio:120
+Pizza al taglio|pizza rossa;🍕;Piatti;260,8,38,8,2,3,1.3;trancio:150
+Parmigiana di melanzane|parmigiana;🍆;Piatti;170,7.5,6,13,2,3,0.8;porzione:250
+Cotoletta alla milanese|cotoletta,cotolette,impanata;🍗;Piatti;260,18,11,16,0.5,0.5,0.8;cotoletta:150
+Polpette al sugo|polpette;🍖;Piatti;190,13,7,12,0.8,2,0.9;porzione:150
+Arancino|arancina,arancini;🍙;Piatti;250,7,32,10,1.5,1,0.8;arancino:180
+Supplì|suppli;🍙;Piatti;240,7,30,10,1.2,1,0.8;supplì:120
+Tramezzino|tramezzini;🥪;Piatti;260,9,25,14,1.5,2,1.1;tramezzino:100
+Panino al prosciutto|panino,panino con prosciutto,panino col crudo;🥪;Piatti;270,14,35,8,2,2,2;panino:130
+Toast|toast prosciutto e formaggio;🥪;Piatti;270,14,28,11,1.5,2,1.6;toast:120
+Hamburger|panino hamburger,burger;🍔;Piatti;250,13,25,11,1.5,5,1.2;panino:220
+Kebab|kebap;🥙;Piatti;220,12,20,10,1.5,2,1.2;kebab:350
+Sushi|nigiri,maki,uramaki;🍣;Piatti;150,6,28,1.5,0.5,5,0.8;pezzo:30,porzione:240
+Poke|poke bowl;🥗;Piatti;140,8,18,4,2,3,0.8;bowl:400
+Patatine fritte|patate fritte,fries;🍟;Piatti;312,3.4,41,15,3.8,0.3,0.6;porzione:120
+Insalata mista|insalatona;🥗;Piatti;30,1.5,3.5,1,2,2,0.1;porzione:150
+Petto di pollo|pollo,petto pollo,pollo crudo,fesa di pollo;🍗;Carne;100,23.3,0,0.8,0,0,0.2;porzione:150,fetta:100
+Pollo alla griglia|pollo cotto,pollo ai ferri,pollo grigliato;🍗;Carne;160,30,0,3.6,0,0,0.2;porzione:120
+Cosce di pollo|coscia di pollo,sovracoscia;🍗;Carne;180,18,0,12,0,0,0.2;coscia:120
+Petto di tacchino|tacchino,fesa di tacchino cruda;🦃;Carne;107,24,0,1.2,0,0,0.1;porzione:150,fetta:100
+Manzo|bistecca,bistecca di manzo,fettina,carne rossa,filetto,tagliata;🥩;Carne;135,21,0,5,0,0,0.1;fettina:120,bistecca:200
+Macinato di manzo|macinato,carne macinata,trita;🥩;Carne;180,19,0,11,0,0,0.2;porzione:120
+Lonza di maiale|maiale,braciola,arista;🥩;Carne;146,21.3,0,6.8,0,0,0.1;braciola:150
+Salsiccia|salsicce;🌭;Carne;304,15.4,0.5,26.7,0,0,2;salsiccia:100
+Hamburger di manzo|svizzera;🍔;Carne;220,18,1,16,0,0,0.6;hamburger:100
+Würstel|wurstel,wurstel,wuerstel;🌭;Carne;270,13,2,24,0,1,2.2;würstel:50
+Prosciutto crudo|crudo,prosciutto di parma,san daniele;🥓;Salumi;250,26,0,16.5,0,0,6;porzione:50,fetta:15
+Prosciutto cotto|cotto;🥓;Salumi;132,19.8,1,5.5,0,0.5,2;porzione:50,fetta:20
+Bresaola;🥓;Salumi;151,32,0.5,2.6,0,0,4.5;porzione:50,fetta:10
+Speck;🥓;Salumi;300,28,0.5,20,0,0,5;porzione:50,fetta:15
+Mortadella;🥓;Salumi;288,14.7,1.5,25,0,1,2;porzione:50,fetta:15
+Salame;🥓;Salumi;390,26,1,31,0,0.5,4.5;porzione:50,fetta:10
+Fesa di tacchino affettata|tacchino affettato;🦃;Salumi;105,22,1,1.5,0,0.5,2;porzione:50,fetta:15
+Tonno al naturale|tonno,tonno in scatola,tonno sgocciolato;🥫;Pesce;103,25,0,0.3,0,0,1;scatoletta:56,porzione:80
+Tonno sott'olio|tonno all'olio;🥫;Pesce;192,25.2,0,10.1,0,0,1;scatoletta:56,porzione:80
+Salmone|salmone fresco,filetto di salmone;🐟;Pesce;185,18.4,0,12.3,0,0,0.1;filetto:150
+Salmone affumicato;🐟;Pesce;147,25.4,0,4.5,0,0,3;porzione:50,fetta:15
+Merluzzo|nasello,baccalà fresco;🐟;Pesce;71,17,0,0.3,0,0,0.2;filetto:150
+Orata;🐟;Pesce;121,19.7,0,3.8,0,0,0.2;porzione:200
+Branzino|spigola;🐟;Pesce;105,18,0,3,0,0,0.2;porzione:200
+Sgombro;🐟;Pesce;170,17,0,11,0,0,0.2;porzione:150
+Alici|acciughe;🐟;Pesce;96,16.8,1.5,2.6,0,0,0.3;porzione:100
+Gamberi|gamberetti,mazzancolle;🦐;Pesce;71,13.6,2.9,0.6,0,0,0.6;porzione:100
+Calamari|totani,seppie;🦑;Pesce;68,12.6,0.6,1.7,0,0,0.4;porzione:150
+Polpo;🐙;Pesce;57,10.6,1.4,1,0,0,0.6;porzione:150
+Bastoncini di pesce|bastoncini;🐟;Pesce;190,13,17,8,1,1,0.8;bastoncino:25
+Uovo|uova,uovo intero,uovo sodo,uova strapazzate,frittata;🥚;Uova e latticini;128,12.4,0,8.7,0,0,0.3;uovo:55
+Albume|albumi,chiara d'uovo;🥚;Uova e latticini;43,10.7,0,0,0,0,0.4;albume:33,porzione:100
+Latte intero|latte;🥛;Uova e latticini;64,3.3,4.9,3.6,0,4.9,0.1;bicchiere:200,tazza:250
+Latte parzialmente scremato|latte ps,latte p.s.,latte parz scremato;🥛;Uova e latticini;46,3.5,5,1.6,0,5,0.1;bicchiere:200,tazza:250
+Latte scremato;🥛;Uova e latticini;34,3.6,5.3,0.2,0,5.3,0.1;bicchiere:200,tazza:250
+Bevanda di soia|latte di soia;🥛;Uova e latticini;33,3.3,1.5,1.8,0.5,1,0.1;bicchiere:200
+Bevanda di avena|latte di avena;🥛;Uova e latticini;45,1,7,1.5,0.8,4,0.1;bicchiere:200
+Yogurt bianco|yogurt,yogurt intero;🥛;Uova e latticini;66,3.8,4.3,3.9,0,4.3,0.1;vasetto:125
+Yogurt alla frutta;🥛;Uova e latticini;95,3.5,15,2.5,0.2,14,0.1;vasetto:125
+Yogurt greco 0%|yogurt greco magro,greco 0,yogurt greco;🥛;Uova e latticini;57,10,4,0.2,0,4,0.1;vasetto:170
+Yogurt greco intero|greco intero;🥛;Uova e latticini;96,9,3.5,5,0,3.5,0.1;vasetto:170
+Skyr;🥛;Uova e latticini;63,11,4,0.2,0,4,0.1;vasetto:150
+Mozzarella|mozzarella vaccina,fiordilatte,fior di latte;🧀;Uova e latticini;253,18.7,0.7,19.5,0,0.7,0.7;mozzarella:125
+Mozzarella di bufala|bufala;🧀;Uova e latticini;288,16.7,0.4,24.4,0,0.4,0.7;mozzarella:125
+Mozzarella light;🧀;Uova e latticini;165,19,1,9.5,0,1,0.7;mozzarella:125
+Burrata;🧀;Uova e latticini;300,13,1.5,27,0,1.5,0.7;burrata:125
+Parmigiano Reggiano|parmigiano,parmigiano grattugiato,grattugiato;🧀;Uova e latticini;392,33,0,28.1,0,0,1.6;cucchiaio:5,porzione:30
+Grana Padano|grana;🧀;Uova e latticini;398,33,0,29,0,0,1.5;cucchiaio:5,porzione:30
+Pecorino|pecorino romano;🧀;Uova e latticini;392,28,0.2,32,0,0,3;cucchiaio:5,porzione:30
+Ricotta|ricotta vaccina;🧀;Uova e latticini;146,8.8,3.5,10.9,0,3.5,0.3;porzione:100
+Fiocchi di latte|cottage cheese;🧀;Uova e latticini;95,12,3,4,0,3,0.6;vasetto:150
+Stracchino|crescenza;🧀;Uova e latticini;300,18.5,0,25,0,0,1.2;porzione:100
+Gorgonzola;🧀;Uova e latticini;324,19.4,0,27.1,0,0,1.5;porzione:50
+Scamorza|provola;🧀;Uova e latticini;334,25,1,25.6,0,1,1.5;porzione:100
+Fontina|asiago,emmental,formaggio;🧀;Uova e latticini;343,24.5,0.8,26.9,0,0.8,1.5;porzione:50,fetta:20
+Formaggio spalmabile|philadelphia,spalmabile;🧀;Uova e latticini;225,5.4,4,21,0,4,0.8;cucchiaio:20
+Mascarpone;🧀;Uova e latticini;453,4.6,4.8,47,0,4.8,0.1;cucchiaio:20
+Burro;🧈;Condimenti;717,0.9,0.1,82,0,0.1,0;noce:10,cucchiaino:5
+Panna da cucina|panna;🥛;Condimenti;337,2.3,3.4,35,0,3.4,0.1;cucchiaio:15
+Ceci secchi;🫘;Legumi;334,21.8,47,6.3,13.6,2,0;porzione:50
+Ceci|ceci in scatola,ceci lessati;🫘;Legumi;120,7,15,2.4,5,0.5,0.4;porzione:120,scatola:240
+Fagioli|fagioli borlotti,fagioli cannellini,cannellini,borlotti;🫘;Legumi;98,6.5,13.5,0.5,6,0.4,0.4;porzione:120,scatola:240
+Lenticchie secche;🫘;Legumi;325,23,51,1,13.7,2,0;porzione:50
+Lenticchie|lenticchie lessate,lenticchie in scatola;🫘;Legumi;100,7,15,0.5,6,0.5,0.3;porzione:120
+Piselli;🫛;Legumi;68,5.5,7,0.4,6,4,0;porzione:150
+Edamame;🫛;Legumi;121,11.9,8.9,5.2,5.2,2.2,0;porzione:100
+Tofu;⬜;Legumi;120,13,1,7,1,0.5,0;porzione:100
+Hummus;🫘;Legumi;280,7,13,22,6,0.5,1;cucchiaio:15,porzione:50
+Insalata|lattuga,insalata verde,iceberg,valeriana,songino;🥗;Verdure;19,1.8,2.2,0.4,1.5,1.5,0;porzione:80,ciotola:150
+Rucola;🥬;Verdure;28,2.6,3.9,0.3,0.9,2,0;porzione:50
+Pomodoro|pomodori,pomodoro insalataro,pomodori da insalata;🍅;Verdure;17,1,3.5,0.2,1,3.5,0;pomodoro:150,porzione:200
+Pomodorini|pomodorino,ciliegini,datterini;🍅;Verdure;20,1,3.5,0.2,1.2,3.5,0;pomodorino:15,porzione:150
+Passata di pomodoro|passata,salsa di pomodoro,pelati,polpa di pomodoro;🥫;Verdure;30,1.3,5,0.2,1.5,4,0.1;porzione:100
+Zucchine|zucchina;🥒;Verdure;11,1.3,1.4,0.1,1.2,1.4,0;zucchina:200,porzione:200
+Melanzane|melanzana;🍆;Verdure;18,1.1,2.6,0.1,2.6,2.6,0;porzione:200
+Peperoni|peperone;🫑;Verdure;22,0.9,4.2,0.3,1.9,4,0;peperone:200,porzione:200
+Carote|carota;🥕;Verdure;35,1.1,7.6,0.2,3.1,7.6,0.1;carota:80,porzione:150
+Spinaci;🥬;Verdure;23,2.9,1.4,0.4,2.2,0.4,0.1;porzione:200
+Broccoli|broccolo,cime di rapa;🥦;Verdure;27,3,3,0.4,3,1.5,0;porzione:200
+Cavolfiore;🥦;Verdure;25,3.2,2.7,0.2,2.4,2.4,0;porzione:200
+Patate|patata,patate lesse,patate al forno;🥔;Verdure;85,2.1,18,1,1.6,0.4,0;patata:200,porzione:200
+Patate dolci|patata dolce,patata americana;🍠;Verdure;86,1.6,20,0.1,3,4.2,0.1;patata:200
+Cipolla|cipolle;🧅;Verdure;26,1,5.7,0.1,1,5.7,0;cipolla:100
+Funghi|champignon,funghi champignon,porcini;🍄;Verdure;22,3.1,3.3,0.3,1,2,0;porzione:150
+Fagiolini;🫛;Verdure;18,2.1,2.4,0.1,2.9,2.4,0;porzione:200
+Cetrioli|cetriolo;🥒;Verdure;14,0.7,1.8,0.5,0.8,1.8,0;cetriolo:200
+Finocchi|finocchio;🥬;Verdure;9,1.2,1,0,2.2,1,0.1;finocchio:250
+Asparagi;🥬;Verdure;24,3.6,3.3,0.2,2.1,1.9,0;porzione:150
+Carciofi|carciofo;🥬;Verdure;22,2.7,2.5,0.2,5.5,1.9,0.1;carciofo:100
+Radicchio;🥬;Verdure;13,1.4,1.6,0.1,3,1.6,0;porzione:80
+Olive|olive verdi,olive nere;🫒;Verdure;145,1,1,15,3.3,0,3;oliva:4,porzione:30
+Avocado;🥑;Frutta;160,2,2,15,6.7,0.7,0;avocado:150,mezzo avocado:75
+Mela|mele;🍎;Frutta;52,0.3,12.5,0.1,2,12,0;mela:180
+Banana|banane;🍌;Frutta;65,1.2,15.4,0.3,1.8,15.4,0;banana:120
+Arancia|arance;🍊;Frutta;34,0.7,7.8,0.2,1.6,7.8,0;arancia:200
+Mandarino|mandarini,clementina,clementine;🍊;Frutta;53,0.8,13,0.3,1.8,10.6,0;mandarino:70
+Kiwi;🥝;Frutta;44,1.2,9,0.6,2.2,9,0;kiwi:80
+Pera|pere;🍐;Frutta;35,0.3,8.8,0.1,3.8,8.8,0;pera:180
+Fragole|fragola;🍓;Frutta;27,0.9,5.3,0.4,1.6,5.3,0;porzione:150
+Uva;🍇;Frutta;61,0.5,15.6,0.1,1.5,15.6,0;grappolo:150
+Pesca|pesche,pesca noce,nettarina;🍑;Frutta;27,0.8,6.1,0.1,1.6,6.1,0;pesca:150
+Albicocche|albicocca;🍑;Frutta;28,0.4,6.8,0.1,1.5,6.8,0;albicocca:40
+Ciliegie|ciliegia;🍒;Frutta;38,0.8,9,0.1,1.3,9,0;porzione:150
+Anguria|cocomero;🍉;Frutta;16,0.4,3.7,0,0.2,3.7,0;fetta:300
+Melone;🍈;Frutta;33,0.8,7.4,0.2,0.7,7.4,0;fetta:150
+Ananas;🍍;Frutta;40,0.5,10,0,1,10,0;fetta:100
+Mirtilli|frutti di bosco,lamponi,more;🫐;Frutta;45,0.8,10,0.3,3,8,0;porzione:125
+Fichi|fico;🟣;Frutta;47,0.9,11.2,0.2,2,11.2,0;fico:50
+Cachi|caco,kaki;🟠;Frutta;65,0.6,16,0.3,2.5,16,0;caco:200
+Limone|succo di limone;🍋;Frutta;11,0.6,2.3,0,1.9,2.3,0;cucchiaio:15
+Mandorle|mandorla;🥜;Frutta secca;603,22,4.6,55.3,12.7,3.7,0;manciata:30,mandorla:1.2
+Noci|noce;🌰;Frutta secca;689,14.3,5.1,68.1,6.2,2.6,0;noce:5,manciata:30
+Nocciole|nocciola;🌰;Frutta secca;655,13.8,6.1,64.1,8.1,4,0;manciata:30
+Arachidi|noccioline,arachidi tostate;🥜;Frutta secca;598,29,8.5,50,8,4,0.6;manciata:30
+Pistacchi|pistacchio;🥜;Frutta secca;608,18.1,8.1,56.1,10.6,7,0.5;manciata:30
+Anacardi;🥜;Frutta secca;598,15.4,29,46.4,3.3,6,0.1;manciata:30
+Burro di arachidi|peanut butter;🥜;Frutta secca;597,25,13,50,6,6,0.9;cucchiaio:15,cucchiaino:7
+Datteri|dattero;🟤;Frutta secca;253,2.7,63.1,0.6,8.7,63,0;dattero:8
+Uvetta|uva passa;🍇;Frutta secca;283,1.9,72,0.6,5.2,72,0.1;cucchiaio:15
+Olio extravergine d'oliva|olio,olio evo,olio d'oliva,evo;🫒;Condimenti;899,0,0,99.9,0,0,0;cucchiaio:10,cucchiaino:4,filo:5
+Zucchero|zucchero bianco,zucchero di canna;🍬;Condimenti;392,0,100,0,0,100,0;cucchiaino:5,bustina:5
+Miele;🍯;Condimenti;304,0.6,80.3,0,0,80,0;cucchiaino:8,cucchiaio:20
+Marmellata|confettura;🍓;Condimenti;222,0.5,58.7,0,1,58,0;cucchiaino:10,porzione:20
+Nutella|crema spalmabile,crema alla nocciola;🍫;Dolci;539,6.3,57.5,30.9,3.4,56.3,0.1;cucchiaino:7,cucchiaio:15
+Maionese;🥚;Condimenti;680,1,1,75,0,1,1.5;cucchiaio:15
+Ketchup;🍅;Condimenti;100,1.2,24,0.1,0.5,22,2;cucchiaio:15
+Pesto alla genovese|pesto genovese;🌿;Condimenti;480,5,5,48,1.5,1,2.5;cucchiaio:15,porzione:30
+Aceto balsamico|balsamico;🫙;Condimenti;120,0.5,27,0,0,15,0;cucchiaio:15
+Cornetto|cornetto vuoto,brioche,croissant;🥐;Dolci;410,8,45,21,2,12,0.8;cornetto:50
+Cornetto alla crema|brioche alla crema,cornetto alla marmellata,cornetto al cioccolato;🥐;Dolci;380,7,48,18,1.5,20,0.6;cornetto:70
+Biscotti frollini|biscotti,frollini,biscotto;🍪;Dolci;460,7,70,17,2,24,0.6;biscotto:10,porzione:30
+Biscotti secchi|oro saiwa,biscotti secchi integrali;🍪;Dolci;416,7.5,74,10,3,20,0.6;biscotto:7,porzione:30
+Merendina|merendine,tortina;🧁;Dolci;400,6,55,17,1.5,28,0.4;merendina:35
+Tiramisù|tiramisu;🍰;Dolci;290,6,28,17,0.5,22,0.1;porzione:120
+Torta|ciambellone,torta margherita,plumcake;🍰;Dolci;350,6.5,52,13,1.2,28,0.4;fetta:80
+Crostata|crostata di marmellata;🥧;Dolci;380,5.5,60,13,1.5,30,0.3;fetta:80
+Cannolo|cannolo siciliano,cannoli;🥐;Dolci;380,8,40,21,1,25,0.3;cannolo:100
+Panettone;🍞;Dolci;370,7,50,15,2,25,0.5;fetta:80
+Pandoro;🍞;Dolci;410,7.5,50,20,1.5,20,0.5;fetta:80
+Gelato|gelato alla crema,gelato al cioccolato,cono gelato,coppetta;🍨;Dolci;218,3.8,25.8,11,0.5,22,0.2;coppetta:100,cono:150
+Sorbetto|gelato alla frutta,granita;🍧;Dolci;130,0.5,32,0.3,0.5,28,0;coppetta:100
+Cioccolato fondente|fondente,cioccolato;🍫;Dolci;580,7.5,34,42,11,28,0;quadretto:6,barretta:25
+Cioccolato al latte;🍫;Dolci;545,7.3,50,35,2,49,0.2;quadretto:6,barretta:25
+Patatine|patatine in busta,chips;🥔;Snack;536,6.6,53,34,4.4,0.5,1.3;busta:25
+Popcorn;🍿;Snack;387,12.9,77.8,4.5,14.5,0.9,0.1;porzione:30
+Barretta proteica|protein bar;💪;Integratori;360,33,33,11,5,4,0.4;barretta:55
+Proteine whey|whey,proteine in polvere,proteine,shake proteico;💪;Integratori;380,78,6,6,0,4,0.5;misurino:30
+Caffè|caffè espresso,espresso,caffe,caffè amaro,ristretto;☕;Bevande;2,0.1,0,0,0,0,0;tazzina:30
+Caffè americano|americano,caffè lungo,caffè filtro;☕;Bevande;2,0.1,0,0,0,0,0;tazza:150
+Cappuccino;☕;Bevande;47,2.6,3.8,2.4,0,3.8,0.1;tazza:150
+Caffellatte|caffè latte,latte macchiato;☕;Bevande;50,2.8,4,2.5,0,4,0.1;tazza:250
+Tè|tè verde,the,te,tisana,infuso;🍵;Bevande;1,0,0.2,0,0,0,0;tazza:250
+Coca-Cola|coca cola,coca,cola,aranciata,bibita;🥤;Bevande;42,0,10.6,0,0,10.6,0;lattina:330,bicchiere:200
+Coca-Cola Zero|coca zero,cola zero,bibita zero;🥤;Bevande;0.3,0,0,0,0,0,0;lattina:330
+Succo di frutta|succo,succo di pesca,succo d'arancia;🧃;Bevande;56,0.3,13,0,0.3,12.5,0;brick:200,bicchiere:200
+Spremuta d'arancia|spremuta;🍊;Bevande;33,0.5,8.2,0,0.2,8,0;bicchiere:200
+Birra|birra chiara,birretta;🍺;Bevande;34,0.2,3.5,0,0,0.3,0;piccola:200,lattina:330,media:400
+Vino rosso|vino;🍷;Bevande;83,0.1,2.6,0,0,0.6,0;bicchiere:125
+Vino bianco;🥂;Bevande;80,0.1,2.6,0,0,1,0;bicchiere:125
+Prosecco|spumante;🥂;Bevande;75,0.1,1.5,0,0,1.5,0;flute:120
+Spritz|aperol spritz;🍹;Bevande;75,0,8,0,0,7,0;bicchiere:200
+Energy drink|red bull,monster;🥤;Bevande;46,0,11,0,0,11,0.2;lattina:250
+Acqua|acqua naturale,acqua frizzante;💧;Bevande;0,0,0,0,0,0,0;bicchiere:200,bottiglietta:500

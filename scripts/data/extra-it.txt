@@ -1,0 +1,158 @@
+# Alimenti aggiunti nella 1.1 per coprire ciò che la ricerca non trovava (piatti italiani, dolci, bevande, integratori, fast food).
+# Valori medi per 100 g (100 ml per le bevande), arrotondati su tabelle CREA/BDA e USDA: sono indicativi.
+# nome|alias ; (vuoto) ; (vuoto) ; kcal,prot,carb,grassi,fibre,zuccheri,sale ; porzione:g,...
+Zucca|zucca gialla,zucca mantovana,zucca butternut,zucca delica;;;20,1.1,4.6,0.1,1.2,3.3,0;fetta:150,porzione:200
+Tortilla|tortillas,wrap,piadina messicana,piada wrap,tortilla di grano;;;310,8.5,52,7,3,3,1.5;pezzo:60
+Cheesecake|torta al formaggio,cheese cake;;;321,5.5,25.5,22.5,0.4,17,0.4;fetta:120
+Kefir|kefir di latte,latte fermentato;;;52,3.4,4.5,2,0,4.5,0.1;bicchiere:200
+Nuggets di pollo|nuggets,crocchette di pollo,chicken nuggets,crocchette;;;296,15,18,18,1,0.5,1.3;pezzo:20,porzione:100
+Polenta|polenta cotta,polenta di mais,polenta bianca,polenta concia;;;70,1.6,15,0.4,1,0.2,0.3;porzione:200
+Sugo al pomodoro|sugo,salsa di pomodoro,sugo di pomodoro,sugo pronto;;;45,1.5,7,1.2,1.5,5,0.8;porzione:100
+Ragù di carne|ragù,ragù alla bolognese,sugo di carne,ragu;;;110,7,5,7,1,3,0.9;porzione:100
+Pancetta|pancetta tesa,pancetta arrotolata,pancetta affumicata,pancetta dolce;;;458,14,0,45,0,0,2.5;fetta:10,porzione:40
+Guanciale|guanciale stagionato;;;655,9,0,68,0,0,2;fetta:10,porzione:30
+Vitello|carne di vitello,fettina di vitello,vitellone;;;107,20,0,3,0,0,0.2;fettina:100,porzione:150
+Tonno e fagioli|insalata tonno e fagioli,fagioli e tonno;;;150,12,10,7,4,1,0.8;porzione:200
+Involtini di carne|involtini,involtini di vitello,involtini di manzo;;;180,22,3,9,0,0,0.9;porzione:150
+Saltimbocca alla romana|saltimbocca;;;210,24,1,12,0,0,1.8;porzione:150
+Ossobuco|ossobuco di vitello,ossobuco alla milanese;;;130,16,2,6,0,0,0.6;porzione:250
+Cotoletta alla milanese|cotoletta,cotoletta di vitello,costoletta alla milanese,cotoletta impanata;;;250,19,12,14,0.5,0.5,0.9;pezzo:150
+Scaloppine|scaloppine al limone,scaloppina,scaloppine di vitello;;;165,22,4,6.5,0,0.3,0.8;porzione:150
+Spezzatino|spezzatino di manzo,stufato di manzo,stufato;;;150,19,4,6,0.8,1.5,0.9;porzione:200
+Polpette di carne|polpette,polpette fritte,polpettone;;;230,14,10,15,0.8,1,1.1;pezzo:30,porzione:120
+Arrosto|arrosto di vitello,arrosto di maiale,arrosto di manzo,arrosto di tacchino;;;165,24,1,7,0,0,0.9;fetta:60,porzione:120
+Carpaccio di manzo|carpaccio,carpaccio di carne;;;115,21,0,3.5,0,0,0.2;porzione:80
+Tartare di manzo|tartare,battuta di carne,tartare di carne;;;125,20,0.5,4.5,0,0,0.3;porzione:120
+Tagliata di manzo|tagliata,tagliata alla rucola;;;190,26,0.5,9,0,0,0.4;porzione:200
+Fritto misto di pesce|fritto misto,frittura di pesce,frittura di paranza,frittura;;;230,15,13,13,0.7,0.2,1;porzione:200
+Baccalà mantecato|baccalà alla vicentina,baccalà;;;250,12,0,22,0,0,1.2;porzione:100
+Stoccafisso|stoccafisso ammollato,stoccafisso lessato;;;85,19,0,0.7,0,0,0.4;porzione:150
+Aragosta|aragosta cotta,astice,astice cotto;;;90,19,0.5,1,0,0,0.5;porzione:150
+Surimi|bastoncini di granchio,polpa di granchio;;;95,8,13,0.7,0,4,1.8;bastoncino:15,porzione:80
+Bastoncini di pesce|bastoncini findus,pesce impanato,filetti impanati;;;200,12,18,9,1,1,1;bastoncino:28,porzione:112
+Crepes|crêpe,crespelle,crepe;;;190,6.5,25,7,0.8,5,0.4;pezzo:60
+Waffle|waffel,cialde,belgian waffle;;;290,7,38,12,1,12,0.8;pezzo:75
+Pancake|pancakes,frittelle americane;;;227,6.4,28,9.7,1,5,0.9;pezzo:40,porzione:120
+Frittelle dolci|frittelle,frittelle di mele,castagnole,crostoli,chiacchiere,bugie;;;380,5.5,50,17,1.5,18,0.3;pezzo:30
+Cantucci|cantuccini,biscotti di prato,biscotti alle mandorle;;;430,10,66,14,3,24,0.3;pezzo:12
+Amaretti|amaretto,amaretti morbidi;;;410,8,72,11,2,60,0.1;pezzo:8
+Savoiardi|biscotti savoiardi;;;395,8,80,3.5,1.2,50,0.4;pezzo:10
+Sfogliatella|sfogliatella napoletana,sfogliatella riccia,sfogliatelle,sfogliatella frolla;;;390,8,50,17,1.5,22,0.4;pezzo:100
+Cannolo siciliano|cannolo,cannoli;;;380,7,43,20,1,25,0.2;pezzo:80
+Cassata siciliana|cassata;;;335,8,48,12,1,40,0.2;fetta:100
+Panna cotta|panna cotta ai frutti di bosco;;;190,3,19,11,0,17,0.1;porzione:120
+Mousse al cioccolato|mousse,mousse di cioccolato;;;240,4,24,14,2,20,0.1;porzione:100
+Zabaione|zabaglione,zabaione caldo;;;190,4.5,25,7.5,0,25,0.1;porzione:100
+Ghiacciolo|ghiaccioli,ghiacciolo alla frutta;;;75,0,19,0,0,18,0;pezzo:60
+Granita|granita al limone,granita al caffè,granita alla mandorla;;;85,0,21,0,0,20,0;porzione:150
+Sorbetto|sorbetto al limone,sorbetto alla frutta;;;130,0.3,32,0.1,0.5,30,0;pallina:50
+Gallette di mais|gallette,gallette di cereali,gallette di quinoa;;;385,8,80,3,3,0.5,0.8;pezzo:8
+Pane carasau|carasau,pane sardo,carta da musica,pane guttiau;;;340,11,70,1.8,3,1,1.2;foglio:20
+Pizza bianca|pizza bianca romana,focaccia romana;;;270,7.5,48,5,2,1,1.6;trancio:100
+Calzone|calzoni,calzone al forno,calzone fritto,panzerotto,panzerotti;;;260,10,32,10,2,2,1.5;pezzo:250
+Pasta al forno|pasticcio,timballo,lasagnetta;;;170,8,16,8,1.2,2,0.9;porzione:250
+Orecchiette|orecchiette secche,strozzapreti,trofie,cavatelli,casarecce,bucatini,paccheri,mezze maniche,ditalini,tortiglioni,sedani;;;353,12.5,72.7,1.5,3,3.5,0;porzione:80
+Ravioli ricotta e spinaci|ravioli,tortelloni,agnolotti,cappelletti,pansotti,tortelli;;;250,10,38,6,2,1,1.3;porzione:125
+Cannelloni|cannelloni ricotta e spinaci;;;180,8,17,9,1,2,0.9;porzione:250
+Aglio olio e peperoncino|spaghetti aglio olio e peperoncino,aglio e olio;;;190,5,28,6.5,1.8,0.7,0.2;porzione:300
+Cacio e pepe|spaghetti cacio e pepe,tonnarelli cacio e pepe;;;210,8.5,27,7.5,1.5,0.6,1;porzione:300
+Amatriciana|pasta all'amatriciana,bucatini all'amatriciana;;;185,7.5,24,6.5,1.7,2.5,0.9;porzione:300
+Pasta al ragù|tagliatelle al ragù,pasta alla bolognese,lasagne al ragù;;;175,8,22,6,1.5,2,0.8;porzione:300
+Pasta al pomodoro|pasta al sugo,spaghetti al pomodoro,penne al pomodoro;;;150,5,27,2.5,2,3,0.6;porzione:300
+Pasta e fagioli|pasta e ceci,pasta e lenticchie;;;100,5,15,2,4,1,0.7;porzione:300
+Risotto ai funghi|risotto ai porcini;;;150,3.5,24,4,1,0.5,0.7;porzione:300
+Risotto alla milanese|risotto allo zafferano;;;165,3.8,26,5,0.5,0.4,0.7;porzione:300
+Supplì|supplì al telefono;;;240,8,28,11,1,1.5,1;pezzo:90
+Insalata caprese|caprese,mozzarella e pomodoro;;;160,9,3,12,1,2.5,0.5;porzione:200
+Insalata mista|insalata verde,insalata con pomodori,verdure crude,insalata e pomodori;;;22,1.4,3,0.3,1.8,2,0.1;porzione:150
+Insalata di tonno|insalata di tonno e mais;;;150,12,5,9,1,1.5,0.8;porzione:250
+Insalata di mare|insalata di polpo,insalata di frutti di mare;;;110,13,4,4.5,0.5,1,1;porzione:200
+Insalata di pollo|pollo e insalata;;;120,14,5,5,1.5,2,0.6;porzione:250
+Insalata di pasta|pasta fredda,insalata di farro,insalata di cereali;;;160,5,24,5,1.5,2,0.8;porzione:250
+Verdure grigliate|verdure alla griglia,melanzane e zucchine grigliate,verdure al forno,verdure arrosto;;;60,1.8,5,3.5,2.5,3.5,0.4;porzione:200
+Verdure cotte|verdure lessate,verdure al vapore,contorno di verdure,verdure bollite;;;30,2,4,0.3,2.8,2,0.1;porzione:200
+Pomodori secchi|pomodori secchi sott'olio;;;258,14,43,3,12,38,1.7;porzione:20
+Sottaceti|sottaceti misti,giardiniera,cetriolini,cipolline,verdure sott'aceto;;;20,1,3,0.2,2,2,2;porzione:50
+Salsa rosa|salsa cocktail;;;430,1,4,45,0,3,1.4;cucchiaio:15
+Salsa tartara|salsa tartara;;;350,1,5,36,0,2,1.2;cucchiaio:15
+Guacamole|salsa guacamole;;;160,2,8,14,6,0.8,0.6;porzione:50
+Tahina|tahini,crema di sesamo;;;595,17,21,54,9,0.5,0.1;cucchiaio:15
+Dolcificante|stevia,edulcorante,sucralosio,aspartame,dolcificante liquido;;;0,0,0,0,0,0,0;bustina:1
+Liquirizia|liquirizia dolce,liquirizia gommosa;;;350,2,80,0.5,1,50,0.2;porzione:20
+Patatine in tubo|pringles,patatine pringles;;;520,4,50,33,3,1,1.4;porzione:30
+Taralli|taralli pugliesi,tarallini;;;430,9,65,15,3,2,1.5;pezzo:10,porzione:30
+Bruschetta|bruschette,bruschetta al pomodoro,crostini;;;190,5,28,6.5,2,2,1;pezzo:60
+Tramezzino|tramezzini,sandwich;;;230,9,25,10,1.5,2.5,1.2;pezzo:80
+Hot dog|hotdog,panino con wurstel;;;270,10,23,15,1,3,1.6;pezzo:120
+Cheeseburger|panino con hamburger,big mac,whopper,hamburger fast food;;;260,14,24,12,1,5,1.3;pezzo:180
+Ramen|ramen di maiale,noodles in brodo,udon;;;80,4,10,2.5,0.5,0.5,0.9;porzione:400
+Riso alla cantonese|riso saltato,riso fritto;;;165,5,26,4.5,1,1,0.8;porzione:250
+Involtini primavera|involtino primavera,spring roll;;;215,5,26,10,2,3,1.2;pezzo:80
+Gyoza|ravioli cinesi,ravioli giapponesi,ravioli al vapore;;;190,8,24,6,1,2,1.2;pezzo:25
+Sashimi|sashimi di salmone,sashimi misto,tartare di salmone;;;130,22,0,5,0,0,0.2;porzione:100
+Tacos|taco;;;220,9,20,12,2,2,1;pezzo:90
+Nachos|nachos con formaggio;;;310,7,38,15,4,2,1.4;porzione:50
+Quesadilla|quesadillas;;;260,12,25,12,1.5,1.5,1.3;pezzo:150
+Burrito|burrito di manzo,burrito di pollo;;;215,9,28,7,3,1.5,1.2;pezzo:230
+Pad thai|noodles saltati;;;165,7,22,5,1.5,5,1.3;porzione:300
+Cocco|noce di cocco,cocco fresco;;;354,3.3,15,33,9,6,0.05;porzione:30
+Cocco rapè|farina di cocco,cocco disidratato;;;660,6.9,24,64,16,7,0.05;cucchiaio:10
+Latte di cocco|latte di cocco in lattina;;;230,2.3,6,24,2,3,0.05;bicchiere:200
+Olio di cocco|olio di cocco vergine;;;900,0,0,100,0,0,0;cucchiaio:10
+Burro di cacao|burro di cacao puro;;;900,0,0,100,0,0,0;cucchiaio:10
+Caciotta|caciotta fresca,caciottina;;;356,25,0.5,28,0,0.5,1.4;fetta:30,porzione:50
+Taleggio|taleggio dop;;;315,19,0.5,26,0,0.5,1.7;porzione:50
+Besciamella|béchamel,balsamella,bechamel;;;115,3.5,9,7.5,0.3,4.5,0.4;porzione:100
+Sottilette|formaggio fuso,formaggini,fettina di formaggio fuso;;;280,17,5,21,0,4,2.4;fetta:20
+Cotechino|cotechino cotto,zampone;;;320,20,1,26,0,0,2.2;porzione:150
+Porchetta|porchetta di ariccia;;;290,28,0,20,0,0,1.5;porzione:80
+Culatello|culatello di zibello;;;270,26,0,18,0,0,4;fetta:15,porzione:50
+Nduja|'nduja,nduja calabrese;;;500,20,2,45,0,0,4;cucchiaio:15
+Trippa|trippa alla romana,trippa alla fiorentina;;;100,12,1,5,0,0,0.5;porzione:200
+Fegato di manzo|fegato,fegato alla veneziana,fegatini;;;135,20,4,3.6,0,0,0.4;porzione:100
+Rognone|rognoncini,rognone di vitello;;;100,17,0,3.5,0,0,0.5;porzione:100
+Agnello|carne di agnello,costolette di agnello,abbacchio,agnello arrosto;;;190,17,0,14,0,0,0.2;porzione:150
+Burger vegetale|hamburger vegetale,burger di soia,burger vegano,burger di legumi;;;190,17,8,10,4,1,1.2;pezzo:100
+Seitan|seitan al naturale;;;120,22,4,1.5,0.5,0,0.9;porzione:100
+Frutta secca mista|frutta secca,mix di noci,mix di frutta secca,noci miste;;;610,17,10,53,7,4,0.01;manciata:30
+Frittata|omelette,frittata di zucchine,frittata di cipolle,frittata al formaggio;;;190,12,2,14,0.3,1,0.5;porzione:150
+Uova strapazzate|scrambled eggs,uova al tegamino,uovo al tegamino;;;150,10,1.6,11,0,1.4,0.5;porzione:120
+Patate al forno|patate arrosto,patate saltate,patate rosolate;;;130,2.5,20,4.5,2,1,0.4;porzione:200
+Patate lesse|patate bollite,patate lessate;;;80,2,18,0.1,1.8,1,0.01;porzione:200
+Purè di patate|purè,puré,purea di patate;;;90,2,14,3,1.2,1.5,0.5;porzione:200
+Petto di pollo cotto|petto di pollo alla piastra,pollo alla piastra,pollo lessato,pollo bollito;;;165,31,0,3.6,0,0,0.2;porzione:150
+Creatina|creatina monoidrato;;;0,0,0,0,0,0,0;misurino:5
+BCAA|aminoacidi ramificati,aminoacidi;;;380,95,0,0,0,0,0;misurino:7
+Caseina|proteine caseine,micellar casein,proteine della notte;;;370,80,6,2,0,3,0.8;misurino:30
+Gainer|mass gainer,massa gainer;;;380,20,68,3,2,10,0.8;misurino:100
+Proteine vegetali|proteine del pisello,proteine di soia,proteine vegane,proteine di riso;;;380,75,8,6,3,1,1.2;misurino:30
+Omega 3|olio di pesce,omega-3,fish oil,omega tre;;;900,0,0,100,0,0,0;capsula:1
+Multivitaminico|vitamine,integratore multivitaminico,integratore,sali minerali in compresse,magnesio,vitamina d;;;0,0,0,0,0,0,0;compressa:1
+Energy drink|red bull,monster,redbull,bevanda energetica;;;45,0,11,0,0,11,0.1;lattina:250
+Bevanda isotonica|gatorade,powerade,sali minerali,integratore salino,maltodestrine;;;26,0,6.4,0,0,6,0.1;bottiglia:500
+Aranciata|fanta,orangina,aranciata amara;;;42,0,10.3,0,0,10.3,0;lattina:330
+Gassosa|sprite,7up,limonata gassata,limonata,gazzosa,lemonsoda;;;38,0,9.5,0,0,9.5,0;lattina:330
+Chinotto|chinotto,cedrata;;;40,0,10,0,0,10,0;lattina:330
+Acqua tonica|tonica,schweppes,tonica indian;;;34,0,8.5,0,0,8.5,0.1;bottiglia:200
+Tè freddo|the freddo,ice tea,thè freddo,tè al limone,tè alla pesca,te freddo;;;27,0,6.7,0,0,6.7,0;bottiglia:500
+Succo d'arancia|spremuta d'arancia,spremuta,succo di arancia;;;43,0.7,9.8,0.2,0.2,8.4,0;bicchiere:200
+Succo di mela|succo di pera,succo alla pera,succo ace,succo di frutta alla mela;;;46,0.1,11.2,0,0.1,10,0;bicchiere:200
+Frullato di frutta|frullato,smoothie,centrifugato,estratto;;;55,0.8,12.5,0.3,1.2,10,0.02;bicchiere:250
+Tisana|camomilla,infuso,tisane,tè verde,the verde,tè deteinato;;;1,0,0.2,0,0,0,0;tazza:200
+Caffè d'orzo|orzo,orzo solubile,caffè al ginseng,ginseng;;;4,0.2,0.8,0,0,0,0;tazzina:30
+Cioccolata calda|cioccolata in tazza,cioccolata densa;;;110,3,18,3.5,0.5,15,0.1;tazza:200
+Caramelle|caramelle dure,caramelle gommose,gomme,gommose,orsetti gommosi,marshmallow;;;350,0.5,87,0.1,0,65,0;porzione:20
+Mojito|mojito analcolico;;;85,0,8,0,0,7,0;bicchiere:200
+Negroni|americano,cocktail negroni;;;200,0,9,0,0,9,0;bicchiere:90
+Gin tonic|gin lemon,gin e tonic;;;75,0,6,0,0,6,0;bicchiere:200
+Bitter|campari,select,aperitivo,bitter campari,crodino;;;160,0,22,0,0,22,0;bicchiere:50
+Vermouth|martini,martini bianco,cinzano,vermut;;;140,0,13,0,0,13,0;bicchiere:75
+Amaro|amari,montenegro,averna,fernet,jagermeister,amaro del capo;;;230,0,28,0,0,28,0;bicchierino:40
+Grappa|grappa di nebbiolo,distillato;;;230,0,0,0,0,0,0;bicchierino:40
+Limoncello|crema di limoncello,nocino,liquore;;;300,0,38,0,0,38,0;bicchierino:40
+Sambuca|anice,sambuca secca;;;300,0,35,0,0,35,0;bicchierino:40
+Gin|tequila,rum,brandy,cognac,whisky,whiskey,vodka;;;230,0,0,0,0,0,0;bicchierino:40
+Birra analcolica|birra 0,birra senza alcol,birra zero;;;22,0.3,5,0,0,0.5,0;bottiglia:330
+Birra rossa|birra doppio malto,birra scura,stout,birra ambrata,birra artigianale;;;55,0.5,4.5,0,0,0.3,0;bottiglia:330
+Lambrusco|vino frizzante,vino spumante,franciacorta,champagne,spumante,bollicine,moscato;;;80,0.2,3,0,0,2,0;calice:125
+Zuppa|zuppa di verdure,zuppa di legumi,zuppa di cereali,zuppa di farro,zuppa di ceci,vellutata,crema di verdure,passato di verdura;;;55,2.5,8,1.5,2,1.5,0.7;porzione:300

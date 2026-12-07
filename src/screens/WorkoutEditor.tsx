@@ -1,0 +1,281 @@
+import { Camera, CalendarDays, Plus, Trash2, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { useNav } from '../nav'
+import { makeSet, useStore } from '../store'
+import { exName, useExDB } from '../lib/exercises'
+import { dayKey, fmtDay, uid } from '../lib/calc'
+import { photoToJpeg } from '../lib/files'
+import { SET_TYPE_UI } from '../lib/training'
+import { success, tap } from '../lib/native'
+import type { SetType, WExercise, Workout, WSet } from '../lib/types'
+import { ExThumb } from '../ui/exercise'
+import { TimeField } from '../ui/extras'
+import { iconOfWorkout, WorkoutIconPicker } from '../ui/workout-icons'
+import { Btn, ConfirmSheet, cx, Header, NumField, NumInput, SectionTitle } from '../ui/kit'
+import ExercisePicker from './ExercisePicker'
+
+export const MAX_PHOTOS = 5
+const TYPES: SetType[] = ['n', 'w', 'd', 'f']
+const hhmm = (t: number) => {
+  const d = new Date(t)
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+/** Modifica di un allenamento già salvato: nome, data, foto, esercizi e serie */
+export default function WorkoutEditor({ id }: { id: string }) {
+  const nav = useNav()
+  const original = useStore((s) => s.workouts.find((w) => w.id === id))
+  const routines = useStore((s) => s.routines)
+  const byId = useExDB((s) => s.byId)
+  const [w, setW] = useState<Workout | undefined>(() => original && structuredClone(original))
+  const [dirty, setDirty] = useState(false)
+  const [ask, setAsk] = useState<'delete' | 'leave' | null>(null)
+  const [busy, setBusy] = useState(false)
+  const file = useRef<HTMLInputElement>(null)
+
+  const edit = (fn: (x: Workout) => Workout) => {
+    setDirty(true)
+    setW((x) => x && fn(x))
+  }
+
+  // il tasto indietro di Android chiede conferma se ci sono modifiche (solo se questa schermata è in primo piano)
+  const myDepth = useRef(nav.depth)
+  const depth = useRef(nav.depth)
+  depth.current = nav.depth
+  useEffect(() => {
+    if (!dirty) return
+    return nav.onBack(() => {
+      if (depth.current !== myDepth.current) return false
+      setAsk('leave')
+      return true
+    })
+  }, [dirty, nav.onBack])
+
+  if (!w) return <Header title="Modifica" />
+
+  const photos = w.photos ?? []
+  const minutes = Math.max(1, Math.round(((w.end ?? w.start) - w.start) / 60000))
+  const upEx = (exId: string, fn: (e: WExercise) => WExercise) => edit((x) => ({ ...x, exercises: x.exercises.map((e) => (e.id === exId ? fn(e) : e)) }))
+  const upSet = (exId: string, setId: string, patch: Partial<WSet>) => upEx(exId, (e) => ({ ...e, sets: e.sets.map((s) => (s.id === setId ? { ...s, ...patch } : s)) }))
+  const move = (date: string, time: string) => {
+    const start = new Date(`${date}T${time}:00`).getTime()
+    if (!Number.isFinite(start) || start > Date.now()) return
+    edit((x) => {
+      const shift = start - x.start
+      return {
+        ...x,
+        start,
+        end: (x.end ?? x.start) + shift,
+        exercises: x.exercises.map((e) => ({ ...e, sets: e.sets.map((s) => (s.at ? { ...s, at: s.at + shift } : s)) })),
+      }
+    })
+  }
+
+  const addExercises = (ids: string[]) =>
+    edit((x) => ({ ...x, exercises: [...x.exercises, ...ids.map((exId) => ({ id: uid(), exId, sets: [1, 2, 3].map(() => makeSet()) }))] }))
+
+  const addPhotos = async (files: FileList | null) => {
+    if (!files?.length) return
+    setBusy(true)
+    try {
+      const added: string[] = []
+      for (const f of Array.from(files).slice(0, MAX_PHOTOS - photos.length)) added.push(await photoToJpeg(f))
+      if (added.length) edit((x) => ({ ...x, photos: [...(x.photos ?? []), ...added].slice(0, MAX_PHOTOS) }))
+    } catch {
+      /* foto non leggibile: si ignora */
+    }
+    setBusy(false)
+  }
+
+  // si salvano solo le serie con le ripetizioni
+  const cleaned = w.exercises
+    .map((e) => ({ ...e, sets: e.sets.filter((s) => (s.reps ?? 0) > 0).map((s) => ({ ...s, kg: s.kg ?? 0, done: true })) }))
+    .filter((e) => e.sets.length)
+
+  const save = () => {
+    useStore.getState().editWorkout({ ...w, name: w.name.trim() || 'Allenamento', exercises: cleaned })
+    success()
+    nav.pop()
+  }
+  const remove = () => {
+    useStore.getState().deleteWorkout(w.id)
+    nav.pop() // editor
+    nav.pop() // dettaglio
+  }
+
+  return (
+    <div className="min-h-full pb-12">
+      <Header
+        title="Modifica"
+        onBack={() => (dirty ? setAsk('leave') : nav.pop())}
+        right={
+          <div className="flex items-center gap-1.5">
+            <button aria-label="Elimina allenamento" onClick={() => setAsk('delete')} className="press flex h-9 w-9 items-center justify-center rounded-full bg-down/15 text-down">
+              <Trash2 size={17} />
+            </button>
+            <button onClick={save} disabled={!cleaned.length} className="press h-9 rounded-full bg-accent px-4 text-[14px] font-semibold text-on-accent disabled:opacity-40">
+              Salva
+            </button>
+          </div>
+        }
+      />
+      <div className="px-5">
+        <input
+          value={w.name}
+          onChange={(e) => edit((x) => ({ ...x, name: e.target.value }))}
+          placeholder="Nome"
+          className="mt-2 w-full bg-transparent text-[26px] font-bold tracking-tight outline-none placeholder:text-dim"
+        />
+
+        <div className="mt-3 flex items-center gap-2">
+          <label className="relative flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-2xl bg-s2 px-4">
+            <CalendarDays size={17} className="text-mute" />
+            <span className="truncate text-[15px] font-semibold">{fmtDay(dayKey(w.start))}</span>
+            <input
+              type="date"
+              aria-label="Data"
+              max={dayKey()}
+              value={dayKey(w.start)}
+              onChange={(e) => e.target.value && move(e.target.value, hhmm(w.start))}
+              onClick={(e) => e.currentTarget.showPicker?.()}
+              className="absolute inset-0 h-full w-full opacity-0"
+            />
+          </label>
+          <TimeField value={hhmm(w.start)} title="Ora di inizio" onChange={(t) => move(dayKey(w.start), t)} className="!h-12 !rounded-2xl !bg-s2 !px-4 !text-[15px]" />
+        </div>
+        <div className="mt-2">
+          <div className="mb-1 px-1 text-[12px] text-mute">Durata</div>
+          <NumField int min={1} max={600} value={minutes} onChange={(v) => v && edit((x) => ({ ...x, end: x.start + v * 60000 }))} suffix="min" />
+        </div>
+
+        <SectionTitle>Icona</SectionTitle>
+        <WorkoutIconPicker value={iconOfWorkout(w, routines)} onChange={(icon) => edit((x) => ({ ...x, icon }))} />
+
+        <SectionTitle>Foto</SectionTitle>
+        <div className="grid grid-cols-2 gap-2.5">
+          {photos.map((p, i) => (
+            <div key={i} className="relative aspect-[4/5] overflow-hidden rounded-3xl bg-s2">
+              <img src={p} alt="" className="h-full w-full object-cover" />
+              <button
+                aria-label="Rimuovi foto"
+                onClick={() => edit((x) => ({ ...x, photos: (x.photos ?? []).filter((_, j) => j !== i) }))}
+                className="press absolute top-2 right-2 flex h-9 w-9 items-center justify-center rounded-full bg-[#000]/70 text-[#fff]"
+              >
+                <X size={17} />
+              </button>
+            </div>
+          ))}
+          {photos.length < MAX_PHOTOS && (
+            <button
+              onClick={() => file.current?.click()}
+              disabled={busy}
+              className={cx('press flex flex-col items-center justify-center gap-1.5 rounded-3xl border border-dashed border-line text-mute disabled:opacity-40', photos.length ? 'aspect-[4/5]' : 'col-span-2 h-28')}
+            >
+              <Camera size={22} />
+              <span className="text-[12.5px] font-medium">Aggiungi foto</span>
+            </button>
+          )}
+        </div>
+        <input
+          ref={file}
+          type="file"
+          accept="image/*"
+          multiple
+          hidden
+          onChange={(e) => void addPhotos(e.target.files).then(() => { if (file.current) file.current.value = '' })}
+        />
+
+        <SectionTitle>Esercizi</SectionTitle>
+        {w.exercises.map((e) => {
+          let n = 0
+          return (
+            <div key={e.id} className="mb-3 rounded-3xl bg-s2 p-3">
+              <div className="flex items-center gap-3">
+                <ExThumb ex={byId[e.exId]} size={44} />
+                <div className="min-w-0 flex-1 truncate text-[15.5px] font-semibold">{exName(byId[e.exId])}</div>
+                <button
+                  aria-label="Rimuovi esercizio"
+                  onClick={() => edit((x) => ({ ...x, exercises: x.exercises.filter((y) => y.id !== e.id) }))}
+                  className="press flex h-9 w-9 items-center justify-center rounded-full text-mute"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+              <div className="mt-2 grid grid-cols-[40px_1fr_1fr_36px] items-center gap-x-2 text-[11px] font-medium text-dim uppercase">
+                <span className="text-center">Serie</span>
+                <span className="text-center">kg</span>
+                <span className="text-center">Rip</span>
+                <span />
+              </div>
+              {e.sets.map((s) => {
+                const ui = SET_TYPE_UI[s.type]
+                const label = s.type === 'n' ? String(++n) : ui.short
+                return (
+                  <div key={s.id} className="mt-1.5 grid grid-cols-[40px_1fr_1fr_36px] items-center gap-x-2">
+                    <button
+                      aria-label={`Tipo di serie: ${ui.long}. Tocca per cambiare`}
+                      onClick={() => {
+                        tap()
+                        upSet(e.id, s.id, { type: TYPES[(TYPES.indexOf(s.type) + 1) % TYPES.length] })
+                      }}
+                      className="num h-9 rounded-lg bg-s3 text-[14px] font-bold"
+                      style={{ color: ui.color }}
+                    >
+                      {label}
+                    </button>
+                    <NumInput optional value={s.kg} onChange={(kg) => upSet(e.id, s.id, { kg })} placeholder="0" className="h-9 w-full rounded-lg !bg-s3 text-center text-[15px] font-semibold" />
+                    <NumInput optional int value={s.reps} onChange={(reps) => upSet(e.id, s.id, { reps })} placeholder="0" className="h-9 w-full rounded-lg !bg-s3 text-center text-[15px] font-semibold" />
+                    <button
+                      aria-label="Elimina serie"
+                      onClick={() => upEx(e.id, (x) => ({ ...x, sets: x.sets.filter((y) => y.id !== s.id) }))}
+                      className="press flex h-9 w-9 items-center justify-center rounded-lg text-dim"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                )
+              })}
+              <button
+                onClick={() => {
+                  tap()
+                  const last = e.sets[e.sets.length - 1]
+                  upEx(e.id, (x) => ({ ...x, sets: [...x.sets, { ...makeSet(last?.kg ?? null, last?.reps ?? null), done: true }] }))
+                }}
+                className="press mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl bg-s3 py-2.5 text-[13px] font-semibold"
+              >
+                <Plus size={16} /> Serie
+              </button>
+            </div>
+          )
+        })}
+        <div className="mb-2 px-1 text-[11.5px] text-dim">Tocca il numero della serie per cambiarne il tipo (R riscaldamento, D drop set, C cedimento). Le serie senza ripetizioni non vengono salvate.</div>
+        <Btn variant="dark" icon={Plus} className="w-full" onClick={() => nav.push(<ExercisePicker onPick={addExercises} />)}>
+          Aggiungi esercizio
+        </Btn>
+        <Btn className="mt-3 w-full" disabled={!cleaned.length} onClick={save}>
+          Salva modifiche
+        </Btn>
+        {!cleaned.length && <div className="mt-2 text-center text-[12.5px] text-mute">Serve almeno una serie. Per togliere tutto, elimina l’allenamento.</div>}
+      </div>
+
+      <ConfirmSheet
+        open={ask === 'delete'}
+        onClose={() => setAsk(null)}
+        onConfirm={remove}
+        icon={Trash2}
+        title="Eliminare l’allenamento?"
+        sub={`«${w.name}» del ${fmtDay(dayKey(w.start))} verrà cancellato. Non si può annullare.`}
+        action="Elimina"
+      />
+      <ConfirmSheet
+        open={ask === 'leave'}
+        onClose={() => setAsk(null)}
+        onConfirm={nav.pop}
+        icon={X}
+        title="Uscire senza salvare?"
+        sub="Le modifiche andranno perse."
+        action="Esci"
+      />
+    </div>
+  )
+}

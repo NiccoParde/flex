@@ -1,0 +1,207 @@
+# Ingredienti delle ricette (TheMealDB) con i valori di USDA SR Legacy (pubblico dominio).
+# chiave | nome italiano (vuoto = non si propone in dispensa) | alias italiani | parole della descrizione USDA (; separate, - per escludere)
+#        | regex sui nomi TheMealDB | categoria | densità g/ml | peso di un pezzo g | nomi da cercare su TheMealDB | b = scorta di base
+# L'ORDINE CONTA: vince la prima regex che corrisponde, quindi prima le voci specifiche.
+water|||=0|^(cold |warm |boiling |soda )?water$|^ice( cubes)?$|rose water|orange blossom water|acqua|1|0||b
+salt|Sale||=0,salt:100|^(sea |kosher |coarse |onion |celery )?salt$|^sea salt|altro|1.2|1||b
+pepper_black|Pepe||Spices;pepper;black|black pepper|^pepper$|peppercorn|sichuan pepper|szechuan pepper|kampot pepper|salse|0.5|1||b
+chili_flakes|Peperoncino in polvere|peperoncino secco|Spices;pepper;red or cayenne|cayenne|chil+i+ (powder|flakes)|red pepper flakes|pul biber|dried (red )?chil|hot chilli powder|\bancho\b|salse|0.5|2||b
+paprika|Paprika||Spices;paprika|paprika|salse|0.5|2||b
+cinnamon|Cannella||Spices;cinnamon;ground|cinnamon|salse|0.5|3||b
+cumin|Cumino||Spices;cumin seed|cumin|salse|0.5|2||b
+curry|Curry|garam masala|Spices;curry powder|curry powder|garam|masala|ras el hanout|kabse|mixture powder|five.?spice|mixed spice|speculaas|gingerbread spice|panch|sazon|jerk|fajita|seasoning|^cajun$|sumac|mahleb|salse|0.5|2||b
+turmeric|Curcuma||Spices;turmeric|turmeric|saffron|annatto|achiote|salse|0.5|2||b
+herbs_dry|Erbe aromatiche secche|origano,timo,rosmarino|Spices;oregano;dried|oregano|thyme|rosemary|marjoram|bay lea|\bsage\b|tarragon|savoury|dried mint|dried dill|bouquet|herb|juniper|^(ground )?cloves?$|allspice|nutmeg|caraway|fennel seed|fenugreek|mustard seed|coriander seed|ground coriander|cardam|cardom|star anise|mustard powder|ground mustard|lime leaves|pandan|salse|0.25|1||b
+basil|Basilico|basilico fresco|Basil;fresh|basil|verdura|0.2|1|Basil|
+parsley|Prezzemolo||Parsley;fresh|parsley|verdura|0.25|2|Parsley|
+herbs_fresh|||Coriander (cilantro) leaves;raw|coriander|cilantro|^mint|hot mint|dill$|chives?$|chopped chive|garlic leaves|lemongrass|verdura|0.2|2||
+ginger|Zenzero||Ginger root;raw|ginger(?! cordial| ?bread)|galangal|salse|0.9|15|Ginger|
+garlic_paste|||Garlic;raw|garlic (powder|granules|paste)|verdura|0.6|3||b
+sauce_garlic|||Salad dressing;mayonnaise;regular|garlic sauce|a.oli|mayonnaise|vinaigrette|salse|0.95|15|Mayonnaise|
+garlic|Aglio||Garlic;raw|garlic|verdura|0.6|5|Garlic,Garlic Clove|
+stock_cube|Dado||Soup;chicken broth or bouillon;dry|(stock|bouillon).*(cube|concentrate|powder)|cube.*stock|salse|1|10||b
+stock|Brodo||Soup;chicken broth;ready-to-serve|stock|broth|gravy|zuppe|1|250|Chicken Stock,Vegetable Stock|b
+olive_oil|Olio d'oliva|olio|Oil;olive;salad or cooking|olive oil|truffle oil|oli|0.92|14|Olive Oil|b
+seed_oil|Olio di semi||Oil;sunflower;linoleic|sunflower oil|vegetable oil|rapeseed|canola|ground ?nut oil|peanut oil|cooking oil|^oil$|oli|0.92|14||b
+sesame_oil|Olio di sesamo||Oil;sesame|sesame (seed )?oil|oli|0.92|14|Sesame Seed Oil|
+coconut_oil|||Oil;coconut|coconut oil|oli|0.92|14||
+butter|Burro||Butter;salted|^(salted |unsalted |chilled |melted )?butter$|ghee|oli|0.95|15|Butter|
+lard|Strutto|margarina|Lard|lard$|^lard|dripping|goose fat|duck fat|lamb fat|suet|shortening|vegan butter|palm butter|oli|0.9|15|Lard|
+peanut_butter|Burro di arachidi||Peanut butter;smooth style;with salt|peanut butter|salse|1.05|16|Peanut Butter|
+chocolate_spread|Crema di nocciole|nutella|hazelnut spread|nutella|miele|1.2|18|Nutella|
+sauce_soy|Salsa di soia||Soy sauce made from soy and wheat|soy sauce|salse|1.1|15|Soy Sauce|
+sauce_fish|Salsa di pesce||Sauce;fish;ready-to-serve|fish sauce|prahok|shrimp paste|salse|1.1|15|Fish Sauce|
+sauce_oyster|Salsa di ostriche||Sauce;oyster;ready-to-serve|oyster sauce|hoisin|plum sauce|duck sauce|salse|1.1|15|Oyster Sauce,Hoisin Sauce|
+vinegar|Aceto|aceto balsamico|Vinegar;balsamic|vinegar|salse|1.01|15||b
+mustard|Senape||Mustard;prepared;yellow|mustard|salse|1.05|10|Mustard|
+ketchup|Ketchup||Catsup|ketchup|salse|1.15|15|Tomato Ketchup|
+sauce_bbq|||Sauce;barbecue|barbe(c|q)ue sauce|worcester|salse|1.15|15||
+sauce_hot|Salsa piccante||Sauce;ready-to-serve;pepper or hot|hot ?sauce|tabasco|tobasco|sriracha|chil+i sauce|sweet chil|chil+i (bean )?paste|chil+i jam|doubanjiang|gochujang|harissa|red pepper (sauce|paste)|achiote paste|salse|1.1|15|Sriracha,Chilli Sauce|
+curry_paste|Pasta di curry||Sauce;barbecue|curry paste|madras paste|salse|1.1|30|Thai Green Curry Paste,Thai Red Curry Paste|
+tomato_paste|Concentrato di pomodoro||Tomato products;canned;paste;without salt|tomato (puree|paste)|sun-dried tomato|salse|1.1|30|Tomato Puree|
+passata|Passata di pomodoro|sugo|Tomato products;canned;sauce|passata|tomato sauce|enchilada sauce|salsa|pico de gallo|chimichurri|alinos|verdura|1.03|400|Passata,Tomato Sauce|
+tomato_can|Pelati|pomodori in scatola,polpa di pomodoro|Tomatoes;red;ripe;canned;packed in tomato juice|(canned|chopped|diced|plum|tinned) tomato|tinned tomatos|verdura|1|400|Canned Tomatoes,Chopped Tomatoes|
+tomato|Pomodori|pomodorini|Tomatoes;red;ripe;raw;year round average|tomato|verdura|0.7|120|Tomatoes,Tomato,Cherry Tomatoes|
+tahini|Tahina|salsa di sesamo|Seeds;sesame butter;tahini|tahini|sesame sauce|salse|1.05|15|Tahini|
+hummus|Hummus||Hummus;commercial|hummus|legumi|1|30|Hummus|
+mirin|Mirin||Alcoholic beverage;wine;dessert;sweet|mirin|salse|1.1|15|Mirin|
+honey|Miele||Honey|honey|miele|1.42|20|Honey|
+syrup|Sciroppo|sciroppo d'acero|Syrups;maple|syrup|sirop|treacle|molasses|stroop|dulce de leche|caramel|molasses|miele|1.35|20|Maple Syrup,Golden Syrup|
+jam|Marmellata|confettura|Jams and preserves|jam$|jam |jelly|marmalade|miele|1.35|20|Jam,Raspberry Jam|
+sugar|Zucchero|zucchero di canna|Sugars;granulated|sugar(?! snap)|papelon|miele|0.85|8|Sugar,Brown Sugar|b
+vanilla|Vaniglia||Vanilla extract|vanilla(?! custard)|almond (extract|essence)|colouring|salse|0.9|3||b
+leavening|Lievito|bicarbonato|Leavening agents;baking powder;double-acting;sodium aluminum sulfate|baking powder|bicarbonate|yeast|cream of tartar|altro|0.9|7||b
+gelatin|||Gelatin desserts;dry mix|gelatin|dolci|0.7|2||
+cocoa|Cacao||Cocoa;dry powder;unsweetened|cocoa(?!y)|^cacao|dolci|0.45|10|Cocoa|
+chocolate_white|Cioccolato bianco||Candies;white chocolate|white chocolate|cioccolato|0.7|25|White Chocolate|
+chocolate|Cioccolato||Candies;chocolate;dark;70-85%|chocolate|mars bar|cioccolato|0.7|25|Dark Chocolate,Plain Chocolate|
+marshmallow|||Candies;marshmallows|marshmallow|meringue|turkish delight|nougatine|candied|mixed peel|glace|peanut brittle|popcorn|cioccolato|0.5|10||
+coffee_drink|||Beverages;coffee;brewed;prepared with tap water|cafe la llave|^coffee|caffe|1|10||
+biscuits|Biscotti|frollini|Cookies;butter;commercially prepared;enriched|biscuit|cookies|graham|oreo|biscotti|0.55|12|Digestive Biscuits|
+custard|Crema pasticcera||Puddings;vanilla;ready-to-eat|custard(?! powder)|christmas pudding|mincemeat|dolci|1.05|100||
+marzipan|||Nuts;almond paste|marzipan|almond paste|pistachio paste|mung bean paste|dolci|1.1|20||
+ice_cream|Gelato||Ice creams;vanilla$|ice cream|gelato|0.6|60|Ice Cream|
+cream_double|Panna|panna da cucina,panna fresca|Cream;fluid;heavy whipping|(double|heavy|whipping|single|clotted) cream|^cream$|malai|latte|1|100|Double Cream,Heavy Cream,Single Cream|
+cream_sour|Panna acida|creme fraiche|Cream;sour;cultured|sour(ed)? cream|creme fraiche|fromage frais|latte|1|30|Sour Cream,Creme Fraiche|
+cream_cheese|Formaggio spalmabile|philadelphia|Cheese;cream|cream cheese|liquid cheese|quark|formaggi|1|30|Cream Cheese|
+mascarpone|Mascarpone||Cheese;cream|mascarpone|formaggi|1|30|Mascarpone|
+coconut_cream|Latte di cocco|panna di cocco|Nuts;coconut milk;canned|coconut (milk|cream)|bibite|1|400|Coconut Milk|
+milk_condensed|Latte condensato||Milk;canned;condensed;sweetened|condensed milk|latte|1.3|20||
+milk_evaporated|||Milk;canned;evaporated;with added vitamin D and without added vitamin A|evaporated milk|latte|1.07|100||
+milk_plant|Bevanda vegetale|latte di soia,latte di mandorla|Soymilk;original and vanilla;unfortified|soya? milk|almond milk|vegetable mill?k|bibite|1.03|200|Soya Milk,Almond Milk|
+milk|Latte||Milk;reduced fat;fluid;2% milkfat;with added vitamin A and vitamin D|milk$|^(whole |semi-skimmed |sour )?milk|buttermilk|latte|1.03|200|Milk,Whole Milk,Semi-skimmed Milk|
+yogurt_greek|Yogurt greco||Yogurt;Greek;plain;nonfat|(greek|strained) yog|latte|1.05|150|Greek Yogurt|
+yogurt|Yogurt|yogurt bianco|Yogurt;plain;whole milk|yog(h)?urt|latte|1.03|125|Yogurt,Natural Yoghurt|
+ricotta|Ricotta||Cheese;ricotta;whole milk|ricotta|formaggi|1|100|Ricotta|
+cottage|Fiocchi di latte||Cheese;cottage;lowfat;2% milkfat|cottage cheese|farmers cheese|formaggi|1|100|Cottage Cheese|
+mozzarella|Mozzarella||Cheese;mozzarella;whole milk|mozzarella(?! cheese arepa)|formaggi|0.6|125|Mozzarella,Mozzarella Balls|
+parmesan|Parmigiano|grana,pecorino|Cheese;parmesan;hard|parm(esan|igiano)|pecorino|formaggi|0.4|30|Parmesan,Parmesan Cheese,Pecorino|
+feta|Feta||Cheese;feta|feta|bryndza|queso fresco|formaggi|0.65|100|Feta|
+goat_cheese|Formaggio di capra||Cheese;goat;soft type|goats? cheese|formaggi|0.9|60|Goats Cheese|
+blue_cheese|Gorgonzola|formaggio erborinato|Cheese;blue|stilton|gorgonzola|formaggi|0.7|40|Stilton Cheese|
+brie|Brie|camembert|Cheese;brie|brie|formaggi|1|40|Brie|
+cheese|Formaggio|cheddar,emmental,fontina|Cheese;cheddar|cheese|cheddar|gouda|gruy|manchego|v.sterbotten|paneer|formaggi|0.45|20|Cheddar Cheese,Cheese,Gruyère|
+egg_white|Albumi||Egg;white;raw;fresh|egg white|uova|1.03|33|Egg White|
+egg_yolk|Tuorli||Egg;yolk;raw;fresh|egg yol|uova|1.03|18||
+egg_roll|||Wonton wrappers|(egg roll|wonton|rice paper|rice flour pancake)|pasta|0.8|10||
+eggplant|Melanzane|melanzana|Eggplant;raw|egg ?plant|aubergine|verdura|0.4|300|Aubergine|
+noodles_egg|Noodles|spaghetti di riso,udon|Noodles;egg;dry;enriched|noodle|vermicelli|fideo|udon|sevaiiya|pasta|0.4|70|Noodles,Egg Noodles,Rice Noodles|
+egg|Uova|uovo|Egg;whole;raw;fresh|^(free.range )?eggs?|flax eggs|egg wash|uova|1.03|55|Eggs,Egg|
+pasta_filled|||Pasta;dry;enriched|lasagne|pasta|0.4|18|Lasagne Sheets|
+pasta|Pasta|spaghetti,penne,tagliatelle|Pasta;dry;enriched|pasta|spaghetti|macaroni|penne|rigatoni|farfalle|tagliatelle|fettuccine|pappardelle|paccheri|linguine|pasta|0.45|80|Spaghetti,Penne Rigate,Macaroni,Tagliatelle,Linguine Pasta,Rigatoni,Farfalle|
+gnocchi|Couscous|cous cous|Couscous;dry|couscous|pasta|0.75|70|Couscous|
+bulgur|Bulgur|farro,orzo|Bulgur;dry|bulgur|freekeh|mixed grain|rye grain|^rye$|whole wheat|cereali|0.75|70|Bulgur Wheat|
+quinoa|Quinoa||Quinoa;uncooked|quinoa|buckwheat$|cereali|0.8|70|Quinoa|
+rice_cooked|||Rice;white;long-grain;regular;enriched;cooked|krispies|cereali|0.12|30||
+rice|Riso|riso basmati,riso integrale|Rice;white;long-grain;regular;raw;enriched|rice$|(arabic|dessert) rice|^rice$|brown rice|pasta|0.85|75|Rice,Basmati Rice,Brown Rice,Jasmine Rice|
+oats|Avena|fiocchi d'avena|Cereals;oats;regular and quick;not fortified;dry|oats|oatmeal|grape nut|cereali|0.4|40|Oats,Porridge oats|
+corn_flour|Farina di mais|polenta|Cornmeal;degermed;enriched;yellow|cornmeal|masarepa|grits|farine|dried white corn|cereali|0.65|80|Cornmeal|
+starch|Amido di mais|fecola|Cornstarch|corn ?starch|potato starch|^starch|corn flour|tapioca|custard powder|cereali|0.55|10||b
+breadcrumbs|Pangrattato||Bread;crumbs;dry;grated;plain|breadcrumbs|pane|0.45|30|Breadcrumbs|
+semolina|Semola||Semolina;enriched|semolina|cereali|0.7|60|Semolina|
+flour_almond|Farina di mandorle||Nuts;almonds;blanched|ground almonds|almond flour|ground (walnut|pistachio)|secca|0.4|30|Ground Almonds|
+flour_chickpea|Farina di ceci||Chickpea flour|chickpea flour|legumi|0.5|60|Chickpea Flour|
+flour|Farina|farina 00|Wheat flour;white;all-purpose;enriched;bleached|flour(?!y)(?! tortilla)|white bread mix|cereali|0.53|120|Flour,Plain Flour,Self-raising Flour|b
+pastry|Pasta sfoglia|pasta frolla,pasta fillo|Puff pastry;frozen;ready-to-bake|pastry|phyllo|filo|knafeh|dolci|0.9|230|Puff Pastry,Shortcrust Pastry,Filo Pastry|
+tortilla|Piadina|tortillas|Tortillas;ready-to-bake or -fry;flour;refrigerated|tortilla|taco shell|arepa|teque|casabe|pane|1|50|Flour Tortilla,Tortillas|
+pita|Pane pita|naan|Bread;pita;white;enriched|pita|naan|pane|1|70|Pita Bread|
+buns|Panini|burger bun|Rolls;hamburger or hotdog;plain|bun|rolls|muffins|pane|1|70|Buns,Bread Rolls|
+bread_whole|Pane integrale||Bread;whole-wheat;commercially prepared|wholegrain bread|rye bread|pane|0.35|40|Wholegrain Bread|
+bread|Pane|baguette,toast|Bread;white;commercially prepared;includes soft bread crumbs|bread(?!fruit)|baguette|ciabatta|toast|pane|0.35|40|Bread,Baguette,White bread|
+pretzel|||Snacks;pretzels;hard;plain;salted|pretzel|snack|1|30||
+fries|||Potatoes;french fried;crinkle or regular cut;salt added;oven-heated|fries|verdura|0.5|150||
+sweet_potato|Patate dolci||Sweet potato;raw;unprepared|sweet potato|yam|yautia|taro|cassava|cassaba|yuca|yucca|verdura|0.65|200|Sweet Potatoes|
+potato|Patate|patata|Potatoes;flesh and skin;raw|potato|breadfruit|verdura|0.65|170|Potatoes,New Potatoes|
+red_onion|||Onions;raw|red onion|verdura|0.6|140|Red Onions|
+spring_onion|Cipollotti|scalogno,porro|Onions;spring or scallions|spring onion|scallion(?! head)|shallot|challots|verdura|0.4|25|Spring Onions,Shallots|
+leek|Porri||Leeks;(bulb and lower leaf-portion);raw|leek|verdura|0.4|120|Leek|
+onion|Cipolla|cipolle|Onions;raw|onion|scallion|verdura|0.6|140|Onion,Onions|
+carrot|Carote|carota|Carrots;raw|carrot|verdura|0.55|70|Carrots|
+celery|Sedano||Celery;raw|celery|celeriac|verdura|0.5|45|Celery|
+courgette|Zucchine|zucchina|Squash;summer;zucchini;includes skin;raw|courgette|zucchini|verdura|0.55|200|Zucchini,Courgettes|
+pumpkin|Zucca||Pumpkin;raw|pumpkin|squash|zapallo|verdura|0.55|600|Pumpkin,Butternut Squash|
+pepper_veg|Peperoni|peperone|Peppers;sweet;red;raw|(red|green|yellow|sweet|romano|banana|mixed|roasted) peppers?|peppadew|padron|^peppers|verdura|0.5|160|Red Pepper,Green Pepper,Yellow Pepper|
+chili|Peperoncino fresco||Peppers;hot chili;red;raw|chil+i|jalapeno|scotch bonnet|habanero|birds-eye|verdura|0.5|12|Green Chilli,Red Chilli|
+mushroom|Funghi|champignon,porcini|Mushrooms;white;raw|mushroom|verdura|0.35|20|Mushrooms|
+spinach|Spinaci||Spinach;raw|spinach|callaloo|mulukhiyah|morning glory|sorrel$|verdura|0.15|100|Spinach|
+kale|Cavolo nero|bietole|Kale;raw|kale|pak (choi|koi)|bok choi|verdura|0.2|100|Kale|
+lettuce|Lattuga|insalata|Lettuce;cos or romaine;raw|lettuce|chinese leaf|vine lea|grape lea|banana leaves|verdura|0.2|150|Lettuce|
+rocket|Rucola||Arugula;raw|rocket|verdura|0.15|50|Rocket|
+sauerkraut|Crauti||Sauerkraut;canned;solids and liquids|sauerkraut|verdura|0.7|100|Sauerkraut|
+cabbage|Cavolo|verza,cappuccio|Cabbage;raw|cabbage|verdura|0.35|500|Cabbage|
+brussels|Cavoletti di Bruxelles||Brussels sprouts;raw|brussels|verdura|0.5|20|Brussels Sprouts|
+broccoli|Broccoli||Broccoli;raw|broccoli|verdura|0.4|300|Broccoli|
+asparagus|Asparagi||Asparagus;raw|asparagus|verdura|0.55|20|Asparagus|
+fennel|Finocchio|finocchi|Fennel;bulb;raw|fennel(?! sausage)|verdura|0.4|230|Fennel|
+cucumber|Cetriolo|cetrioli|Cucumber;with peel;raw|cucumber|verdura|0.6|250|Cucumber|
+pickle|Cetriolini|sottaceti|Pickles;cucumber;dill or kosher dill|pickle|gherkin|caper|verdura|0.7|30|Capers,Dill Pickles|
+olives|Olive||Olives;ripe;canned (small-extra large)|olive|verdura|0.6|4|Black Olives,Green Olives|
+beetroot|Barbabietola|rapa rossa|Beets;raw|beet|verdura|0.6|130|Beetroot|
+turnip|Rape|ravanelli|Turnips;raw|turnip|swede|parsnip|radish|artichoke|horseradish|verdura|0.6|100|Turnips,Radish|
+palm|||Hearts of palm;canned|palm hearts|bamboo|water chestnut|green papaya|verdura|0.7|100||
+sprouts|Germogli di soia||Mung beans;mature seeds;sprouted;raw|bean sprout|verdura|0.4|100|Bean Sprouts|
+corn|Mais|mais in scatola|Corn;sweet;yellow;canned;whole kernel;drained solids|sweetcorn|creamed corn|corn on the cob|verdura|0.7|160|Sweetcorn|
+green_beans|Fagiolini|taccole|Beans;snap;green;raw|green beans|runner beans|long beans|sugar snap|snow peas|verdura|0.5|100|Green Beans|
+peas|Piselli||Peas;green;frozen;unprepared|^(frozen )?peas$|petit pois|legumi|0.6|100|Peas,Frozen Peas|
+frozen_veg|Verdure miste|minestrone|Vegetables;mixed;frozen;unprepared|vegetable|verdura|0.6|200|Stir-fry Vegetables,Vegetables|
+baked_beans|||Beans;baked;canned;plain or vegetarian|baked beans|refried|legumi|1|200||
+lentils|Lenticchie||Lentils;raw|lentil|toor dal|split peas?|mung bean|legumi|0.85|80|Lentils,Brown Lentils|
+chickpeas|Ceci||Chickpeas (garbanzo beans, bengal gram);mature seeds;canned;drained solids|chickpea|falafel|legumi|0.7|240|Chickpeas|
+beans|Fagioli|borlotti,cannellini|Beans;kidney;red;mature seeds;canned;drained solids|beans?$|beans |black eyed peas|soya bean|legumi|0.7|240|Kidney Beans,Cannellini Beans,Black Beans,Borlotti Beans|
+tofu|Tofu|tempeh|Tofu;raw;firm;prepared with calcium sulfate|tofu|tempeh|legumi|1|180|Tofu|
+lemon_juice|Succo di limone||Lemon juice;raw|(lemon|lime) juice|salse|1.02|30|Lemon Juice|
+lemon_zest|||Lemon peel;raw|zest|frutta|0.4|3||
+lemon|Limoni|limone,lime|Lemons;raw;without peel|lemon(?!grass)|lime|kaffir|tamarind|shatkora|frutta|0.9|90|Lemon,Lime|
+orange_juice|Succo di frutta|succo d'arancia|Orange juice;raw|(orange|peach|pineapple) juice|ginger cordial|passion fruit|bibite|1.03|200|Orange Juice|
+orange|Arance|arancia,pompelmo|Oranges;raw;all commercial varieties|orange|grapefruit|frutta|0.9|150|Orange|
+apple|Mele|mela|Apples;raw;with skin|\bapples?\b|frutta|0.55|160|Apples|
+pear|Pere|pera|Pears;raw|pears?$|frutta|0.6|170|Pears|
+banana|Banane|banana,platano|Bananas;raw|banana|plantain|frutta|0.9|120|Banana|
+strawberry|Fragole||Strawberries;raw|strawberr|frutta|0.6|12|Strawberries|
+berries|Frutti di bosco|mirtilli,lamponi|Blueberries;raw|raspberr|blueberr|blackberr|redcurrant|cranberr|berries|fruit mix|cherry|frutta|0.6|10|Blueberries,Raspberries|
+dried_fruit|Uvetta|frutta disidratata,datteri|Raisins;seedless|raisin|sultana|currant|date|prune|dried (apricot|fruit|cherr)|frutta|0.65|10|Raisins|
+peach|Pesche|albicocche|Peaches;yellow;raw|peach|apricot|frutta|0.7|130|Apricot,Peaches|
+fig|Fichi||Figs;raw|fig|frutta|0.7|50|Figs|
+mango|Mango|ananas|Mangos;raw|mango|pineapple|longan|pomegranate|rhubarb|saskatoon|frutta|0.65|200|Mango|
+avocado|Avocado||Avocados;raw;all commercial varieties|avocado|avacado|frutta|0.95|150|Avocado|
+coconut|Cocco||Nuts;coconut meat;dried (desiccated);not sweetened|coconut|secca|0.35|20|Desiccated Coconut|
+almonds|Mandorle||Nuts;almonds|almond|secca|0.6|1.2|Almonds|
+walnuts|Noci||Nuts;walnuts;english|walnut|pecan|secca|0.45|5|Walnuts|
+hazelnuts|Nocciole||Nuts;hazelnuts or filberts|haz|chestnut|secca|0.55|1.5|Hazlenuts|
+pine_nuts|Pinoli||Nuts;pine nuts;dried|pine nut|secca|0.6|0.2|Pine Nuts|
+pistachio|Pistacchi||Nuts;pistachio nuts;raw|pistachio|secca|0.5|0.6|Pistachio|
+cashew|Anacardi||Nuts;cashew nuts;raw|cashew|secca|0.55|1.5|Cashews|
+peanuts|Arachidi||Peanuts;all types;raw|peanut|secca|0.6|1|Peanuts|
+seeds|Semi|semi di sesamo|Seeds;sesame seeds;whole;dried|seed|khus|secca|0.6|5|Sesame Seed|
+bacon|Pancetta|bacon,guanciale|Pork;cured;bacon;unprepared|bacon|lardon|salumi|0.6|25|Bacon|
+ham|Prosciutto cotto|prosciutto|Ham;sliced;regular (approximately 11% fat)|ham$|turkey ham|salumi|0.6|25|Ham|
+cured_ham|Prosciutto crudo|speck|Pork;cured;ham;whole;separable lean only;unheated|prosciutto|parma ham|serrano|ib.rico|salumi|0.6|15|Prosciutto,Parma Ham|
+chorizo|Salame|chorizo|Sausage;pork and beef;fresh|chorizo|salami|morcilla|black pudding|kabanos|kielbasa|salumi|0.7|80|Chorizo|
+sausage|Salsiccia|salsicce,würstel|Sausage;Italian;pork;mild;raw|sausage|salumi|0.9|80|Sausages|
+corned_beef|||Beef;cured;corned beef;canned|corned beef|carne|1|100||
+chicken_liver|Fegato|rognone,trippa|Chicken;liver;all classes;raw|liver|kidney$|tripe|trotter|carne|1|100|Chicken Liver|
+chicken_breast|Petto di pollo||Chicken;broiler or fryers;breast;skinless;boneless;meat only;raw|chicken breast|pollame|0.65|170|Chicken Breast,Chicken Breasts|
+chicken_thigh|Cosce di pollo|sovracosce,ali|Chicken;broilers or fryers;thigh;meat and skin;raw|chicken (thigh|leg|drumstick|wing)|pollame|0.65|110|Chicken Thighs,Chicken Legs|
+chicken|Pollo||Chicken;broilers or fryers;meat and skin;raw|chicken|pollame|0.65|170|Chicken,Chicken Breast,Chicken Thighs|
+turkey|Tacchino||Turkey;whole;meat only;raw|turkey|pollame|0.65|150|Turkey,Turkey Mince|
+duck|Anatra||Duck;domesticated;meat only;raw|duck|goose|pollame|0.65|200|Duck|
+mince_pork|||Pork;fresh;ground;raw|(minced|ground) pork|carne|0.8|400|Minced Pork,Ground Pork|
+mince_beef|Carne macinata|macinato|Beef;ground;85% lean meat / 15% fat;raw|(minced?|ground) (beef|steak)|beef mince|shredded meat|doner|carne|0.8|400|Minced Beef,Ground Beef,Lean Minced Beef|
+veal|Vitello||Veal;leg (top round);separable lean and fat;raw|veal|carne|0.65|150|Veal|
+lamb|Agnello|capretto|Lamb;leg;whole (shank and sirloin);separable lean and fat;raw|lamb|goat meat|carne|0.65|150|Lamb|
+pork|Maiale|lonza,braciole|Pork;fresh;loin;whole;separable lean and fat;raw|pork|ribs|carne|0.65|150|Pork,Pork Chops|
+beef|Manzo|bistecca,fettine|Beef;round;top round;separable lean only;trimmed to 0" fat;choice;raw|beef|steak|oxtail|chuck|hind shank|brisket|carne|0.65|150|Beef,Beef Fillet,Sirloin steak|
+rabbit|||Game meat;rabbit;domesticated;composite of cuts;raw|rabbit|frogs? leg|carne|1|150||
+tuna|Tonno|tonno in scatola|Fish;tuna;light;canned in water;drained solids;Distribution|tuna|pesce|1|80|Tuna|
+salmon_smoked|Salmone affumicato||Fish;salmon;chinook;smoked|smoked.*salmon|pesce|1|50|Smoked Salmon|
+salmon|Salmone|trota|Fish;salmon;Atlantic;farmed;raw|salmon|trout|pesce|1|150|Salmon|
+anchovy|Acciughe|alici|Fish;anchovy;european;canned in oil;drained solids|anchov|pesce|1|4|Anchovy Fillet|
+sardines|Sardine|sgombro|Fish;sardine;Atlantic;canned in oil;drained solids with bone|sardine|pilchard|herring|mackerel|pesce|1|90|Sardines,Mackerel|
+cod_salt|Baccalà||Fish;cod;Atlantic;dried and salted|salt cod|codfish|pesce|1|200|Salt Cod|
+prawns|Gamberi|gamberetti|Crustaceans;shrimp;mixed species;raw|prawn|shrimp|pesce|0.65|12|Prawns,King Prawns|
+squid|Calamari|seppie,polpo|Mollusks;squid;mixed species;raw|squid|conch|pesce|0.8|150|Squid|
+shellfish|Cozze e vongole|cozze,vongole|Mollusks;mussel;blue;raw|mussel|clam|oyster(?! mushroom)|seafood|crab|lobster|pesce|0.8|200|Mussels,Clams|
+fish|Pesce bianco|merluzzo,orata,branzino|Fish;cod;Atlantic;raw|fish|cod|haddock|hake|snapper|sea bass|barramundi|monkfish|ackee|pesce|1|150|Cod,Haddock,White Fish|
+wine|Vino|vino bianco,vino rosso|Alcoholic beverage;wine;table;white|wine|sherry|sake|shaoxing|vino|0.99|125|White Wine,Red Wine|
+beer|Birra|sidro|Alcoholic beverage;beer;regular;all|beer|stout|cider$|birra|1|330|Beer,Stout|
+spirits|||Alcoholic beverage;distilled;all (gin, rum, vodka, whiskey) 80 proof|rum|brandy|marnier|spirits|0.95|30||

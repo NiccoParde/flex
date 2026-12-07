@@ -1,0 +1,181 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+
+@theme {
+  --font-sans: 'Inter Variable', system-ui, sans-serif;
+  --color-black: #000000;
+  --color-white: #ffffff;
+  --color-scrim: #000000;
+  --color-warn: #ffa53d;
+  --color-accent: #ffffff;
+  --color-on-accent: #000000;
+  --color-s1: #0c0c0c;
+  --color-s2: #151515;
+  --color-s3: #1f1f1f;
+  --color-line: #232323;
+  --color-mute: #8c8c8c;
+  --color-dim: #555555;
+  --color-up: #2fd27a;
+  --color-down: #ff5a5f;
+  /* macro: valori predefiniti, modificabili in Impostazioni > Colore */
+  --color-pro: #e5484d;
+  --color-carb: #d28e05;
+  --color-fat: #9a9aa4;
+  --color-fib: #0aac23;
+  --color-water: #22b8f0;
+  /* mappa muscolare: muscolo non allenato e resto della sagoma */
+  --color-heat-empty: #3a3a40;
+  --color-heat-body: #242428;
+}
+
+:root {
+  color-scheme: dark;
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  background: var(--color-black);
+  color: var(--color-white);
+  overscroll-behavior: none;
+}
+
+body {
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  font-feature-settings: 'cv11', 'ss01';
+}
+
+input,
+textarea {
+  user-select: text;
+}
+
+.num {
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.no-scrollbar {
+  scrollbar-width: none;
+}
+
+.press {
+  transition: transform 120ms ease, opacity 120ms ease;
+}
+.press:active {
+  transform: scale(0.97);
+  opacity: 0.8;
+}
+
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type='number'] {
+  -moz-appearance: textfield;
+}
+
+@keyframes slideIn {
+  from { transform: translateX(100%); }
+  to { transform: translateX(0); }
+}
+@keyframes sheetUp {
+  from { transform: translateY(100%); }
+  to { transform: translateY(0); }
+}
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes pop {
+  0% { transform: scale(0.9); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.anim-slide { animation: slideIn 260ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.anim-sheet { animation: sheetUp 280ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+.anim-fade { animation: fadeIn 200ms ease; }
+.anim-pop { animation: pop 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+.pt-safe { padding-top: max(var(--sat), 12px); }
+.pb-safe { padding-bottom: var(--sab); }
+
+/* ───────── Flex 1.2: animazioni leggere ───────── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.anim-up { animation: fadeUp 380ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+/* le schede di una schermata entrano in sequenza */
+.stagger > * { animation: fadeUp 380ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+.stagger > *:nth-child(1) { animation-delay: 0ms; }
+.stagger > *:nth-child(2) { animation-delay: 45ms; }
+.stagger > *:nth-child(3) { animation-delay: 90ms; }
+.stagger > *:nth-child(4) { animation-delay: 135ms; }
+.stagger > *:nth-child(5) { animation-delay: 180ms; }
+.stagger > *:nth-child(6) { animation-delay: 220ms; }
+.stagger > *:nth-child(n + 7) { animation-delay: 260ms; }
+
+@keyframes ringIn {
+  from { stroke-dashoffset: var(--ring-c); }
+}
+.ring-draw { animation: ringIn 900ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+
+@keyframes checkPop {
+  0% { transform: scale(0.6); }
+  60% { transform: scale(1.18); }
+  100% { transform: scale(1); }
+}
+.check-pop { animation: checkPop 280ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+@keyframes trophyShine {
+  0% { transform: scale(0.4) rotate(-20deg); opacity: 0; }
+  60% { transform: scale(1.25) rotate(8deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); opacity: 1; }
+}
+.trophy-in { animation: trophyShine 520ms cubic-bezier(0.2, 0.8, 0.2, 1) backwards; }
+
+@keyframes tabBounce {
+  0% { transform: translateY(0); }
+  40% { transform: translateY(-3px); }
+  100% { transform: translateY(0); }
+}
+.tab-on { animation: tabBounce 320ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+
+/* sfumatura di sfondo: la cresta ondeggia piano */
+@keyframes waveA { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+@keyframes waveB { from { transform: translateX(-50%); } to { transform: translateX(0); } }
+.aurora-wave.a { animation: waveA 22s linear infinite; }
+.aurora-wave.b { animation: waveB 31s linear infinite; }
+
+/* barra di liquido */
+.liquid-body {
+  background:
+    linear-gradient(180deg, rgb(255 255 255 / 0.22), rgb(255 255 255 / 0) 55%),
+    linear-gradient(90deg, color-mix(in srgb, currentColor 62%, transparent), currentColor);
+}
+@keyframes liquidEdge { from { transform: translateY(0); } to { transform: translateY(-50%); } }
+.liquid-edge { animation: liquidEdge 8s linear infinite; }
+
+@keyframes pausePulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+.pause-pulse { animation: pausePulse 1.4s ease-in-out infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .stagger > *, .anim-up, .ring-draw, .check-pop, .trophy-in, .tab-on, .aurora-wave, .liquid-edge, .pause-pulse { animation: none !important; }
+}
+
+/* sui temi chiari la sfumatura va tenuta più leggera, o sporca lo sfondo */
+:root[data-theme='light'] .aurora { opacity: 0.4; }
+:root[data-theme='light'] {
+  --color-heat-empty: #c9c9ce;
+  --color-heat-body: #dededf;
+}

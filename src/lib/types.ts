@@ -1,0 +1,202 @@
+export type Sex = 'm' | 'f'
+export type Goal = 'cut' | 'maintain' | 'bulk'
+
+export interface Profile {
+  name: string
+  sex: Sex
+  birthYear: number
+  height: number // cm
+  weight: number // kg (iniziale)
+  activity: number // moltiplicatore PAL
+  goal: Goal
+  rate: number // kg/settimana
+  /** foto profilo (data URL jpeg quadrata) */
+  photo?: string
+  goalWeight?: number
+  /** calcolo "preciso" del fabbisogno: passi, lavoro e allenamenti al posto del livello generico */
+  precise?: boolean
+  job?: 'seduto' | 'in piedi' | 'attivo'
+  /** passi medi al giorno */
+  steps?: number
+  /** allenamenti a settimana */
+  trainDays?: number
+  experience?: 'principiante' | 'intermedio' | 'avanzato'
+  /** ore di sonno medie */
+  sleep?: number
+  diet?: 'onnivora' | 'vegetariana' | 'vegana' | 'pescetariana'
+  /** intolleranze / alimenti da evitare: lattosio, glutine, uova, pesce, secca */
+  avoid?: string[]
+}
+
+export interface Targets {
+  kcal: number
+  p: number
+  c: number
+  f: number
+  fib: number
+  sug: number
+  salt: number
+  water: number // ml
+}
+
+/** Valori nutrizionali per 100 g (o per porzione se usato come totale) */
+export interface Nutr {
+  kcal: number
+  p: number
+  c: number
+  f: number
+  fib?: number
+  sug?: number
+  sat?: number
+  salt?: number
+}
+
+export interface Portion {
+  label: string
+  g: number
+}
+
+export interface Food {
+  id: string
+  name: string
+  brand?: string
+  /** non più usato (le icone sono delle categorie); resta per compatibilità con i dati salvati */
+  emoji?: string
+  /** ID categoria (vedi lib/cats.ts) */
+  cat?: string
+  per100: Nutr
+  portions: Portion[]
+  /** crea = alimenti generici curati (rif. CREA), usda = USDA FoodData Central tradotti, off = Open Food Facts */
+  source: 'crea' | 'usda' | 'off' | 'custom'
+  aliases?: string
+  barcode?: string
+  image?: string
+  nutriscore?: string
+}
+
+export type Meal = 'colazione' | 'pranzo' | 'spuntino' | 'cena'
+
+export interface LogEntry {
+  id: string
+  date: string // YYYY-MM-DD
+  meal: Meal
+  food: Food
+  grams: number
+  at: number
+  /** pasto a cui appartiene (id di un MealSlot); se manca vale il pasto predefinito `meal` */
+  slot?: string
+}
+
+/** Un pasto della giornata: tipo + orario. I quattro predefiniti hanno id = tipo; se ne possono aggiungere altri. */
+export interface MealSlot {
+  id: string
+  type: Meal
+  /** HH:MM */
+  time: string
+}
+
+export type SetType = 'n' | 'w' | 'd' | 'f' // normale, riscaldamento, drop, cedimento
+
+export interface WSet {
+  id: string
+  kg: number | null
+  reps: number | null
+  done: boolean
+  type: SetType
+  /** sforzo percepito 1-10 (opzionale) */
+  rpe?: number | null
+  /** istante in cui la serie è stata completata (per il ritmo dell'allenamento) */
+  at?: number
+}
+
+export interface WExercise {
+  id: string
+  exId: string
+  sets: WSet[]
+  note?: string
+}
+
+export interface Workout {
+  id: string
+  name: string
+  start: number
+  end?: number
+  exercises: WExercise[]
+  routineId?: string
+  /** ID icona (ui/workout-icons) */
+  icon?: string
+  /** foto (data URL JPEG), massimo 5 */
+  photos?: string[]
+  /** istante in cui è stato messo in pausa (solo allenamento in corso) */
+  pausedAt?: number
+  /** millisecondi totali di pausa già trascorsi (solo allenamento in corso) */
+  pausedMs?: number
+  /** la pausa è partita da sola (chiamata in corso) */
+  autoPaused?: boolean
+}
+
+export interface Routine {
+  id: string
+  name: string
+  color: string
+  icon?: string
+  exercises: { exId: string; sets: number; reps: number }[]
+}
+
+export const MEASURES = [
+  'collo',
+  'spalle',
+  'petto',
+  'braccio',
+  'avambraccio',
+  'vita',
+  'fianchi',
+  'coscia',
+  'polpaccio',
+] as const
+export type MeasureKey = (typeof MEASURES)[number]
+
+/** Composizione corporea inserita a mano (bilancia impedenziometrica, plicometro, DEXA…) */
+export interface BodyComp {
+  /** massa muscolare scheletrica, kg */
+  muscle?: number
+  /** acqua corporea, % */
+  water?: number
+  /** massa ossea, kg */
+  bone?: number
+  /** grasso viscerale, livello 1-30 */
+  visceral?: number
+  /** metabolismo basale misurato, kcal */
+  bmr?: number
+}
+
+export interface BodyEntry {
+  id: string
+  date: string
+  weight?: number
+  /** massa grassa, % */
+  bf?: number
+  comp?: BodyComp
+  m: Partial<Record<MeasureKey, number>>
+}
+
+/** Esercizio della libreria (tabella `exercises`) */
+export interface Exercise {
+  id: string
+  /** nome italiano (o inglese se non traducibile in modo affidabile) */
+  name: string
+  nameEn?: string
+  /** famiglia di attrezzo: Bilanciere, Manubri, Macchina, Cavi, Corpo libero… */
+  category: string
+  equipment: string | null
+  /** un solo muscolo primario (ID della heatmap) */
+  primaryMuscles: string[]
+  secondaryMuscles: string[]
+  instructions: string[]
+  /** fotogrammi (pubblico dominio) relativi a IMG_BASE */
+  images: string[]
+  /** GIF/animazione locale o remota, se disponibile con licenza compatibile */
+  animation?: string | null
+  popularity?: number
+  custom?: boolean
+}

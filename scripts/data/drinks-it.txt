@@ -1,0 +1,152 @@
+# Bevande aggiunte nella 1.2: soft drink, succhi, latte e alternative, caffetteria, birre, vini, aperitivi, cocktail, liquori, frullati.
+# Valori medi per 100 ml (1 ml ≈ 1 g), arrotondati su etichette tipiche e tabelle CREA/USDA: sono indicativi.
+# nome|alias ; (vuoto) ; (vuoto) ; kcal,prot,carb,grassi,fibre,zuccheri,sale ; porzione:g,...
+# ---- acque e simili
+Acqua di cocco|acqua di cocco naturale,coconut water;;;19,0.7,3.7,0.2,1.1,2.6,0.1;bicchiere:200,confezione:330
+Acqua frizzante aromatizzata|acqua aromatizzata,acqua al limone,acqua gassata aromatizzata;;;2,0,0.4,0,0,0.3,0;bottiglia:500
+Acqua e limone|acqua con limone,limonata fatta in casa senza zucchero;;;4,0.1,1,0,0,0.3,0;bicchiere:250
+Seltz|soda,acqua di seltz,acqua gassata;;;0,0,0,0,0,0,0;bicchiere:200
+# ---- bibite gassate
+Pepsi|pepsi cola;;;41,0,10.4,0,0,10.4,0;lattina:330,bicchiere:200,bottiglia:500
+Coca-Cola Light|coca light,diet coke,coca cola light,cola light;;;0.3,0,0,0,0,0,0;lattina:330,bicchiere:200
+Pepsi Max|pepsi zero,pepsi light;;;0.5,0,0,0,0,0,0.02;lattina:330,bicchiere:200
+Sprite|7up,lemonsoda,bibita al limone,limonata gassata;;;37,0,9,0,0,9,0;lattina:330,bicchiere:200,bottiglia:500
+Sprite Zero|sprite senza zucchero,7up zero;;;1,0,0,0,0,0,0;lattina:330,bicchiere:200
+Fanta Zero|aranciata zero,aranciata senza zucchero;;;2,0,0.3,0,0,0.3,0;lattina:330,bicchiere:200
+Aranciata San Pellegrino|sanpellegrino aranciata,aranciata amara san pellegrino;;;38,0,9,0,0,9,0;lattina:330,bottiglia:200
+Gazzosa|gassosa,limonata gassata;;;28,0,7,0,0,7,0;bottiglia:275,bicchiere:200
+Cedrata|cedrata tassoni,cedrata gassata;;;40,0,10,0,0,10,0;bottiglia:180,bicchiere:200
+Bitter lemon|schweppes lemon,lemon soda;;;35,0,8.6,0,0,8.6,0;lattina:330,bicchiere:200
+Ginger ale|ginger,ginger beer analcolica;;;34,0,8.5,0,0,8.5,0;lattina:330,bicchiere:200
+Ginger beer|birra allo zenzero;;;45,0,11,0,0,11,0;bottiglia:330
+Acqua tonica light|tonica zero,schweppes zero,tonica senza zucchero;;;1,0,0,0,0,0,0;bottiglia:200,bicchiere:150
+Sanbittèr|sanbitter,sanbittèr rosso,bitter analcolico;;;17,0,4,0,0,4,0;bottiglia:98,bicchiere:100
+Crodino|crodino biondo,aperitivo analcolico,analcolico;;;30,0,7.5,0,0,7.5,0;bottiglia:100,bicchiere:100
+Aperitivo analcolico|spritz analcolico,aperol analcolico,virgin spritz;;;32,0,8,0,0,8,0;bicchiere:150
+Energy drink zero|red bull sugarfree,monster zero,energy senza zucchero,red bull zero;;;3,0,0.3,0,0,0,0.1;lattina:250,lattina grande:500
+Monster Energy|monster,energy monster;;;47,0,11.5,0,0,11,0.1;lattina:500
+Estathé limone|estathe,tè freddo al limone;;;30,0,7.4,0,0,7.4,0;brick:330,bottiglia:500
+Tè freddo zero|tè freddo senza zucchero,ice tea zero,te freddo light;;;3,0,0.7,0,0,0.2,0;bottiglia:500
+Bevanda isotonica|gatorade,powerade,sali;;;26,0,6.3,0,0,5.9,0.1;bottiglia:500
+# ---- succhi e spremute
+Succo di ananas|succo ananas,ananas succo;;;53,0.4,12.9,0.1,0.2,10,0;bicchiere:200,brick:200
+Succo di pompelmo|succo pompelmo,spremuta di pompelmo;;;39,0.5,9.2,0.1,0.1,8.5,0;bicchiere:200
+Succo di mirtillo|succo di mirtillo rosso,cranberry,succo cranberry;;;46,0.4,12.2,0.1,0.1,12,0;bicchiere:200
+Succo di melograno|melograno succo,succo di melagrana;;;54,0.2,13,0.3,0.1,12.8,0;bicchiere:200
+Succo di carota|centrifugato di carote,carota succo;;;40,0.9,9.3,0.2,0.8,4.5,0.1;bicchiere:200
+Succo di pomodoro|succo di pomodoro salato,tomato juice;;;17,0.8,3.5,0.1,0.8,3,0.6;bicchiere:200
+Succo d'uva|succo di uva,mosto,succo uva;;;60,0.4,14.8,0.1,0.2,14.5,0;bicchiere:200
+Succo di pera|nettare di pera,pera succo;;;42,0.1,10.5,0.1,0.2,10,0;bicchiere:200,brick:200
+Succo di albicocca|nettare di albicocca,albicocca succo;;;45,0.3,11,0.1,0.3,10.5,0;bicchiere:200,brick:200
+Succo di pesca|nettare di pesca,pesca succo;;;50,0.3,12,0,0.2,11.5,0;bicchiere:200,brick:200
+Succo multivitaminico|succo multifrutta,multifrutti,succo ace multivitaminico;;;45,0.3,11,0.1,0.2,10.5,0;bicchiere:200,brick:200
+Succo di limone|spremuta di limone,limone spremuto;;;22,0.4,6.9,0.2,0.3,2.5,0;cucchiaio:15,limone:30
+Succo di mango|nettare di mango,mango succo;;;55,0.2,13.5,0.1,0.3,12.8,0;bicchiere:200
+Succo di frutta senza zucchero|succo 100%,succo senza zuccheri aggiunti;;;38,0.4,9,0.1,0.2,8.5,0;bicchiere:200,brick:200
+Estratto di verdure|centrifugato di verdure,centrifugato verde,estratto verde;;;24,1,4.5,0.2,1,3,0.1;bicchiere:250
+Centrifugato di frutta|estratto di frutta,centrifugato,estratto;;;46,0.5,10.8,0.2,0.5,9.5,0;bicchiere:250
+Smoothie alla frutta|frullato di frutta,smoothie,smoothie frutti rossi,smoothie mango;;;58,0.7,13.5,0.3,1,11.5,0;bottiglia:250,bicchiere:300
+Smoothie verde|smoothie spinaci,green smoothie;;;45,1,9.5,0.4,1.4,6.5,0.1;bicchiere:300
+# ---- latte e alternative
+Latte intero|latte fresco intero,latte uht intero,latte;;;64,3.3,4.9,3.6,0,4.9,0.1;bicchiere:200,tazza:250,cucchiaio:15
+Latte parzialmente scremato|latte p.s.,latte parz. scremato,latte uht parzialmente scremato;;;46,3.4,4.9,1.6,0,4.9,0.1;bicchiere:200,tazza:250
+Latte scremato|latte magro;;;34,3.4,5,0.1,0,5,0.1;bicchiere:200,tazza:250
+Latte senza lattosio|latte delattosato,latte zymil,latte accadi;;;46,3.3,4.9,1.6,0,4.9,0.1;bicchiere:200,tazza:250
+Latte di capra|latte caprino;;;69,3.6,4.5,4.1,0,4.5,0.1;bicchiere:200
+Latte al cioccolato|latte e cacao,cioccolato freddo,cioccolatta;;;80,3.3,11,2.5,0.3,10.5,0.1;brick:200,bicchiere:200
+Bevanda di mandorla|latte di mandorla,bevanda alle mandorle;;;24,0.6,2.5,1.1,0.2,2.4,0.1;bicchiere:200,tazza:250
+Bevanda di riso|latte di riso;;;47,0.1,9.5,1,0.1,4,0.1;bicchiere:200,tazza:250
+Bevanda di cocco|latte di cocco bevanda,latte di cocco da bere;;;20,0.2,2,1.2,0.1,1.5,0.1;bicchiere:200
+Bevanda di soia al cioccolato|soia al cioccolato,latte di soia cioccolato;;;60,3,8,1.8,0.4,6.5,0.1;bicchiere:200
+Yogurt da bere|yogurt bevibile,yogurt liquido;;;68,3,11,1.2,0,10,0.1;bottiglia:200
+Ayran|laban,lassi salato;;;35,1.6,2,2,0,2,0.4;bicchiere:200
+Lassi|lassi dolce,lassi al mango;;;70,2.8,12,1.5,0,11,0.1;bicchiere:250
+Milkshake|frappè,frappe,frappè al cioccolato,frappè alla vaniglia;;;112,3.2,18,3,0.2,17,0.1;bicchiere:300
+Frullato proteico|shake proteico,protein shake,frullato di proteine;;;80,8,8,1.5,0.5,6,0.1;bicchiere:300
+Bevanda proteica pronta|protein drink,bevanda ai proteici,yopro,high protein drink;;;60,9,4,0.8,0,3.5,0.15;bottiglia:330,bottiglia piccola:250
+Frullato di banana e latte|latte e banana,frullato alla banana;;;78,2.5,13,1.6,0.8,10,0.1;bicchiere:300
+# ---- caffetteria
+Caffè macchiato|macchiato,espresso macchiato,caffè macchiato caldo;;;12,0.6,0.9,0.5,0,0.9,0;tazzina:50
+Caffè zuccherato|caffè con zucchero,caffè dolce;;;62,0.1,15,0.1,0,15,0;tazzina:35
+Caffè corretto|corretto alla grappa,caffè corretto grappa,corretto;;;125,0.2,0.5,0,0,0.3,0;tazzina:40
+Caffè shakerato|shakerato,caffè freddo shakerato;;;45,0.3,11,0.1,0,11,0;bicchiere:120
+Caffè freddo|caffè ghiacciato,iced coffee;;;4,0.2,0.5,0.1,0,0.3,0;bicchiere:250
+Marocchino|caffè marocchino,caffè al cacao;;;90,3,10,3.8,0.3,9,0.1;bicchierino:80
+Cappuccino con latte di soia|cappuccino soia,cappuccino vegano;;;28,1.7,2,1.1,0.2,1.2,0.1;tazza:150
+Cappuccino decaffeinato|cappuccino deca;;;38,2,3,2,0,3,0.1;tazza:150
+Latte macchiato al caramello|caramel macchiato,macchiato caramello;;;66,2.5,9.5,2,0,9,0.1;bicchiere:300
+Cioccolata calda|cioccolata in tazza,cioccolata densa,cioccolata calda italiana;;;140,3,22,4.5,1,19,0.1;tazza:200
+Cioccolata calda con panna|cioccolata e panna;;;195,3,22,10,1,19,0.1;tazza:250
+Tè con zucchero|tè zuccherato,te zuccherato;;;20,0,5,0,0,5,0;tazza:200
+Tè al latte|milk tea,tè e latte;;;22,0.9,3,0.8,0,3,0;tazza:200
+Matcha latte|latte matcha,matcha;;;50,2.2,6.5,1.8,0.4,5.5,0.1;tazza:250
+Chai latte|tè chai,chai;;;60,2,9,1.8,0.2,8,0.1;tazza:250
+Tè verde|tè verde senza zucchero,tè nero,infuso di tè;;;1,0,0.2,0,0,0,0;tazza:200
+Caffè d'orzo con latte|orzo con latte,orzo e latte;;;30,1.8,4,0.7,0,3.5,0.1;tazza:150
+# ---- birre
+Birra Moretti|moretti,moretti la rossa;;;43,0.4,3.6,0,0,0.3,0;bottiglia:330,bottiglia media:660
+Birra Peroni|peroni,peroni nastro azzurro,nastro azzurro;;;42,0.4,3.2,0,0,0.3,0;bottiglia:330,bottiglia media:660
+Birra Heineken|heineken;;;42,0.5,3.4,0,0,0.3,0;bottiglia:330,lattina:330
+Birra Corona|corona,corona extra;;;37,0.3,2.8,0,0,0.3,0;bottiglia:330
+Guinness|birra guinness,guinness draught;;;35,0.4,3.4,0,0,0.2,0;lattina:440,pinta:568
+Birra IPA|ipa,india pale ale,birra luppolata;;;65,0.5,4.6,0,0,0.3,0;bottiglia:330,pinta:568
+Birra weiss|weizen,birra di frumento,birra bianca,hefeweizen;;;45,0.5,3.6,0,0,0.3,0;bottiglia:500,pinta:568
+Birra senza glutine|birra gluten free;;;42,0.3,3.1,0,0,0.3,0;bottiglia:330
+Birra media 66 cl|birra grande,bottiglia di birra grande;;;43,0.4,3.2,0,0,0.3,0;bottiglia:660
+Radler|shandy,birra e limonata,birra con limone;;;33,0.2,6.5,0,0,6,0;lattina:330,bottiglia:500
+Birra forte|birra 8 gradi,birra tripel,birra belga,tripel,dubbel;;;80,0.7,5,0,0,0.5,0;bottiglia:330
+# ---- vini e spumanti
+Lambrusco|lambrusco frizzante,lambrusco emiliano;;;72,0.2,4,0,0,3,0;calice:125,bicchiere:150
+Vino rosato|rosato,vino rosé,rosé;;;70,0.1,2.2,0,0,1.5,0;calice:125,bicchiere:150
+Vino frizzante|frizzante,vino brioso;;;68,0.2,2.5,0,0,2,0;calice:125,bicchiere:150
+Champagne|champagne brut,cava,cremant;;;80,0.3,1.5,0,0,1,0;flute:100,calice:125
+Franciacorta|metodo classico,trento doc,spumante metodo classico;;;78,0.3,1.2,0,0,0.8,0;flute:100,calice:125
+Moscato|moscato d'asti,asti spumante,vino dolce;;;85,0.2,11,0,0,10.5,0;flute:100,calice:125
+Passito|vin santo,vino passito,vino da dessert,recioto;;;150,0.3,17,0,0,16,0;bicchierino:60,calice:75
+Marsala|marsala secco,marsala dolce;;;150,0.1,10,0,0,9,0;bicchierino:60
+Porto|vino porto,porto rosso,sherry;;;155,0.1,13,0,0,12,0;bicchierino:60,calice:75
+Vin brulé|vin chaud,glühwein,gluhwein;;;100,0.1,10,0,0,9,0;tazza:200
+Sangria|sangria al vino,sangria spagnola;;;70,0.1,8,0,0,7.5,0;bicchiere:200
+Vino analcolico|vino senza alcol,vino 0;;;25,0.1,5.5,0,0,5,0;calice:125
+# ---- aperitivi e cocktail
+Aperol|aperol liscio,aperitivo aperol;;;140,0,22,0,0,22,0;bicchierino:50
+Campari|campari liscio,campari soda;;;175,0,20,0,0,20,0;bicchierino:50
+Vermouth|martini,martini bianco,martini rosso,martini dry,cinzano;;;150,0,14,0,0,13,0;bicchierino:60,calice:75
+Hugo|hugo spritz,spritz sambuco;;;70,0,7,0,0,6.5,0;calice:150
+Campari Spritz|spritz campari;;;78,0,8.5,0,0,8,0;calice:200
+Bellini|bellini cocktail,mimosa,rossini;;;76,0.1,8,0,0,7.5,0;flute:120
+Moscow Mule|moscow mule cocktail;;;90,0,8,0,0,8,0;bicchiere:250
+Cuba libre|rum e cola,rum cola,vodka cola;;;85,0,9,0,0,9,0;bicchiere:250
+Margarita|cocktail margarita;;;110,0,9,0,0,8,0;bicchiere:120
+Daiquiri|daiquiri cocktail;;;110,0,9,0,0,8,0;bicchiere:120
+Cosmopolitan|cosmo;;;120,0,9,0,0,8,0;bicchiere:120
+Piña colada|pina colada;;;145,0.5,17,4,0,16,0;bicchiere:200
+Long Island|long island ice tea;;;120,0,9,0,0,8,0;bicchiere:300
+Vodka tonic|vodka lemon,vodka e tonica,vodka soda;;;65,0,6,0,0,6,0;bicchiere:250
+Gin lemon|gin e limone;;;62,0,6,0,0,6,0;bicchiere:250
+Spritz bianco|spritz al vino bianco,bianco e soda,vino e soda;;;45,0,2,0,0,1.5,0;bicchiere:200
+# ---- liquori e distillati
+Amaretto|amaretto di saronno,disaronno;;;280,0,40,0,0,40,0;bicchierino:40
+Baileys|crema di whisky,crema irlandese,liquore alla crema;;;327,2,25,13,0,25,0.1;bicchierino:40
+Mirto|liquore di mirto,mirto sardo;;;230,0,25,0,0,25,0;bicchierino:40
+Whisky|whiskey,scotch,bourbon;;;250,0,0,0,0,0,0;bicchierino:40
+Vodka|vodka liscia;;;231,0,0,0,0,0,0;bicchierino:40
+Rum|rum bianco,rum scuro;;;231,0,0,0,0,0,0;bicchierino:40
+Tequila|tequila liscia,mezcal;;;231,0,0,0,0,0,0;bicchierino:40
+Brandy|cognac,armagnac,calvados;;;240,0,0,0,0,0,0;bicchierino:40
+Fernet|fernet branca,amaro fernet;;;205,0,15,0,0,14,0;bicchierino:40
+Averna|amaro averna,amaro siciliano;;;230,0,31,0,0,31,0;bicchierino:40
+Montenegro|amaro montenegro;;;250,0,28,0,0,28,0;bicchierino:40
+Jägermeister|jagermeister,jager;;;232,0,29,0,0,29,0;bicchierino:40
+Liquore al caffè|caffè borghetti,borghetti,liquore di caffè;;;250,0.2,35,0,0,35,0;bicchierino:40
+Liquore alla liquirizia|liquirizia liquore,amaro alla liquirizia;;;240,0,30,0,0,30,0;bicchierino:40
+Nocino|liquore di noci,liquore alle noci;;;240,0,28,0,0,28,0;bicchierino:40
+Grappa barricata|grappa invecchiata,grappa riserva;;;235,0,0,0,0,0,0;bicchierino:40
+# ---- frullati e preparati
+Frullato di frutti rossi|smoothie frutti di bosco,frullato ai frutti di bosco;;;55,0.8,11.5,0.3,1.5,9,0;bicchiere:300
+Frullato di spinaci e banana|green smoothie banana;;;58,1.3,12,0.4,1.4,8,0.1;bicchiere:300
+Acqua e aceto di mele|aceto di mele diluito;;;2,0,0.5,0,0,0.4,0;bicchiere:250
+Kombucha|kombucha tè fermentato;;;18,0,4,0,0,2.5,0;bottiglia:330,bicchiere:200
+Sidro|sidro di mele,cider,sidro frizzante;;;45,0.1,4.5,0,0,4,0;bottiglia:330,bicchiere:200
+Birra alla spina media|birra spina media;;;43,0.4,3.2,0,0,0.3,0;bicchiere:400
+Birra alla spina piccola|birra spina piccola;;;43,0.4,3.2,0,0,0.3,0;bicchiere:200

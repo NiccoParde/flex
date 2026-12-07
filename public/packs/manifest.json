@@ -1,0 +1,16 @@
+{
+  "generated": "2026-12-05T13:53:08.706Z",
+  "packs": [
+    {
+      "id": "it-off",
+      "title": "Prodotti italiani · Open Food Facts",
+      "version": "20261205",
+      "url": "it-off-20261205.pack",
+      "bytes": 75214,
+      "size": 278528,
+      "sha256": "1aa00abdd6b8753543498c5fd2affd01a874c8c27a6472f4354b3b1926d61350",
+      "products": 286,
+      "license": "ODbL 1.0 — © contributori Open Food Facts"
+    }
+  ]
+}

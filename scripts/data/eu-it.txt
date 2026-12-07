@@ -1,0 +1,152 @@
+# Alimenti e piatti aggiunti nella 1.2: cucina regionale italiana e piatti diffusi in Europa.
+# Valori medi per 100 g, arrotondati su ricette tipiche e tabelle CREA/BDA/USDA/CIQUAL: sono indicativi, le ricette variano molto.
+# nome|alias ; (vuoto) ; (vuoto) ; kcal,prot,carb,grassi,fibre,zuccheri,sale ; porzione:g,...
+# ---- primi italiani
+Pizzoccheri alla valtellinese|pizzoccheri,pizzoccheri valtellinesi;;;160,6.5,17,7.5,2,1.5,0.9;porzione:300
+Casoncelli|casoncelli bergamaschi,casoncelli alla bresciana;;;200,8,24,8,1.5,1,1.1;porzione:250
+Canederli|knödel,canederli allo speck,knoedel;;;190,8,24,6.5,1.5,1.5,1.1;pezzo:100,porzione:250
+Orecchiette alle cime di rapa|orecchiette con cime di rapa;;;150,5.5,24,3.7,3,1,0.6;porzione:300
+Pasta alla Norma|pasta alla norma,penne alla norma,rigatoni alla norma;;;165,5,25,5,2.5,3,0.8;porzione:300
+Trofie al pesto|trofie al pesto genovese,pasta al pesto,spaghetti al pesto,penne al pesto;;;185,5.5,25,7,1.5,1,0.8;porzione:300
+Pasta e patate|pasta e patate alla napoletana;;;120,3.5,21,2.5,2,1,0.6;porzione:300
+Pasta e lenticchie|pasta e lenticchie in brodo;;;115,5.5,19,1.8,4,1,0.7;porzione:300
+Spaghetti aglio olio e peperoncino|aglio olio e peperoncino,spaghetti aglio e olio,aglio e olio;;;190,5,28,6,1.5,0.5,0.4;porzione:250
+Spaghetti alle vongole|linguine alle vongole,spaghetti vongole,vongole;;;140,7,20,3.5,1,1,1;porzione:300
+Spaghetti allo scoglio|linguine allo scoglio,pasta allo scoglio;;;135,8,19,3.5,1,1,1;porzione:350
+Gnocchi alla sorrentina|gnocchi al pomodoro e mozzarella;;;155,6.5,18,6.5,1.2,2,0.9;porzione:300
+Gnocchi di patate|gnocchi,gnocchi al sugo,gnocchi al pomodoro;;;150,3.5,32,0.7,1.5,0.8,0.8;porzione:250
+Ravioli ricotta e spinaci|ravioli di ricotta,ravioli al burro e salvia,tortelli di zucca;;;200,8,28,6,1.5,1,1;porzione:250
+Tortellini in brodo|tortellini al brodo,cappelletti in brodo,passatelli in brodo;;;80,4.5,9,2.5,0.4,0.5,0.9;piatto:350
+Passatelli|passatelli asciutti;;;180,9,20,7,0.5,0.5,1;porzione:200
+Bigoli in salsa|bigoli,bigoli con le sarde;;;200,7,33,4.5,2,1,1.1;porzione:250
+Strozzapreti alla romagnola|strozzapreti;;;170,6,26,4.5,1.5,1.5,0.8;porzione:300
+Maltagliati e fagioli|pasta e fagioli alla veneta;;;105,5,17,1.5,4,1,0.7;porzione:300
+Risotto alla milanese|risotto allo zafferano,risotto giallo;;;150,3.5,26,3.5,0.5,0.5,0.7;porzione:300
+Risotto ai funghi|risotto ai funghi porcini,risotto con funghi;;;140,3.3,23,4,1,0.5,0.7;porzione:300
+Risotto alla pescatora|risotto ai frutti di mare,risotto di pesce;;;135,6,22,2.5,0.5,0.5,0.9;porzione:300
+Risotto agli asparagi|risotto asparagi;;;130,3,22,3.2,1,0.5,0.7;porzione:300
+Risi e bisi|risi e bisi veneto;;;100,4,15,2.5,3,1.5,0.7;porzione:300
+Polenta taragna|polenta con formaggio,polenta e formaggio;;;150,5,15,7,1.5,0.5,0.6;porzione:250
+Polenta e funghi|polenta funghi,polenta con funghi;;;85,2.2,15,1.8,1.4,0.5,0.4;porzione:250
+Supplì|supplì al telefono,suppli romano;;;250,8,26,12,1,1,0.9;pezzo:80
+# ---- secondi e contorni italiani
+Fagioli all'uccelletto|fagioli all'uccelletto toscani,fagioli al pomodoro;;;85,4.5,11,2.5,5,2,0.6;porzione:200
+Ribollita|ribollita toscana,zuppa toscana;;;85,3.5,12,2.2,3.5,1,0.7;porzione:300
+Pappa al pomodoro|pappa col pomodoro;;;110,2.5,14,5,1.5,3,0.6;porzione:300
+Panzanella|panzanella toscana,insalata di pane;;;130,2.5,15,7,1.8,3,0.6;porzione:250
+Caponata|caponata siciliana,caponata di melanzane;;;95,1.5,9,6,2.5,6,0.7;porzione:150
+Peperonata|peperoni in padella,peperoni al pomodoro;;;60,1.4,6,3.5,2,5,0.4;porzione:200
+Parmigiana di melanzane|melanzane alla parmigiana,parmigiana;;;170,8,6,12,2,3,1.1;porzione:250
+Frittata di zucchine|frittata con zucchine,frittata di verdure;;;135,8.5,2.5,10,1,1.3,0.6;porzione:150
+Cotoletta alla milanese|cotoletta,costoletta alla milanese,cotoletta di vitello,schnitzel,wiener schnitzel;;;280,18,14,16,0.5,0.5,0.9;porzione:150
+Pollo alla cacciatora|pollo in umido,pollo al pomodoro;;;140,18,3,6,0.5,2,0.7;porzione:200
+Pollo arrosto|pollo al forno,cosce di pollo al forno,pollo con patate;;;190,25,0,10,0,0,0.7;porzione:200
+Spezzatino di manzo|spezzatino,spezzatino con patate,stufato di manzo;;;150,16,4,7,0.5,1,0.7;porzione:250
+Brasato al Barolo|brasato,brasato di manzo;;;190,22,4,9,0,2,0.8;porzione:200
+Bollito misto|bollito,lesso misto,carne lessa;;;150,23,0,6,0,0,0.5;porzione:200
+Trippa alla fiorentina|trippa,trippa al sugo;;;95,10,4,4.5,0.5,2,0.7;porzione:200
+Polpette al sugo|polpette di carne,polpette;;;190,12,9,12,1,3,1;porzione:200
+Fritto misto di pesce|frittura di pesce,frittura di paranza,calamari e gamberi fritti;;;250,15,15,15,0.5,0,1;porzione:200
+Sarde a beccafico|sarde ripiene,sarde al forno;;;220,16,10,13,0.5,1,0.9;porzione:150
+Insalata di mare|insalata di frutti di mare,insalata di polpo;;;90,12,2,3.5,0.3,0.3,1;porzione:200
+Insalata russa|insalata russa con maionese;;;190,2.5,8,17,1.5,2,0.9;porzione:150
+Verdure grigliate|verdure alla griglia,zucchine grigliate,melanzane grigliate;;;50,1.5,5,2.8,2,3,0.3;porzione:200
+Spinaci al burro|spinaci saltati,spinaci in padella;;;55,3,2,4,2,0.5,0.3;porzione:200
+Patate al forno|patate arrosto,patate rosolate;;;110,2.4,19,3,2,1,0.4;porzione:200
+Cicoria ripassata|cicoria in padella,broccoli ripassati;;;55,2.5,3,3.5,3,1.3,0.4;porzione:200
+Carciofi alla romana|carciofi alla giudia,carciofi ripieni;;;70,3,6,4,5,1,0.4;porzione:200
+Mozzarella in carrozza|mozzarella fritta;;;290,12,22,17,1,1,1.4;pezzo:120
+Gnocco fritto|torta fritta,crescentina fritta;;;330,7,40,15,1.5,1,1.5;pezzo:40,porzione:150
+Piadina romagnola|piadina,piadina con prosciutto e squacquerone;;;320,8,50,10,2,1,1.7;pezzo:100
+Focaccia genovese|focaccia all'olio,focaccia;;;270,6,38,10,1.5,1,1.9;fetta:100
+Focaccia barese|focaccia pugliese,focaccia con pomodorini;;;250,6,36,8.5,2,1.5,1.5;fetta:120
+Tigella|tigelle,crescentine;;;270,8,43,7,2,1,1.6;pezzo:50
+Pizza al taglio|pizza bianca,pizza rossa,pizza romana;;;260,7,40,8,2,2,1.5;fetta:150
+Pinsa romana|pinsa;;;240,8,42,4,2.5,1,1.4;porzione:250
+# ---- dolci italiani
+Cannolo siciliano|cannoli,cannoli alla ricotta;;;340,6,38,18,1,24,0.2;pezzo:100
+Cassata siciliana|cassata;;;330,6,45,14,0.5,38,0.2;fetta:120
+Sfogliatella|sfogliatella riccia,sfogliatella frolla;;;330,6,45,14,1,18,0.3;pezzo:100
+Zeppola di San Giuseppe|zeppole,zeppola;;;340,6,40,17,1,17,0.3;pezzo:90
+Cornetto alla crema|cornetto vuoto,brioche alla crema,cornetto alla marmellata,cornetto semplice,cornetto;;;385,7,48,18,1.5,17,0.8;pezzo:70
+Torta della nonna|torta di pasta frolla e crema;;;330,6,42,15,0.8,22,0.3;fetta:100
+Torta di mele|torta di mele fatta in casa;;;250,3.5,40,9,1.5,22,0.3;fetta:100
+Ciambellone|ciambella,ciambella al latte,plumcake fatto in casa;;;350,6.5,52,13,1,26,0.3;fetta:70
+Crostata di marmellata|crostata,crostata alla marmellata;;;390,5,60,14,1.5,30,0.3;fetta:80
+Cantucci|cantuccini,biscotti di prato;;;420,10,64,14,3.5,26,0.2;pezzo:12,porzione:50
+Amaretti|amaretti morbidi,amaretti di saronno;;;410,8,66,13,3,52,0.1;pezzo:10,porzione:30
+Zuppa inglese|zuppa inglese al cucchiaio;;;220,5,30,9,0.5,23,0.2;porzione:150
+Torrone|torrone morbido,torrone alle mandorle;;;470,10,64,20,3,52,0.1;pezzo:30
+Granita al limone|granita,granita alla mandorla,granita al caffè;;;90,0,22,0,0,22,0;porzione:200
+Sorbetto al limone|sorbetto,sorbetto alla frutta;;;120,0.3,30,0.1,0.5,28,0;pallina:50,porzione:100
+Gelato alla crema|gelato crema,gelato artigianale,gelato alla vaniglia;;;200,3.8,25,9.5,0,23,0.1;pallina:50,cono:150
+Gelato al cioccolato|gelato cioccolato,gelato fondente;;;215,4,28,10,1.5,25,0.1;pallina:50,cono:150
+Gelato al pistacchio|gelato pistacchio;;;235,5,23,13.5,1.5,21,0.1;pallina:50,cono:150
+Panettone|panettone classico;;;355,6.5,56,12,2.5,28,0.4;fetta:80
+Pandoro|pandoro classico;;;400,6.5,52,18,1.5,25,0.4;fetta:80
+Colomba pasquale|colomba;;;390,7,53,16,1.7,24,0.4;fetta:80
+Pastiera napoletana|pastiera;;;300,7,43,11,1,25,0.2;fetta:120
+Babà|babà al rum,baba;;;270,5,42,8.5,1,25,0.3;pezzo:90
+Biscotti secchi|biscotti,biscotti frollini,frollini al burro,biscotti da colazione;;;440,7,72,14,2.5,22,0.8;pezzo:10,porzione:30
+# ---- Spagna e Portogallo
+Tortilla de patatas|tortilla spagnola,frittata di patate,frittata di patate e cipolle;;;180,6,15,11,1.5,1,0.7;fetta:150
+Gazpacho|gazpacho andaluso;;;40,1,5,2,1,3.5,0.4;porzione:250
+Patatas bravas|patate bravas;;;150,2,20,7,2,1,0.8;porzione:200
+Churros|churros con cioccolato;;;400,5,45,22,1.5,10,0.6;pezzo:40,porzione:100
+Jamón ibérico|jamon iberico,jamón serrano,jamon serrano,prosciutto serrano;;;300,32,0,19,0,0,4.5;fetta:15,porzione:50
+Pastel de nata|pastéis de nata,pasteis de nata;;;300,5,34,16,0.5,16,0.3;pezzo:60
+Bacalhau à Brás|baccalà alla portoghese,bacalhau;;;190,12,15,9,1,1,1.3;porzione:250
+# ---- Francia e Belgio
+Croque monsieur|croque madame,toast prosciutto e formaggio gratinato;;;260,13,20,14,1,2,1.5;pezzo:180
+Quiche lorraine|quiche,torta salata,torta salata con pancetta;;;270,9,18,18,0.8,1.5,1;fetta:150
+Ratatouille|ratatouille di verdure;;;60,1.3,7,3,2,5,0.4;porzione:200
+Crêpe al burro e zucchero|crepe,crêpe dolce,crepes dolci;;;250,6,36,9,1,12,0.4;pezzo:90
+Crêpe alla Nutella|crepe alla nutella,crêpe nutella;;;330,6,45,14,1.5,24,0.3;pezzo:120
+Pain au chocolat|pain au chocolat,brioche al cioccolato,croissant al cioccolato;;;410,7,45,22,2,16,0.7;pezzo:70
+Éclair al cioccolato|eclair,éclair,bignè allungato;;;270,5,28,15,0.8,17,0.3;pezzo:80
+Boeuf bourguignon|bourguignon,manzo alla borgognona;;;140,13,4,8,0.5,1,0.7;porzione:250
+Waffle belga|gaufre,gaufre belga,waffle;;;330,6,42,15,1,14,0.8;pezzo:100
+Moules marinières|cozze alla marinara,cozze al vino bianco;;;85,12,3.5,2.5,0,0.5,1;porzione:300
+# ---- Germania, Austria, Svizzera
+Käsespätzle|kasespatzle,spatzle al formaggio;;;230,10,24,10,1,1,1.1;porzione:300
+Spätzle|spaetzle,spatzle;;;160,6,28,3,1.2,1,0.5;porzione:200
+Apfelstrudel|strudel di mele,strudel;;;230,3,36,9,1.8,18,0.2;fetta:120
+Sachertorte|torta sacher,sacher;;;420,5,52,22,2,40,0.2;fetta:100
+Brezel|pretzel morbido,bretzel;;;270,8,52,2.5,2,1.5,2.2;pezzo:100
+Fonduta di formaggio|fondue,fonduta,fondue al formaggio,raclette;;;280,16,3,22,0,2,1.4;porzione:150
+Rösti|rosti,rösti di patate;;;190,2.5,22,10,2,1,0.6;porzione:150
+Currywurst|wurstel al curry,bratwurst con salsa;;;230,10,10,17,1,5,1.8;porzione:200
+Crauti|crauti cotti,sauerkraut;;;24,1,4.3,0.2,2.9,1.8,1.1;porzione:100
+# ---- Regno Unito e Irlanda
+Porridge d'avena|porridge,porridge con acqua,porridge di avena;;;70,2.5,12,1.4,1.7,0.5,0.1;porzione:250
+Porridge d'avena con latte|porridge al latte;;;105,4,15,3.2,1.8,4,0.1;porzione:250
+Baked beans|fagioli in salsa di pomodoro,fagioli alla inglese,english beans;;;80,4.7,12,0.3,4,5,1.2;porzione:130
+Scone|scones,scone con panna e marmellata;;;360,7,52,14,2,10,1.1;pezzo:70
+Full English breakfast|english breakfast,colazione inglese;;;190,10,10,12,1.5,2,1.2;porzione:400
+Shepherd's pie|cottage pie,pasticcio di carne e patate;;;120,7,12,5,1.5,2,0.7;porzione:300
+Yorkshire pudding|yorkshire;;;210,6,24,10,1,1.5,0.7;pezzo:60
+# ---- Grecia, Balcani, Turchia, Medio Oriente
+Tzatziki|tzatziki greco,salsa tzatziki;;;80,3,3.5,6,0.3,2.5,0.7;cucchiaio:20,porzione:60
+Spanakopita|torta di spinaci e feta,spanakopita greca;;;250,8,22,14,1.5,1,1.2;fetta:120
+Baklava|baklavà,baklawa;;;430,6,45,26,2.5,30,0.2;pezzo:50
+Souvlaki di maiale|souvlaki,spiedino di maiale,gyros di maiale;;;190,21,2,11,0.2,0.5,0.8;spiedino:100,porzione:200
+Insalata greca|horiatiki,insalata con feta e olive;;;95,3,5,7,1.5,3.5,0.9;porzione:250
+Falafel|falafel fritti;;;333,13,32,18,5,4,1.4;pezzo:17,porzione:100
+Baba ganoush|babaganoush,crema di melanzane;;;110,2,7,8.5,3,3.5,0.8;cucchiaio:20,porzione:60
+Dolma|foglie di vite ripiene,dolmades;;;150,3,22,6,2,2,0.9;pezzo:30,porzione:120
+Halva|halvah,halwa,halva al sesamo;;;510,12,55,28,4,45,0.2;porzione:30
+Cous cous con verdure|couscous con verdure,cous cous alle verdure;;;110,3.5,20,2,2.5,2,0.5;porzione:250
+# ---- Nord e Est Europa
+Salmone affumicato|salmone norvegese affumicato,lox,affumicato di salmone;;;180,25,0,8.5,0,0,3.2;fetta:25,porzione:80
+Aringa marinata|aringhe marinate,herring,aringa in salamoia;;;200,15,8,12,0,6,2.5;porzione:80
+Polpette svedesi|köttbullar,kottbullar,polpette ikea;;;230,12,10,15,0.8,2,1.2;pezzo:20,porzione:150
+Pierogi|pierogi ruskie,ravioli polacchi;;;170,5,30,3,1.8,1.5,0.7;pezzo:40,porzione:200
+Borscht|barszcz,zuppa di barbabietole;;;45,1.5,7,1.2,1.5,4,0.7;piatto:300
+Goulash|gulasch,gulasch ungherese,goulash di manzo;;;130,10,6,7,1,2,0.8;porzione:300
+Pelmeni|ravioli russi;;;230,10,28,8,1.2,1,1;porzione:250
+Blini|blinis,crêpe russe;;;220,6,30,8,1,4,0.7;pezzo:30
+Stroopwafel|stroopwafel olandesi;;;430,3.5,67,16,1,40,0.3;pezzo:30
+Knäckebröd|pane croccante svedese,crispbread,pane croccante di segale;;;340,10,66,1.5,14,3,1.3;fetta:10,porzione:30
+Pane di segale|pane nero,rye bread,pane scuro;;;250,8,48,1.6,6,3,1.4;fetta:40
+Skyr|skyr naturale,skyr islandese;;;63,11,4,0.2,0,4,0.1;vasetto:150
+Sciroppo d'acero|sirop d'érable,maple syrup;;;260,0,67,0.1,0,60,0;cucchiaio:20

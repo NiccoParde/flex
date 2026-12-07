@@ -1,0 +1,930 @@
+# USDA FoodData Central — SR Legacy (pubblico dominio, CC0)
+# fdc_id|nome italiano|alias (virgola)|porzioni (etichetta:g, opzionale)
+# --- Verdure
+168386|Carciofi lessati||carciofo:120
+169205|Carciofi crudi||carciofo:120
+168389|Asparagi crudi
+169207|Asparagi in scatola
+168412|Indivia cruda|scarola
+168421|Cavolo riccio crudo|kale
+169238|Cavolo riccio lessato|kale
+168422|Finferli crudi|funghi finferli,gallinacci
+168423|Spugnole crude|funghi spugnole
+168424|Cavolo rapa crudo
+168425|Cavolo rapa lessato
+169246|Porri crudi|porro
+168426|Porri lessati|porro
+168429|Lattuga cappuccina|insalata cappuccina
+168431|Lattuga rossa|insalata rossa,lollo rosso
+169247|Lattuga romana|insalata romana
+169248|Lattuga iceberg
+169249|Lattuga verde|insalata verde,lollo
+168434|Funghi champignon marroni crudi|funghi crimini
+169251|Funghi champignon crudi
+169252|Funghi champignon lessati
+169253|Funghi champignon trifolati|funghi saltati in padella
+169254|Funghi champignon in scatola
+169255|Funghi portobello crudi
+169242|Funghi shiitake crudi
+168580|Funghi pleurotus crudi|funghi orecchioni
+169382|Funghi enoki crudi
+168448|Zucca cruda
+168449|Zucca lessata
+169295|Zucca butternut cruda|zucca violina
+168472|Zucca acorn cruda
+169298|Zucca spaghetti cruda
+170489|Zucca invernale cruda
+168451|Daikon crudo|ravanello bianco
+169276|Ravanelli crudi|ravanello
+170081|Ravanelli bianchi crudi
+168462|Spinaci crudi|spinacino
+168463|Spinaci lessati
+169291|Zucchine crude|zucchina cruda
+169292|Zucchine lessate|zucchina lessata
+168565|Zucchine baby crude|zucchine novelle
+170487|Zucchine e zucca estiva crude
+170488|Zucchine e zucca estiva lessate
+168483|Patata dolce al forno|patata americana al forno
+168538|Mais dolce bianco crudo
+168539|Mais dolce lessato
+169998|Mais dolce giallo crudo|pannocchia
+169999|Mais dolce giallo lessato|pannocchia lessata
+168397|Mais in scatola|mais dolce in scatola
+170108|Peperoni rossi crudi|peperone rosso
+170110|Peperoni rossi lessati
+168546|Peperoni rossi in scatola
+169383|Peperoni gialli crudi|peperone giallo
+170427|Peperoni verdi crudi|peperone verde
+170428|Peperoni verdi lessati
+170106|Peperoncino rosso fresco|peperoncino
+170497|Peperoncino verde fresco
+168576|Peperoncino jalapeño
+168578|Peperoni friggitelli crudi|friggitelli
+169394|Peperoni dolci lunghi crudi
+168555|Purè di patate|pure,puré
+170493|Purè di patate con latte
+168558|Cetriolini sottaceto|cetrioli sottaceto
+168564|Radicchio rosso crudo|radicchio trevisano
+168568|Carote baby crude
+169145|Barbabietole crude|rape rosse
+169966|Barbabietole cotte|rape rosse cotte,barbabietola precotta
+169228|Melanzane crude|melanzana
+169229|Melanzane lessate
+169230|Aglio crudo|aglio,spicchio d'aglio|spicchio:5
+169231|Zenzero fresco|zenzero|cucchiaino:5
+169219|Valerianella|songino,valeriana
+169279|Crauti
+169329|Foglie di broccolo crude
+169330|Cime di broccolo crude
+169331|Gambi di broccolo crudi
+170379|Broccoli crudi
+169967|Broccoli lessati
+169404|Broccoli cinesi crudi
+170381|Cime di rapa crude|friarielli
+169385|Finocchi crudi|finocchio crudo
+169387|Rucola cruda
+169389|Cavolfiore verde crudo|cavolfiore romanesco
+169986|Cavolfiore crudo
+170397|Cavolfiore lessato
+169961|Fagiolini crudi
+169141|Fagiolini lessati
+169320|Fagiolini gialli crudi|cornetti
+169322|Fagiolini gialli lessati
+170383|Cavolini di Bruxelles crudi
+169971|Cavolini di Bruxelles lessati
+169975|Cavolo cappuccio crudo|verza bianca
+169976|Cavolo cappuccio lessato
+169977|Cavolo rosso crudo
+169978|Cavolo rosso lessato
+170388|Verza cruda|cavolo verza
+170389|Verza lessata
+169979|Cavolo cinese crudo
+170390|Pak choi crudo|bok choy
+170391|Pak choi lessato
+169981|Cardi crudi|cardo
+169982|Cardi lessati
+170400|Sedano rapa crudo
+169987|Sedano rapa lessato
+169988|Sedano crudo|sedano|gambo:40
+169989|Sedano lessato
+169991|Bietole crude|bieta,coste
+170401|Bietole lessate|bieta lessata
+169992|Cicoria cruda|catalogna,puntarelle
+170404|Indivia belga cruda
+169994|Erba cipollina
+169997|Coriandolo fresco
+170000|Cipolle crude|cipolla cruda
+170001|Cipolle lessate
+170005|Cipollotti|cipollotto,scalogno verde
+170008|Cipolle dolci crude|cipolla di tropea
+170499|Scalogno crudo|scalogno
+170417|Pastinaca cruda
+170009|Pastinaca lessata
+170010|Taccole crude|piselli mangiatutto
+170011|Taccole lessate
+170419|Piselli freschi crudi
+170420|Piselli lessati
+170013|Piselli in scatola
+170377|Fave fresche crude|fave
+170378|Fave fresche lessate
+168574|Fave con baccello crude
+170026|Patate crude con buccia
+170029|Patate rosse crude
+170093|Patate al forno con buccia
+169084|Patate in scatola
+170393|Carote crude|carota cruda
+170394|Carote lessate
+170375|Foglie di barbabietola crude
+170465|Rape crude|rapa
+170058|Rape lessate
+170457|Pomodori maturi crudi|pomodoro rosso
+170456|Pomodori verdi crudi
+170096|Pomodori gialli crudi
+170502|Pomodori arancioni crudi
+170054|Salsa di pomodoro in scatola|sugo di pomodoro semplice
+170460|Purea di pomodoro|passata senza sale
+170064|Verdure miste in scatola|macedonia di verdure
+170422|Germogli di pisello
+170095|Germogli di ravanello
+168427|Germogli di lenticchie
+170003|Cipolline in scatola
+# --- Pesce
+171955|Merluzzo crudo|merluzzo atlantico
+171956|Merluzzo al forno|merluzzo cotto
+171990|Merluzzo del Pacifico cotto
+174189|Merluzzo in scatola
+171948|Spigola striata cruda
+174228|Spigola striata cotta
+173694|Branzino cotto|spigola cotta
+175142|Branzino crudo|spigola cruda
+174184|Persico d'acqua dolce crudo
+171989|Persico d'acqua dolce cotto
+173678|Pesce persico crudo
+173679|Pesce persico cotto
+171959|Lampuga cruda|mahi mahi
+171992|Lampuga cotta
+172004|Trota cotta
+175153|Trota cruda
+173717|Trota iridea d'allevamento cruda
+173718|Trota iridea d'allevamento cotta
+175154|Trota iridea selvatica cruda
+175155|Trota iridea selvatica cotta
+171998|Salmone selvatico cotto
+173686|Salmone selvatico crudo
+175167|Salmone d'allevamento crudo
+175168|Salmone d'allevamento cotto|salmone al forno,salmone alla griglia
+175156|Tonnetto striato crudo|tonno skipjack
+172005|Tonnetto striato cotto
+175159|Tonno pinna gialla crudo|tonno fresco
+172006|Tonno pinna gialla cotto|tagliata di tonno
+173706|Tonno rosso crudo
+173707|Tonno rosso cotto
+171988|Tonno bianco al naturale senza sale
+171987|Tonno bianco sott'olio senza sale
+175158|Tonno bianco al naturale sgocciolato
+175157|Tonno bianco sott'olio sgocciolato
+175160|Insalata di tonno
+173669|Aringa del Pacifico cruda
+174233|Aringa del Pacifico cotta
+175116|Aringa cruda
+175117|Aringa cotta
+173672|Sgombro del Pacifico crudo
+171994|Sgombro del Pacifico cotto
+175119|Sgombro atlantico crudo
+175120|Sgombro atlantico cotto
+175121|Sgombro in scatola
+168149|Sgombro salato
+175122|Sgombro reale crudo
+174236|Sgombro reale cotto
+173673|Sgombro spagnolo crudo
+173674|Sgombro spagnolo cotto
+171996|Rana pescatrice cotta|coda di rospo cotta
+173676|Rana pescatrice cruda|coda di rospo
+173682|Pesce pompano crudo
+173683|Pesce pompano cotto
+173697|Palombo crudo|squalo
+175143|Palombo fritto
+173701|Storione crudo
+175148|Storione cotto
+175149|Storione affumicato
+173703|Pesce spada crudo
+173704|Pesce spada cotto|pesce spada alla griglia
+173710|Rombo crudo
+174245|Rombo cotto
+174182|Acciughe fresche crude|alici crude
+174183|Acciughe sott'olio|filetti di alici
+174196|Sogliola cruda|platessa
+174197|Sogliola cotta|platessa cotta
+174200|Halibut crudo
+174201|Halibut cotto
+173670|Molva cruda
+174234|Molva cotta
+173695|Ombrina cruda
+174242|Ombrina cotta
+175139|Sardine sott'olio
+175140|Sardine al pomodoro
+175176|Tilapia cruda
+175178|Merluzzo del Pacifico lessato
+171995|Pesce latte cotto
+173675|Pesce latte crudo
+174204|Granchio crudo
+174205|Granchio lessato
+171967|Polpette di granchio
+174208|Astice crudo
+174209|Astice lessato
+174210|Gamberi crudi
+175179|Gamberetti crudi
+175180|Gamberetti cotti
+171971|Gamberi lessati
+171970|Gamberi impanati fritti
+171972|Gamberetti in scatola
+174214|Vongole crude|vongole veraci
+171975|Vongole cotte
+171974|Vongole fritte
+174216|Cozze crude|mitili
+174217|Cozze cotte|impepata di cozze
+174218|Polpo crudo|polipo
+174249|Polpo lessato|polipo lessato,insalata di polpo
+174220|Capesante crude
+167742|Capesante al vapore
+174221|Capesante fritte
+174223|Calamari crudi
+175172|Ostriche crude
+175173|Ostriche cotte
+171979|Ostriche fritte
+171981|Ostriche in scatola
+167744|Lumache crude|chiocciole,escargot
+# --- Frutta
+167746|Limone senza buccia||limone:60
+167747|Succo di limone||cucchiaio:15
+167755|Lamponi
+167762|Fragole fresche
+167765|Anguria fresca|cocomero
+167777|Pere rosse
+167787|Succo di melograno
+168117|Succo di mirtillo rosso
+168153|Kiwi verde
+168154|Kumquat
+168155|Lime||lime:65
+168162|Prugne secche
+167751|Prugne secche cotte
+168163|Mele cotogne|cotogna
+168191|Datteri Medjool
+168195|Clementine
+169086|Litchi
+169092|Melone cantalupo|melone retato
+169911|Melone bianco|melone d'inverno
+169094|Olive nere in salamoia
+169096|Olive verdi in salamoia
+169097|Arance fresche|arancia tarocco,arancia navel
+169105|Mandarini freschi
+169108|Frutto della passione|maracuja
+169118|Pere fresche|pera williams,pera abate
+169124|Ananas fresco
+169126|Ananas sciroppato al succo
+169130|Platano da cuocere
+169134|Melograno
+169910|Mango
+169913|More di gelso|gelsi
+169914|Pesche noci|nettarine
+169926|Papaya
+169928|Pesche gialle
+169930|Pesche sciroppate al succo
+169941|Cachi mela|loto
+169949|Susine fresche|prugne fresche
+171697|Albicocche fresche
+171705|Avocado fresco
+171711|Mirtilli freschi
+171719|Ciliegie dolci|duroni
+173954|Amarene fresche|ciliegie acide
+171722|Mirtilli rossi freschi
+173021|Fichi freschi
+174665|Fichi secchi
+173030|Uva spina
+173033|Pompelmo
+174673|Pompelmo rosa
+173044|Guava
+173944|Banane
+173946|More di rovo|more
+173964|Ribes rosso
+174683|Uva bianca senza semi|uva da tavola
+# --- Maiale
+167812|Pancetta di maiale fresca|pancia di maiale
+167829|Braciola di maiale cruda|costoletta di maiale
+168240|Braciola di maiale cotta
+167845|Spalla di maiale cruda
+167846|Spalla di maiale arrosto
+167853|Costine di maiale crude|puntine di maiale,spuntature
+167854|Costine di maiale cotte
+167902|Macinato di maiale crudo|carne trita di maiale
+167903|Macinato di maiale cotto
+168224|Coscia di maiale cruda
+168225|Coscia di maiale arrosto
+168230|Lonza di maiale magra cruda
+168233|Lonza di maiale arrosto|arista arrosto
+168249|Filetto di maiale crudo
+168250|Filetto di maiale arrosto
+168310|Bistecca di maiale alla griglia
+167869|Bacon canadese|lonza affumicata
+167872|Prosciutto cotto arrosto|prosciutto arrosto
+168277|Bacon crudo|pancetta affumicata
+168284|Prosciutto cotto magro arrosto
+168287|Lardo di maiale salato|lardo
+# --- Pollame
+171052|Pollo intero senza pelle crudo
+171054|Pollo arrosto senza pelle
+171447|Pollo intero con pelle crudo
+171450|Pollo arrosto con pelle|pollo allo spiedo
+171477|Petto di pollo arrosto|petto di pollo al forno
+172388|Sovracoscia di pollo arrosto
+172390|Ali di pollo crude
+173630|Ali di pollo arrosto|alette di pollo
+171060|Fegatini di pollo crudi
+171061|Fegatini di pollo cotti
+171116|Macinato di pollo crudo
+171117|Macinato di pollo cotto
+171456|Ventrigli di pollo crudi|durelli
+171098|Petto di tacchino crudo
+171496|Petto di tacchino arrosto
+171480|Tacchino intero crudo
+171481|Tacchino arrosto
+172408|Anatra con pelle cruda
+172410|Anatra senza pelle cruda
+172411|Anatra arrosto
+172413|Oca cruda
+172419|Quaglia cruda
+174471|Faraona cruda
+174473|Fagiano crudo
+174481|Struzzo macinato crudo
+171100|Paté di fegato d'oca|foie gras
+# --- Manzo
+171790|Macinato di manzo magro 5% crudo
+171791|Hamburger di manzo magro 5% alla griglia
+174028|Macinato di manzo magro 5% cotto
+174030|Macinato di manzo 10% crudo
+174031|Hamburger di manzo 10% alla griglia
+171794|Macinato di manzo 10% cotto
+174032|Hamburger di manzo 15% alla griglia
+174034|Macinato di manzo 15% cotto
+174036|Macinato di manzo 20% crudo
+171797|Hamburger di manzo 20% alla griglia
+171799|Macinato di manzo 20% cotto
+174037|Macinato di manzo 25% crudo
+174038|Hamburger di manzo 25% alla griglia
+174040|Macinato di manzo 25% cotto
+168652|Macinato di manzo 30% crudo
+168651|Hamburger di manzo 30% alla griglia
+170200|Carne in scatola di manzo|corned beef
+# --- Vitello, agnello, selvaggina
+175290|Macinato di vitello crudo
+175291|Macinato di vitello cotto
+175269|Fesa di vitello cruda|scaloppine,fettine di vitello
+175270|Fesa di vitello brasata
+173822|Fesa di vitello arrosto|vitello tonnato
+173826|Lombata di vitello cruda|nodino di vitello
+175274|Lombata di vitello arrosto
+173828|Costata di vitello cruda
+173830|Costata di vitello arrosto
+175280|Spalla di vitello cruda
+173831|Spalla di vitello brasata
+173843|Spezzatino di vitello crudo|bocconcini di vitello
+175289|Spezzatino di vitello cotto|spezzatino
+174370|Macinato di agnello crudo
+172544|Macinato di agnello cotto
+172521|Coniglio crudo
+172522|Coniglio arrosto|coniglio al forno
+174347|Coniglio selvatico crudo|lepre
+173855|Cervo crudo
+175085|Cervo arrosto
+175086|Carne di cavallo cruda|cavallo,equino
+175087|Carne di cavallo cotta|bistecca di cavallo
+175297|Cinghiale crudo
+175301|Alce cruda
+175303|Capra cruda|capretto
+175304|Capra arrosto|capretto arrosto
+# --- Latticini e uova
+170843|Fontina valdostana|fontina
+170844|Formaggio Monterey Jack
+170845|Mozzarella di latte intero
+170847|Mozzarella parzialmente scremata
+171244|Mozzarella per pizza|mozzarella a bassa umidità
+170900|Mozzarella grattugiata per pizza
+170848|Parmigiano stagionato a pezzi|grana a scaglie
+171247|Parmigiano grattugiato
+170850|Provolone
+170851|Ricotta di latte intero
+171248|Ricotta parzialmente scremata|ricotta light
+171249|Pecorino romano grattugiato
+171250|Roquefort
+171251|Emmental|formaggio svizzero
+171241|Gouda
+171242|Groviera|gruyère
+171243|Limburger
+171245|Munster
+171246|Formaggio fresco spalmabile light
+172175|Formaggio erborinato|gorgonzola piccante
+172177|Brie
+172178|Camembert
+172179|Fiocchi di latte interi|cottage cheese intero
+172181|Fiocchi di latte magri
+173417|Fiocchi di latte 1%
+173418|Formaggio cremoso spalmabile|cream cheese
+173419|Edamer|edam
+173420|Feta
+170899|Cheddar
+172197|Formaggio di capra stagionato
+173433|Formaggio di capra semistagionato
+173435|Caprino fresco|formaggio di capra fresco
+172223|Formaggio fresco tipo primo sale|primo sale
+170857|Panna da caffè
+170859|Panna fresca da montare|panna liquida
+170860|Panna spray|panna montata spray
+171255|Panna e latte (half and half)
+170874|Latticello|buttermilk
+170882|Latte di pecora
+171275|Latte condensato zuccherato
+173454|Latte in polvere intero
+170886|Yogurt bianco magro 1,5%|yogurt magro
+170887|Yogurt bianco scremato 0%
+171284|Yogurt bianco intero
+170888|Yogurt alla vaniglia magro
+170889|Yogurt alla frutta magro
+170901|Yogurt greco alla fragola 0%
+170903|Yogurt greco 2%|yogurt greco magro 2%
+171304|Yogurt greco intero 5%
+171283|Siero di latte in polvere
+170885|Siero di latte liquido
+171287|Uovo intero crudo
+173424|Uovo sodo|uova sode
+173423|Uovo fritto|uovo all'occhio di bue,uova al tegamino
+172186|Uovo in camicia
+172187|Uova strapazzate
+172185|Omelette|frittata semplice
+172183|Albume crudo
+172184|Tuorlo d'uovo crudo|rosso d'uovo||tuorlo:17
+172189|Uovo d'anatra
+172190|Uovo d'oca
+172191|Uova di quaglia||uovo:9
+172204|Albume in polvere
+173410|Burro salato
+173430|Burro senza sale
+173459|Proteine del latte in polvere
+# --- Frutta secca e semi
+170567|Mandorle sgusciate
+170158|Mandorle tostate senza sale
+168588|Burro di mandorle
+170162|Anacardi crudi
+170571|Anacardi tostati senza sale
+170169|Polpa di cocco fresca|cocco
+170170|Cocco disidratato|farina di cocco,cocco rapè
+170172|Latte di cocco
+170174|Acqua di cocco
+170178|Noci di macadamia
+170182|Noci pecan
+170184|Pistacchi crudi
+170185|Pistacchi tostati senza sale
+170187|Gherigli di noce|noci sgusciate
+170189|Tahina|crema di sesamo
+170190|Castagne arrosto|caldarroste
+170575|Castagne crude
+170581|Nocciole sgusciate
+170583|Nocciole tostate
+170569|Noci del Brasile
+170591|Pinoli
+169414|Semi di lino
+170148|Semi di canapa decorticati
+170150|Semi di sesamo
+170152|Semi di sesamo tostati
+170554|Semi di chia
+170556|Semi di zucca
+170557|Semi di zucca tostati
+170562|Semi di girasole
+170563|Semi di girasole tostati
+# --- Legumi
+172420|Lenticchie secche crude
+172421|Lenticchie lessate
+174284|Lenticchie rosse decorticate secche|lenticchie rosse
+172423|Lupini secchi
+172424|Lupini lessati|lupini
+172428|Piselli secchi spezzati
+172429|Piselli secchi lessati
+172430|Arachidi crude
+173806|Arachidi tostate senza sale
+175258|Arachidi tostate in olio
+172442|Miso
+172443|Natto
+172446|Bevanda di soia senza zucchero
+172451|Tofu fritto
+172467|Tempeh cotto
+174272|Tempeh
+172469|Burro di arachidi crunchy senza sale
+172470|Burro di arachidi senza sale
+172475|Tofu compatto
+172476|Tofu morbido
+172455|Falafel
+173727|Fagioli azuki secchi
+173728|Fagioli azuki lessati
+173734|Fagioli neri secchi
+173735|Fagioli neri lessati
+175189|Fagioli borlotti secchi
+173736|Fagioli borlotti lessati
+175193|Fagioli rossi secchi|fagioli kidney
+173740|Fagioli rossi lessati
+174285|Fagioli rossi in scatola
+175243|Fagioli rossi in scatola sciacquati
+173745|Fagioli bianchi piccoli secchi|fagioli navy
+173746|Fagioli bianchi piccoli lessati
+175202|Fagioli cannellini secchi
+175203|Fagioli cannellini lessati
+175191|Fagioli di Spagna lessati|fagioli bianchi grandi
+175200|Fagioli pinto lessati
+175205|Fave secche
+173753|Fave secche lessate|macco di fave
+173756|Ceci secchi crudi
+173757|Ceci lessati
+173801|Ceci in scatola sciacquati
+173758|Fagioli dall'occhio secchi
+173759|Fagioli dall'occhio lessati
+174256|Fagioli mungo secchi
+174270|Soia gialla secca
+174300|Soia tostata
+174273|Farina di soia
+174276|Proteine isolate di soia
+174277|Salsa di soia|shoyu||cucchiaio:15
+174288|Farina di ceci|farinata
+174289|Hummus di ceci confezionato
+175182|Fagioli stufati in scatola|baked beans
+# --- Cereali e pasta
+168147|Glutine di frumento|seitan secco
+169702|Miglio crudo
+168871|Miglio cotto
+168872|Crusca d'avena
+168874|Quinoa cruda
+168917|Quinoa cotta
+168877|Riso a chicco lungo crudo|riso parboiled
+168879|Riso a chicco medio crudo|riso originario
+168884|Segale in chicchi
+168885|Farina di segale integrale
+168886|Farina di segale
+168892|Germe di grano
+168896|Farina di grano tenero tipo 0|farina manitoba
+168944|Farina integrale|farina di grano integrale
+168898|Farina di riso integrale
+168899|Pasta senza glutine di mais
+168900|Pasta senza glutine cotta
+173265|Pasta di mais e riso cotta
+168901|Pasta all'uovo fatta in casa cotta
+168905|Noodles fritti|chow mein
+168906|Soba secchi|pasta di grano saraceno
+168907|Soba cotti
+168908|Somen secchi
+168911|Spaghetti agli spinaci secchi
+168912|Spaghetti agli spinaci cotti
+169742|Spaghetti di riso secchi|noodles di riso
+168914|Spaghetti di riso cotti
+169731|Pasta all'uovo secca
+169736|Pasta secca|maccheroni secchi
+169727|Pasta fresca cruda|pasta fresca
+169728|Pasta fresca cotta
+168918|Teff cotto
+169747|Teff crudo
+169697|Farina di mais integrale|farina per polenta
+170290|Farina di mais gialla|fioretto
+169698|Amido di mais|maizena,maizena
+169699|Cuscus crudo
+169700|Cuscus cotto
+169701|Mais bianco in scatola
+169715|Semola di grano duro|semolino
+169716|Sorgo
+169717|Tapioca
+169718|Triticale
+169722|Crusca di frumento
+169726|Riso selvatico crudo
+168897|Riso selvatico cotto
+169739|Farina d'orzo
+169741|Farina d'avena
+169745|Farro spelta crudo|spelta
+169746|Farro spelta cotto
+170284|Orzo perlato crudo
+170285|Orzo perlato cotto
+170688|Bulgur crudo
+170287|Bulgur cotto
+170682|Amaranto crudo
+170683|Amaranto cotto
+170685|Grano saraceno tostato secco|kasha
+170686|Grano saraceno cotto
+171646|Granola fatta in casa
+173904|Fiocchi d'avena secchi|avena
+173912|Riso soffiato
+173913|Grano soffiato|farro soffiato
+171667|Crema di frumento integrale
+# --- Erbe e spezie
+170917|Alloro secco|foglie di alloro
+170918|Semi di cumino dei prati|carvi
+170919|Cardamomo
+170921|Coriandolo secco
+170923|Cumino
+170924|Curry in polvere|curry
+170926|Zenzero in polvere
+170928|Maggiorana secca
+170930|Prezzemolo secco
+170931|Pepe nero
+170932|Peperoncino in polvere|pepe di cayenna
+170934|Zafferano
+170935|Salvia secca
+170937|Dragoncello secco
+170938|Timo secco
+171315|Pimento
+171316|Semi di anice
+171317|Basilico secco
+171319|Peperoncino messicano in polvere
+171320|Cannella in polvere|cannella
+171321|Chiodi di garofano
+171323|Semi di finocchio
+171325|Aglio in polvere
+171326|Noce moscata
+171327|Cipolla in polvere
+171328|Origano secco|origano
+171329|Paprika
+171330|Semi di papavero
+171333|Rosmarino secco
+172231|Curcuma
+172232|Basilico fresco|basilico
+172233|Aneto fresco
+172234|Senape|mostarda gialla||cucchiaino:5
+172237|Aceto di vino bianco|aceto||cucchiaio:15
+172238|Capperi|capperi sotto sale||cucchiaio:10
+172240|Aceto di vino rosso||cucchiaio:15
+173469|Aceto di mele||cucchiaio:15
+173468|Sale da cucina|sale||pizzico:1,cucchiaino:5
+173470|Timo fresco
+173471|Estratto di vaniglia
+173472|Rafano|cren
+173473|Rosmarino fresco|rosmarino
+173474|Menta piperita fresca
+173475|Menta fresca|menta
+# --- Grassi e condimenti
+171413|Olio d'oliva|olio di oliva raffinato
+171017|Olio di semi di girasole|olio di girasole
+171411|Olio di semi di soia|olio di soia
+172336|Olio di colza|olio di canola
+171412|Olio di cocco
+171410|Olio di arachidi
+171016|Olio di sesamo
+171028|Olio di vinaccioli
+171030|Olio di noci
+171031|Olio di mandorle
+171013|Olio di riso
+171015|Olio di palma
+173573|Olio di avocado
+167702|Olio di semi di lino
+171026|Olio di cartamo
+173577|Olio di fegato di merluzzo
+171401|Strutto
+171400|Sego di manzo
+173564|Grasso di pollo
+173572|Grasso d'oca
+173585|Margarina
+171019|Condimento all'italiana per insalata|italian dressing
+169055|Salsa Caesar
+171192|Sugo alla marinara pronto|sugo pronto,salsa per pasta
+171579|Pesto fresco confezionato|pesto in vaschetta
+171580|Pesto in vasetto
+172880|Salsa per pizza
+174524|Salsa messicana|salsa piccante
+171186|Salsa sriracha
+171610|Salsa Worcestershire
+174531|Salsa di pesce
+171603|Preparato per salsa Alfredo
+# --- Zuppe e brodi
+171538|Brodo di manzo pronto|brodo di carne
+171583|Brodo vegetale pronto|brodo di verdure
+172924|Brodo di pollo da dado|brodo di pollo
+172922|Brodo di manzo da dado
+171560|Dado per brodo di manzo|dado da brodo
+171562|Dado per brodo di pollo
+171606|Brodo di pesce|fumetto di pesce
+171550|Minestrone pronto in scatola
+172913|Minestrone in scatola diluito
+171176|Zuppa di pomodoro
+172909|Zuppa di pollo e noodles
+172915|Crema di funghi
+171549|Zuppa di lenticchie con prosciutto
+174568|Zuppa di cipolle
+# --- Salumi e insaccati
+172013|Mortadella di manzo e maiale|bologna
+174573|Mortadella classica
+172938|Salame stagionato di maiale|salame crudo
+174582|Salame stagionato misto
+174603|Salame di tipo italiano|salame felino,salame milano
+172966|Salame affettato iposodico
+172936|Salame cotto
+172937|Salame di tacchino
+174575|Salamino piccante|pepperoni,spianata
+173864|Prosciutto cotto affettato
+171627|Prosciutto cotto tritato
+174611|Prosciutto cotto al miele
+173862|Würstel di manzo
+172968|Würstel classici
+171624|Würstel di pollo
+171625|Würstel di tacchino
+173859|Chorizo
+174617|Salsiccia di tacchino cruda
+174605|Salsiccia affumicata
+170606|Salsiccia di manzo affumicata
+171620|Bratwurst cotto
+173877|Kielbasa alla griglia|salsiccia polacca
+171618|Sanguinaccio
+171621|Salsiccia di fegato|mazzafegato
+172928|Paté di fegatini di pollo|crostini toscani
+172930|Paté di fegato
+172941|Fesa di tacchino al forno affettata
+172927|Pastrami di tacchino
+172959|Pastrami di manzo
+172963|Petto di pollo arrosto affettato
+173874|Petto di pollo girarrosto affettato
+174570|Roast beef affettato|roast beef
+174592|Bacon di tacchino
+# --- Prodotti da forno
+167945|Focaccia semplice|schiacciata
+168013|Pane multicereali|pane ai cereali
+172675|Pane francese|pane a lievitazione naturale,pane di pasta madre
+172678|Pane all'avena
+172680|Pane all'uvetta
+172684|Pane di segale
+172686|Pane di grano
+174918|Pane nero di segale|pumpernickel
+174924|Pancarrè bianco|pane in cassetta bianco
+174915|Pane arabo|pita
+174916|Pane arabo integrale|pita integrale
+171845|Pane naan|naan
+171844|Chapati|roti
+167943|Pane di patate
+174101|Pane senza glutine
+174928|Pangrattato
+167533|Bagel integrale
+172795|Panino francese|baguettine
+172793|Panino morbido|panino al latte
+172796|Panino per hamburger|bun
+175031|Rosetta|michetta,kaiser
+172751|Crostini di pane|croutons
+172752|Crostini aromatizzati
+172739|Pane croccante di segale|knäckebrot
+172740|Pane azzimo
+172744|Cracker di segale
+172746|Cracker salati|saltine
+172749|Cracker integrali
+174982|Cracker classici
+174985|Cracker di grano
+174975|Cracker al formaggio
+171838|Cracker multicereali
+174104|Cracker senza glutine ai semi
+174987|Croissant al burro|cornetto al burro
+174988|Croissant alla mela
+174989|Croissant al formaggio
+172694|Torta angel food
+172706|Pan di Spagna|pan di spagna
+172713|Brownies
+172716|Biscotti con gocce di cioccolato|cookies
+172718|Biscotti al cacao farciti|tipo oreo
+172721|Biscotti ai fichi
+172725|Biscotti all'avena
+172736|Wafer farciti|wafer
+174950|Biscotti al burro|frollini al burro
+174967|Biscotti frolla tipo shortbread
+174974|Biscotti alla vaniglia
+172821|Savoiardi|pavesini||savoiardo:12
+174956|Biscotti allo zenzero
+172757|Krapfen alla crema|bombolone alla crema
+172759|Krapfen alla marmellata|bombolone alla marmellata
+172758|Ciambella glassata|donut
+174990|Ciambella semplice
+174991|Ciambella al cioccolato
+172754|Sfoglia al formaggio|danese al formaggio
+172755|Sfoglia alla frutta|danese alla frutta
+172753|Girella alla cannella|danese alla cannella
+175034|Girella con uvetta|cinnamon roll
+175032|Strudel di mele|strudel
+167534|Bignè alla crema|eclair,bigne
+172765|Muffin ai mirtilli|muffin
+172769|Muffin alla crusca d'avena
+175011|Torta di mele americana|apple pie
+172780|Torta di ciliegie
+172778|Torta di mirtilli
+172785|Torta al limone meringata
+172787|Torta di zucca
+175021|Torta alle noci pecan
+175014|Torta alla crema di cioccolato
+172782|Torta al cocco
+172791|Pasta fillo
+175023|Pasta brisée cotta|guscio di frolla
+175000|Cialda per gelato|cono gelato vuoto
+175006|Pancake
+175040|Bicarbonato di sodio
+172804|Lievito per dolci|lievito in polvere
+# --- Dolci e zuccheri
+167568|Cioccolato fondente 100%|cioccolato amaro
+167976|Cioccolato semidolce|gocce di cioccolato
+167977|Cioccolato dolce
+167587|Cioccolato al latte in barretta
+167571|Cioccolato bianco
+167974|Caramelle mou|mou
+167990|Caramelle dure|caramelle
+167995|Marshmallow
+168771|Gomma da masticare|chewing gum,cicca
+168778|Budino al cioccolato
+169608|Budino alla vaniglia
+168782|Budino di riso
+168796|Crème caramel|flan
+169596|Gelatina di frutta|gelée
+167575|Gelato alla vaniglia
+168809|Gelato al cioccolato
+168810|Gelato alla fragola
+168819|Marmellata di arance
+170645|Confettura di albicocche
+169641|Confettura di frutta mista
+169642|Gelatina di frutta spalmabile
+169879|Confettura senza zucchero
+169640|Miele millefiori|miele
+169655|Zucchero semolato
+168833|Zucchero di canna integrale|zucchero grezzo,muscovado
+169656|Zucchero a velo
+169658|Zucchero d'acero
+169661|Sciroppo d'acero
+168837|Sciroppo di glucosio
+168142|Sciroppo di fruttosio
+169896|Fruttosio
+169072|Saccarina
+169593|Cacao amaro in polvere|cacao
+168000|Crema spalmabile alla nocciola|crema gianduia
+# --- Bevande
+171890|Caffè filtro|caffè americano filtrato
+174130|Caffè solubile
+171917|Tè verde
+173227|Tè nero
+173232|Tisana|camomilla,infuso
+174852|Cola
+174851|Cola senza caffeina
+174854|Aranciata
+173205|Gassosa|bibita al limone,lemon soda
+174846|Ginger ale
+171869|Acqua tonica
+174842|Acqua gassata|soda
+173199|Bibita cream soda
+171921|Bibita al cioccolato
+169044|Bevanda all'arancia
+171914|Bevanda alla frutta|succo ACE
+174859|Limonata
+174861|Bevanda al limone
+174822|Energy drink senza zucchero
+174832|Bevanda di mandorla senza zucchero|latte di mandorla
+171942|Bevanda di riso|latte di riso
+174116|Bevanda al cocco
+174123|Cioccolata in tazza da preparato|cioccolata calda
+171879|Latte al cacao|cacao in polvere con latte
+174122|Preparato per cioccolata|cacao zuccherato solubile
+171886|Cacao solubile senza zucchero
+173177|Proteine whey isolate|whey isolate
+173180|Proteine whey concentrate
+174158|Acqua minerale naturale
+174863|Birra analcolica
+168746|Birra chiara|birra lager
+168749|Birra light
+174141|Hard lemonade
+173190|Vino rosso da tavola
+174839|Sangiovese|chianti,brunello
+173191|Barbera
+174835|Pinot nero
+174833|Cabernet Sauvignon
+171925|Merlot
+174836|Syrah
+174837|Vino bianco da tavola
+174110|Chardonnay
+174841|Pinot grigio
+173201|Sauvignon blanc
+173200|Riesling
+174843|Gewürztraminer
+174849|Moscato
+173176|Vino dolce da dessert|passito,vin santo
+169070|Vino da cucina
+174815|Superalcolico 40%|grappa,gin,vodka,whisky,rum
+174818|Vodka
+174817|Rum
+174819|Whisky
+175097|Liquore al caffè
+167723|Sakè
+# --- Snack
+167555|Salatini|pretzel salati
+169064|Pretzel morbido|brezel
+167959|Popcorn soffiati ad aria
+170246|Popcorn senza sale
+173141|Popcorn al burro da microonde
+169685|Popcorn caramellati
+169677|Patatine classiche salate|chips
+167949|Snack di mais al formaggio|fonzies,patatine al formaggio
+170250|Gallette di riso integrale|gallette integrali
+168107|Mini gallette di riso
+167542|Barretta ai cereali croccante
+167954|Barretta ai cereali morbida
+169063|Barretta d'avena con uvetta|barretta granola
+168849|Chips di banana

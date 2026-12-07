@@ -1,0 +1,451 @@
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+import { dayKey, suggestTargets, uid } from './lib/calc'
+import { detectPRs, type PREvent } from './lib/training'
+import * as repo from './db/repo'
+import { DEFAULT_SETTINGS, MACRO_DEFAULT, type Settings } from './lib/theme'
+import type { BodyEntry, Food, LogEntry, Meal, MealSlot, Profile, Routine, Targets, WExercise, Workout, WSet } from './lib/types'
+
+/** scrittura su SQLite in background: un errore non blocca la UI ma resta visibile in console */
+const bg = (p: Promise<unknown>) => void p.catch((e) => console.error('[db]', e))
+
+const DEFAULT_PROFILE: Profile = {
+  name: '',
+  sex: 'm',
+  birthYear: 1998,
+  height: 178,
+  weight: 75,
+  activity: 1.55,
+  goal: 'maintain',
+  rate: 0.25,
+}
+
+export interface State {
+  onboarded: boolean
+  profile: Profile
+  targets: Targets
+  autoTargets: boolean
+  log: LogEntry[]
+  recents: Food[]
+  favorites: string[]
+  water: Record<string, number>
+  /** pasti modificati o aggiunti, per giorno (orari e pasti extra) */
+  mealSlots: Record<string, MealSlot[]>
+  /** ore di sonno per giorno (a mano o da Health Connect) */
+  sleep: Record<string, number>
+  /** passi per giorno (telefono, Health Connect o a mano) */
+  steps: Record<string, number>
+  /** ricette: alimenti in casa e limiti scelti */
+  kitchen: Kitchen
+  setKitchen: (p: Partial<Kitchen>) => void
+  /** medaglie già viste (null = non ancora inizializzato) */
+  medalsSeen: string[] | null
+  /** medaglie appena sbloccate (da mostrare) */
+  newMedals: string[]
+  workouts: Workout[]
+  active: Workout | null
+  routines: Routine[]
+  body: BodyEntry[]
+  restSec: number
+  settings: Settings
+  setSettings: (p: Partial<Settings>) => void
+  /** dati utente caricati da SQLite */
+  hydrated: boolean
+  /** record appena battuti (notifica) */
+  prs: { workoutId: string; events: PREvent[] } | null
+  clearPRs: () => void
+  hydrate: (d: { log: LogEntry[]; workouts: Workout[]; routines: Routine[] }) => void
+
+  setProfile: (p: Partial<Profile>) => void
+  setTargets: (t: Partial<Targets>) => void
+  setAuto: (v: boolean) => void
+  finishOnboarding: () => void
+
+  addFood: (food: Food, grams: number, meal: Meal, date?: string, slot?: string) => void
+  setMealSlot: (date: string, slot: MealSlot) => void
+  removeMealSlot: (date: string, id: string) => void
+  setSleep: (date: string, hours: number | null) => void
+  setSteps: (date: string, n: number | null) => void
+  /** passi letti dal telefono: per ogni giorno si tiene il valore più alto */
+  mergeSteps: (days: { date: string; steps: number }[]) => void
+  setMedals: (seen: string[], fresh: string[]) => void
+  clearNewMedals: () => void
+  updateEntry: (id: string, patch: Partial<LogEntry>) => void
+  removeEntry: (id: string) => void
+  toggleFav: (id: string) => void
+  addWater: (ml: number, date?: string) => void
+
+  startWorkout: (routine?: Routine, lastFor?: (exId: string) => WSet[] | undefined, opts?: { name?: string; icon?: string }) => void
+  updateActive: (fn: (w: Workout) => Workout) => void
+  finishWorkout: () => Workout | null
+  discardWorkout: () => void
+  pauseActive: (auto?: boolean) => void
+  resumeActive: () => void
+  /** modifica una sessione già salvata (foto, nome…) */
+  updateWorkout: (id: string, patch: Partial<Workout>) => void
+  /** salva un allenamento modificato (serie, esercizi, data) */
+  editWorkout: (w: Workout) => void
+  deleteWorkout: (id: string) => void
+  saveRoutine: (r: Routine) => void
+  deleteRoutine: (id: string) => void
+
+  addBody: (e: Omit<BodyEntry, 'id'>) => void
+  deleteBody: (id: string) => void
+  setRest: (s: number) => void
+
+  importData: (d: Partial<State>) => void
+  /** aggiunge dati importati (CSV, Health Connect) senza toccare quelli esistenti */
+  appendData: (d: { log?: LogEntry[]; workouts?: Workout[]; body?: BodyEntry[]; water?: Record<string, number>; sleep?: Record<string, number>; steps?: Record<string, number> }) => void
+  reset: () => void
+}
+
+export interface Kitchen {
+  pantry: string[]
+  basics: boolean
+  maxKcal: number
+  maxMin: number
+  maxMissing: number
+}
+const DEFAULT_KITCHEN: Kitchen = { pantry: [], basics: true, maxKcal: 700, maxMin: 45, maxMissing: 3 }
+
+const newSet = (kg: number | null = null, reps: number | null = null): WSet => ({
+  id: uid(),
+  kg,
+  reps,
+  done: false,
+  type: 'n',
+})
+export const makeSet = newSet
+
+export const useStore = create<State>()(
+  persist(
+    (set, get) => ({
+      onboarded: false,
+      profile: DEFAULT_PROFILE,
+      targets: suggestTargets(DEFAULT_PROFILE),
+      autoTargets: true,
+      log: [],
+      recents: [],
+      favorites: [],
+      water: {},
+      mealSlots: {},
+      sleep: {},
+      steps: {},
+      medalsSeen: null,
+      newMedals: [],
+      workouts: [],
+      active: null,
+      routines: [],
+      body: [],
+      kitchen: DEFAULT_KITCHEN,
+      setKitchen: (p) => set((s) => ({ kitchen: { ...s.kitchen, ...p } })),
+      restSec: 120,
+      settings: DEFAULT_SETTINGS,
+      setSettings: (p) => set((s) => ({ settings: { ...s.settings, ...p } })),
+      hydrated: false,
+      prs: null,
+      clearPRs: () => set({ prs: null }),
+      hydrate: ({ log, workouts, routines }) => {
+        const seen = new Set<string>()
+        const recents: Food[] = []
+        for (let i = log.length - 1; i >= 0 && recents.length < 40; i--) {
+          const f = log[i].food
+          if (!seen.has(f.id)) {
+            seen.add(f.id)
+            recents.push(f)
+          }
+        }
+        set({ log, workouts, routines, recents, hydrated: true })
+      },
+
+      setProfile: (p) =>
+        set((s) => {
+          const profile = { ...s.profile, ...p }
+          return { profile, targets: s.autoTargets ? suggestTargets(profile, currentWeight(s.body, profile), currentBF(s.body)) : s.targets }
+        }),
+      setTargets: (t) => set((s) => ({ targets: { ...s.targets, ...t }, autoTargets: false })),
+      setAuto: (v) =>
+        set((s) => ({ autoTargets: v, targets: v ? suggestTargets(s.profile, currentWeight(s.body, s.profile), currentBF(s.body)) : s.targets })),
+      finishOnboarding: () => set({ onboarded: true }),
+
+      addFood: (food, grams, meal, date = dayKey(), slot) => {
+        const entry: LogEntry = { id: uid(), date, meal, food, grams, at: Date.now(), slot: slot && slot !== meal ? slot : undefined }
+        bg(repo.saveLog(entry))
+        set((s) => ({
+          log: [...s.log, entry],
+          recents: [food, ...s.recents.filter((f) => f.id !== food.id)].slice(0, 40),
+        }))
+      },
+      updateEntry: (id, patch) =>
+        set((s) => ({
+          log: s.log.map((e) => {
+            if (e.id !== id) return e
+            const n = { ...e, ...patch }
+            bg(repo.saveLog(n))
+            return n
+          }),
+        })),
+      removeEntry: (id) => {
+        bg(repo.deleteLog(id))
+        set((s) => ({ log: s.log.filter((e) => e.id !== id) }))
+      },
+      toggleFav: (id) =>
+        set((s) => ({ favorites: s.favorites.includes(id) ? s.favorites.filter((x) => x !== id) : [...s.favorites, id] })),
+      addWater: (ml, date = dayKey()) =>
+        set((s) => ({ water: { ...s.water, [date]: Math.max(0, (s.water[date] ?? 0) + ml) } })),
+      setMealSlot: (date, slot) =>
+        set((s) => {
+          const cur = s.mealSlots[date] ?? []
+          return { mealSlots: { ...s.mealSlots, [date]: cur.some((x) => x.id === slot.id) ? cur.map((x) => (x.id === slot.id ? slot : x)) : [...cur, slot] } }
+        }),
+      removeMealSlot: (date, id) =>
+        set((s) => ({
+          mealSlots: { ...s.mealSlots, [date]: (s.mealSlots[date] ?? []).filter((x) => x.id !== id) },
+          // le voci di un pasto eliminato tornano al pasto predefinito del loro tipo
+          log: s.log.map((e) => {
+            if (e.date !== date || e.slot !== id) return e
+            const n = { ...e, slot: undefined }
+            bg(repo.saveLog(n))
+            return n
+          }),
+        })),
+      setSleep: (date, hours) =>
+        set((s) => {
+          const sleep = { ...s.sleep }
+          if (hours == null || hours <= 0) delete sleep[date]
+          else sleep[date] = Math.min(24, Math.round(hours * 10) / 10)
+          return { sleep }
+        }),
+      setSteps: (date, n) =>
+        set((s) => {
+          const steps = { ...s.steps }
+          if (n == null || n <= 0) delete steps[date]
+          else steps[date] = Math.round(n)
+          return { steps }
+        }),
+      mergeSteps: (days) =>
+        set((s) => {
+          const up = days.filter((d) => d.steps > (s.steps[d.date] ?? 0))
+          return up.length ? { steps: { ...s.steps, ...Object.fromEntries(up.map((d) => [d.date, Math.round(d.steps)])) } } : s
+        }),
+      setMedals: (seen, fresh) => set((s) => ({ medalsSeen: seen, newMedals: [...s.newMedals, ...fresh] })),
+      clearNewMedals: () => set({ newMedals: [] }),
+
+      startWorkout: (routine, lastFor, opts) => {
+        const h = new Date().getHours()
+        const name = opts?.name ?? routine?.name ?? (h < 12 ? 'Allenamento mattutino' : h < 18 ? 'Allenamento pomeridiano' : 'Allenamento serale')
+        const exercises: WExercise[] =
+          routine?.exercises.map((re) => {
+            const prev = lastFor?.(re.exId)
+            return {
+              id: uid(),
+              exId: re.exId,
+              sets: Array.from({ length: re.sets }, (_, i) => newSet(prev?.[i]?.kg ?? null, prev?.[i]?.reps ?? re.reps)),
+            }
+          }) ?? []
+        set({ active: { id: uid(), name, start: Date.now(), exercises, routineId: routine?.id, icon: opts?.icon ?? routine?.icon } })
+      },
+      updateActive: (fn) => set((s) => (s.active ? { active: fn(s.active) } : {})),
+      finishWorkout: () => {
+        const a = get().active
+        if (!a) return null
+        const now = Date.now()
+        // la durata esclude le pause: la fine viene spostata indietro del tempo in pausa
+        const paused = (a.pausedMs ?? 0) + (a.pausedAt ? now - a.pausedAt : 0)
+        const { pausedAt: _pa, pausedMs: _pm, autoPaused: _ap, ...base } = a
+        void _pa
+        void _pm
+        void _ap
+        const done: Workout = {
+          ...base,
+          end: Math.max(a.start + 1000, now - paused),
+          exercises: a.exercises
+            .map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) }))
+            .filter((e) => e.sets.length),
+        }
+        // record personali rispetto allo storico, salvati insieme alla sessione
+        const events = detectPRs(done, get().workouts)
+        bg(repo.saveWorkout(done, events))
+        set((s) => ({ workouts: [...s.workouts, done], active: null, prs: events.length ? { workoutId: done.id, events } : null }))
+        return done
+      },
+      discardWorkout: () => set({ active: null }),
+      pauseActive: (auto = false) =>
+        set((s) => (s.active && !s.active.pausedAt ? { active: { ...s.active, pausedAt: Date.now(), autoPaused: auto } } : {})),
+      resumeActive: () =>
+        set((s) => {
+          const a = s.active
+          if (!a?.pausedAt) return {}
+          return { active: { ...a, pausedMs: (a.pausedMs ?? 0) + (Date.now() - a.pausedAt), pausedAt: undefined, autoPaused: false } }
+        }),
+      updateWorkout: (id, patch) => {
+        const cur = get().workouts.find((w) => w.id === id)
+        if (!cur) return
+        const next = { ...cur, ...patch }
+        bg(repo.saveWorkout(next))
+        set((s) => ({ workouts: s.workouts.map((w) => (w.id === id ? next : w)) }))
+      },
+      editWorkout: (next) => {
+        const others = get().workouts.filter((w) => w.id !== next.id)
+        bg(repo.rewriteWorkout(next, detectPRs(next, others.filter((w) => w.start < next.start))))
+        set({ workouts: [...others, next].sort((a, b) => a.start - b.start) })
+      },
+      deleteWorkout: (id) => {
+        bg(repo.deleteWorkoutDb(id))
+        set((s) => ({ workouts: s.workouts.filter((w) => w.id !== id) }))
+      },
+      saveRoutine: (r) => {
+        bg(repo.saveTemplate(r))
+        set((s) => ({
+          routines: s.routines.some((x) => x.id === r.id) ? s.routines.map((x) => (x.id === r.id ? r : x)) : [...s.routines, r],
+        }))
+      },
+      deleteRoutine: (id) => {
+        bg(repo.deleteTemplate(id))
+        set((s) => ({ routines: s.routines.filter((r) => r.id !== id) }))
+      },
+
+      addBody: (e) =>
+        set((s) => {
+          const body = [...s.body.filter((b) => b.date !== e.date), { ...mergeSameDay(s.body, e), id: uid() }].sort((a, b) =>
+            a.date.localeCompare(b.date),
+          )
+          return { body, targets: s.autoTargets ? suggestTargets(s.profile, currentWeight(body, s.profile), currentBF(body)) : s.targets }
+        }),
+      deleteBody: (id) => set((s) => ({ body: s.body.filter((b) => b.id !== id) })),
+      setRest: (restSec) => set({ restSec }),
+
+      importData: (d) => {
+        bg(repo.importAll(d))
+        set(d)
+      },
+      appendData: (d) => {
+        bg(repo.importAll({ log: d.log, workouts: d.workouts }))
+        set((s) => {
+          const log = d.log ? [...s.log, ...d.log].sort((a, b) => a.at - b.at) : s.log
+          const workouts = d.workouts ? [...s.workouts, ...d.workouts].sort((a, b) => a.start - b.start) : s.workouts
+          let body = s.body
+          for (const e of d.body ?? []) body = mergeBody(body, e)
+          const water = d.water ? { ...s.water, ...d.water } : s.water
+          const sleep = d.sleep ? { ...s.sleep, ...d.sleep } : s.sleep
+          const steps = { ...s.steps }
+          for (const [k, v] of Object.entries(d.steps ?? {})) steps[k] = Math.max(v, steps[k] ?? 0)
+          return {
+            log,
+            workouts,
+            body,
+            water,
+            sleep,
+            steps,
+            targets: s.autoTargets ? suggestTargets(s.profile, currentWeight(body, s.profile), currentBF(body)) : s.targets,
+          }
+        })
+      },
+      reset: () => {
+        bg(repo.resetUserData())
+        set({
+          onboarded: false,
+          profile: DEFAULT_PROFILE,
+          targets: suggestTargets(DEFAULT_PROFILE),
+          autoTargets: true,
+          log: [],
+          recents: [],
+          favorites: [],
+          water: {},
+          mealSlots: {},
+          sleep: {},
+          steps: {},
+          medalsSeen: null,
+          newMedals: [],
+          workouts: [],
+          active: null,
+          routines: [],
+          body: [],
+          kitchen: DEFAULT_KITCHEN,
+        })
+      },
+    }),
+    {
+      name: 'forma-v1',
+      version: 4,
+      // diario, allenamenti e routine vivono in SQLite; qui solo impostazioni, profilo, corpo e bozza attiva
+      partialize: (s) => ({
+        onboarded: s.onboarded,
+        profile: s.profile,
+        targets: s.targets,
+        autoTargets: s.autoTargets,
+        favorites: s.favorites,
+        water: s.water,
+        mealSlots: s.mealSlots,
+        sleep: s.sleep,
+        steps: s.steps,
+        medalsSeen: s.medalsSeen,
+        active: s.active,
+        body: s.body,
+        kitchen: s.kitchen,
+        restSec: s.restSec,
+        settings: s.settings,
+      }),
+      migrate: (old, version) => {
+        const o = old as Partial<State>
+        if (version < 2 && (o.log?.length || o.workouts?.length || o.routines?.length))
+          localStorage.setItem(LEGACY_KEY, JSON.stringify({ log: o.log ?? [], workouts: o.workouts ?? [], routines: o.routines ?? [] }))
+        // 1.4: chi aveva ancora i vecchi colori predefiniti di proteine e grassi passa ai nuovi
+        const mc = o.settings?.macro
+        if (version < 4 && mc) {
+          if (mc.p === '#338ced') mc.p = MACRO_DEFAULT.p
+          if (mc.f === '#e24d8b') mc.f = MACRO_DEFAULT.f
+        }
+        return o as State
+      },
+      // unisce le impostazioni salvate con i valori predefiniti (nuove chiavi nelle versioni future)
+      merge: (saved, cur) => {
+        const sv = (saved ?? {}) as Partial<State>
+        return {
+          ...cur,
+          ...sv,
+          kitchen: { ...cur.kitchen, ...sv.kitchen },
+          settings: {
+            ...DEFAULT_SETTINGS,
+            ...sv.settings,
+            macro: { ...DEFAULT_SETTINGS.macro, ...sv.settings?.macro },
+            notif: { ...DEFAULT_SETTINGS.notif, ...sv.settings?.notif },
+            vol: { ...DEFAULT_SETTINGS.vol, ...sv.settings?.vol },
+          },
+        }
+      },
+    },
+  ),
+)
+
+/** dati della versione 1 (localStorage) in attesa di essere importati in SQLite */
+export const LEGACY_KEY = 'forma-legacy-v1'
+
+const mergeSameDay = (body: BodyEntry[], e: Omit<BodyEntry, 'id'>) => {
+  const prev = body.find((b) => b.date === e.date)
+  if (!prev) return e
+  return { ...prev, ...e, weight: e.weight ?? prev.weight, bf: e.bf ?? prev.bf, comp: { ...prev.comp, ...e.comp }, m: { ...prev.m, ...e.m } }
+}
+
+const mergeBody = (body: BodyEntry[], e: Omit<BodyEntry, 'id'>) =>
+  [...body.filter((b) => b.date !== e.date), { ...mergeSameDay(body, e), id: uid() }].sort((a, b) => a.date.localeCompare(b.date))
+
+export const currentWeight = (body: BodyEntry[], p: Profile) => {
+  for (let i = body.length - 1; i >= 0; i--) if (body[i].weight) return body[i].weight!
+  return p.weight
+}
+
+/** ultima massa grassa % registrata (per il metabolismo basale) */
+export const currentBF = (body: BodyEntry[]) => {
+  for (let i = body.length - 1; i >= 0; i--) if (body[i].bf) return body[i].bf!
+  return undefined
+}
+
+/** Serie dell'ultima sessione per un esercizio */
+export const lastSetsFor = (workouts: Workout[], exId: string) => {
+  for (let i = workouts.length - 1; i >= 0; i--) {
+    const e = workouts[i].exercises.find((x) => x.exId === exId)
+    if (e) return e.sets
+  }
+  return undefined
+}

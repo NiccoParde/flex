@@ -22,12 +22,14 @@ import {
   RecipeError,
   scaleQty,
   searchByName,
-  searchUrl,
   searchWithPantry,
   shoppingList,
-  SITE,
+  SITE_LIST,
+  SITE_NAMES,
+  siteOf,
   suggestions,
   toPlanned,
+  warmIndex,
   type Hit,
   type Match,
   type Recipe,
@@ -40,7 +42,29 @@ import { Btn, Card, cx, Empty, Header, Segmented, SectionTitle, Sheet, Stepper, 
 import FoodSheet from './FoodSheet'
 import Shopping from './Shopping'
 
-const credit = `Ricette di ${SITE}, consultate online: nell’app ingredienti, porzioni, spesa e valori; il procedimento si legge sul sito.`
+const credit = `Ricette di ${SITE_NAMES}, consultate online: nell’app ingredienti, porzioni, spesa e valori; il procedimento si legge sul sito.`
+
+/** etichetta colorata con il sito della ricetta */
+function SiteTag({ url, className }: { url: string; className?: string }) {
+  const site = siteOf(url)
+  if (!site) return null
+  return (
+    <span className={cx('inline-block max-w-full truncate rounded-full px-2 py-[3px] align-middle text-[10.5px] leading-none font-bold text-[#fff]', className)} style={{ background: site.color }}>
+      {site.short}
+    </span>
+  )
+}
+
+/** la stessa ricerca da aprire sui siti */
+function SearchLinks({ q }: { q: string }) {
+  return (
+    <div className="flex flex-col gap-2">
+      {SITE_LIST.map((s) => (
+        <SiteLink key={s.id} href={s.search(q)} label={`Cerca su ${s.short}`} />
+      ))}
+    </div>
+  )
+}
 
 const failOf = (e: unknown): RecipeFail => (e instanceof RecipeError ? e.kind : 'sito')
 
@@ -70,7 +94,7 @@ function SiteLink({ href, label, strong }: { href: string; label: string; strong
   )
 }
 
-function Fail({ kind, url, onRetry }: { kind: RecipeFail; url: string; onRetry: () => void }) {
+function Fail({ kind, url, q, onRetry }: { kind: RecipeFail; url?: string; q?: string; onRetry: () => void }) {
   return (
     <Card className="mt-3 text-center">
       <WifiOff size={22} className="mx-auto text-mute" />
@@ -79,7 +103,8 @@ function Fail({ kind, url, onRetry }: { kind: RecipeFail; url: string; onRetry: 
         <Btn variant="dark" onClick={onRetry}>
           Riprova
         </Btn>
-        {kind !== 'offline' && <SiteLink href={url} label="Apri sul sito" />}
+        {kind !== 'offline' && url && <SiteLink href={url} label="Apri sul sito" />}
+        {kind !== 'offline' && q && <SearchLinks q={q} />}
       </div>
     </Card>
   )
@@ -112,8 +137,9 @@ function Result({ match, onOpen }: { match: Match; onOpen: () => void }) {
             {result && <GradeBadge grade={result.grade} size={26} />}
           </div>
           <div className="num mt-1 text-[12px] text-mute">
+            <SiteTag url={r.url} className="mr-1.5" />
             {r.minutes ? `${r.minutes} min · ` : ''}
-            {fmtN(r.per.kcal)} kcal a porzione
+            {fmtN(r.per.kcal)} kcal
           </div>
           <div className="num text-[12px] text-mute">
             P {fmtN(r.per.p)} · C {fmtN(r.per.c)} · G {fmtN(r.per.f)}
@@ -133,7 +159,10 @@ function HitRow({ hit, onOpen }: { hit: Hit; onOpen: () => void }) {
     <Card className="!p-3" onClick={onOpen}>
       <div className="flex items-center gap-3">
         <Photo src={hit.image} className="h-16 w-16 shrink-0 rounded-2xl" />
-        <div className="line-clamp-2 min-w-0 flex-1 text-[14.5px] leading-tight font-semibold">{hit.name}</div>
+        <div className="min-w-0 flex-1">
+          <div className="line-clamp-2 text-[14.5px] leading-tight font-semibold">{hit.name}</div>
+          <SiteTag url={hit.url} className="mt-1.5" />
+        </div>
         <ChevronRight size={18} className="shrink-0 text-dim" />
       </div>
     </Card>
@@ -162,7 +191,8 @@ export function RecipeScreen({ hit }: { hit: Hit }) {
       <Header title="Ricetta" />
       <div className="px-5">
         <h1 className="mt-2 text-[22px] leading-tight font-bold tracking-tight">{hit.name}</h1>
-        {fail ? <Fail kind={fail} url={hit.url} onRetry={() => setAttempt(attempt + 1)} /> : <Spinner text={`Lettura da ${SITE}…`} />}
+        <SiteTag url={hit.url} className="mt-2" />
+        {fail ? <Fail kind={fail} url={hit.url} onRetry={() => setAttempt(attempt + 1)} /> : <Spinner text="Lettura della ricetta…" />}
       </div>
     </div>
   )
@@ -181,6 +211,7 @@ function RecipeView({ recipe: r }: { recipe: Recipe }) {
   const [added, setAdded] = useState(false)
   const [msg, setMsg] = useState('')
   const food = useMemo(() => recipeFood(r), [r])
+  const siteName = siteOf(r.url)?.name ?? 'sito'
   const { result, goal } = useGrade(r)
   const missing = new Set(matchRecipe(r, kitchen.pantry, kitchen.basics).missing)
   const have = pantryTest(kitchen.pantry)
@@ -197,7 +228,7 @@ function RecipeView({ recipe: r }: { recipe: Recipe }) {
   }
   const share = async () => {
     const list = r.ingredients.map((x) => `• ${x.name}${x.qty ? ` — ${scaleQty(x.qty, k)}` : ''}`)
-    const text = `${r.name}\n${servings === 1 ? '1 porzione' : `${servings} porzioni`} · ${fmtN(r.per.kcal)} kcal a porzione\n\nIngredienti\n${list.join('\n')}\n\nProcedimento su ${SITE}: ${r.url}`
+    const text = `${r.name}\n${servings === 1 ? '1 porzione' : `${servings} porzioni`} · ${fmtN(r.per.kcal)} kcal a porzione\n\nIngredienti\n${list.join('\n')}\n\nProcedimento su ${siteName}: ${r.url}`
     if ((await shareText(r.name, text)) === 'copied') setMsg('Ricetta copiata negli appunti')
   }
 
@@ -207,7 +238,7 @@ function RecipeView({ recipe: r }: { recipe: Recipe }) {
       <div className="px-5">
         {r.image && <Photo src={r.image} className="mt-1 aspect-[4/3] w-full rounded-3xl" />}
         <h1 className="mt-4 text-[24px] leading-tight font-bold tracking-tight">{r.name}</h1>
-        <div className="mt-1 text-[13px] text-mute">{SITE}</div>
+        <SiteTag url={r.url} className="mt-2" />
 
         <div className="mt-4 grid grid-cols-3 gap-2">
           {[
@@ -238,7 +269,7 @@ function RecipeView({ recipe: r }: { recipe: Recipe }) {
             </div>
           ))}
         </div>
-        <div className="mt-1.5 px-1 text-[11.5px] text-dim">{r.fromSite ? `Valori nutrizionali di ${SITE}; peso stimato.` : 'Valori e peso stimati dagli ingredienti.'}</div>
+        <div className="mt-1.5 px-1 text-[11.5px] text-dim">{r.fromSite ? `Valori nutrizionali di ${siteName}; peso stimato.` : 'Valori e peso stimati dagli ingredienti.'}</div>
 
         {result && (
           <Card className="mt-2 !p-3" onClick={() => setGradeOpen(true)}>
@@ -282,7 +313,7 @@ function RecipeView({ recipe: r }: { recipe: Recipe }) {
         )}
 
         <SectionTitle>Preparazione</SectionTitle>
-        <SiteLink strong href={r.url} label={`Procedimento su ${SITE}`} />
+        <SiteLink strong href={r.url} label={`Procedimento su ${siteOf(r.url)?.short ?? 'sito'}`} />
 
         <div className="mt-4 flex gap-2">
           <Btn className="flex-1" variant="dark" icon={added ? Check : Utensils} onClick={() => setAdding(true)}>
@@ -394,6 +425,9 @@ export default function Recipes() {
   const missingMode = kitchen.maxMissing === 0 ? '0' : kitchen.maxMissing < 0 ? '-1' : 'n'
   const open = (hit: Hit) => nav.push(<RecipeScreen hit={hit} />)
 
+  // gli elenchi di Benedetta e Tavolartegusto si preparano subito, per ricerche più rapide
+  useEffect(warmIndex, [])
+
   useEffect(() => {
     let live = true
     setIdeas(null)
@@ -492,15 +526,15 @@ export default function Recipes() {
 
         {asked && (
           <div className="mt-3 flex flex-col gap-2">
-            {nameBusy && <Spinner text={`Ricerca su ${SITE}…`} />}
-            {nameFail && <Fail kind={nameFail} url={searchUrl(asked)} onRetry={() => find()} />}
+            {nameBusy && <Spinner text="Ricerca sui siti…" />}
+            {nameFail && <Fail kind={nameFail} q={asked} onRetry={() => find()} />}
             {named?.map((h) => (
               <HitRow key={h.url} hit={h} onOpen={() => open(h)} />
             ))}
             {named && !named.length && (
               <>
                 <div className="px-1 text-[13px] text-mute">Nessuna ricetta trovata per “{asked}”.</div>
-                <SiteLink href={searchUrl(asked)} label="Cerca sul sito" />
+                <SearchLinks q={asked} />
               </>
             )}
           </div>
@@ -511,14 +545,17 @@ export default function Recipes() {
             <SectionTitle action="Gusti" onAction={() => setEditTastes(true)}>
               Consigliate per te
             </SectionTitle>
-            {!ideas && !ideasFail && <Spinner text={`Ricerca su ${SITE}…`} />}
-            {ideasFail && <Fail kind={ideasFail} url={searchUrl('pasta')} onRetry={() => setIdeasTry(ideasTry + 1)} />}
+            {!ideas && !ideasFail && <Spinner text="Ricerca sui siti…" />}
+            {ideasFail && <Fail kind={ideasFail} q="pasta" onRetry={() => setIdeasTry(ideasTry + 1)} />}
             {ideas && !ideas.length && <div className="px-1 text-[13px] text-mute">Nessuna proposta: prova a cambiare i gusti.</div>}
             {ideas && ideas.length > 0 && (
               <div className="no-scrollbar -mx-5 flex gap-2.5 overflow-x-auto px-5">
                 {ideas.map((h) => (
                   <button key={h.url} onClick={() => open(h)} className="press w-[150px] shrink-0 overflow-hidden rounded-3xl bg-s2 text-left">
-                    <Photo src={h.image} className="h-[104px] w-full" />
+                    <div className="relative">
+                      <Photo src={h.image} className="h-[104px] w-full" />
+                      <SiteTag url={h.url} className="absolute bottom-1.5 left-1.5 max-w-[138px]" />
+                    </div>
                     <div className="p-2.5">
                       <div className="line-clamp-2 h-9 text-[13px] leading-tight font-semibold">{h.name}</div>
                     </div>
@@ -656,7 +693,7 @@ export default function Recipes() {
         </Btn>
         {!canSearch && <div className="mt-2 text-center text-[12.5px] text-mute">Aggiungi almeno un alimento alla dispensa.</div>}
 
-        {fail && <Fail kind={fail} url={searchUrl(pantry[0] ?? 'pasta')} onRetry={search} />}
+        {fail && <Fail kind={fail} q={pantry[0] ?? 'pasta'} onRetry={search} />}
         {res && !busy && !res.found.length && (
           <Empty icon={ChefHat} title="Ricette non trovate" sub={res.seen ? `Esaminate ${res.seen}: ${why}. Prova ad ampliare i limiti.` : 'Nessuna ricetta compatibile con questi alimenti.'} />
         )}

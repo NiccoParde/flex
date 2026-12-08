@@ -111,6 +111,9 @@ export const pal = (p: Profile) => {
 
 export const tdee = (p: Profile, weight = p.weight, bf?: number) => Math.round(bmr(p, weight, bf) * pal(p))
 
+/** ore di sonno che valgono il 100%: la media dichiarata, altrimenti 8 */
+export const sleepGoalOf = (p: Profile) => (p.sleep ? Math.min(12, Math.max(3, Math.round(p.sleep * 2) / 2)) : 8)
+
 const PROT_KG = { principiante: 1.6, intermedio: 1.8, avanzato: 2.0 } as const
 
 export const suggestTargets = (p: Profile, weight = p.weight, bf?: number): Targets => {

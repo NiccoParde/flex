@@ -77,6 +77,7 @@ export function demoState(): Partial<State> {
     activity: 1.55,
     goal: 'cut',
     rate: 0.4,
+    sleep: 7.5,
   }
 
   // allenamenti: 10 settimane, lun/mer/ven + qualche sabato
@@ -200,6 +201,10 @@ export function demoState(): Partial<State> {
   const steps: Record<string, number> = {}
   for (let d = -45; d <= 0; d++) steps[addDays(today, d)] = d === 0 ? 6240 : 5200 + (((d * 1973) % 7400) + 7400) % 7400
 
+  // sonno: tra 6 e 8,5 ore, a passi di mezz'ora
+  const sleep: Record<string, number> = {}
+  for (let d = -45; d <= -1; d++) sleep[addDays(today, d)] = 6 + ((((d * 7) % 6) + 6) % 6) / 2
+
   const weight = body[body.length - 1].weight!
   return {
     // gli obiettivi già raggiunti dai dati di prova si registrano senza avvisi
@@ -215,5 +220,7 @@ export function demoState(): Partial<State> {
     recents: [...new Set(log.map((l) => l.food.name))].slice(0, 12).map((n) => food(n)),
     water,
     steps,
+    sleep,
+    sleepAuto: {},
   }
 }

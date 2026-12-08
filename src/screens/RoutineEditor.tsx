@@ -8,6 +8,7 @@ import type { Routine } from '../lib/types'
 import { Btn, cx, Header, IconBtn, NumInput } from '../ui/kit'
 import { iconOfRoutine, WorkoutIconPicker } from '../ui/workout-icons'
 import { ExThumb } from '../ui/exercise'
+import ExerciseDetail from './ExerciseDetail'
 import ExercisePicker from './ExercisePicker'
 
 const COLORS = ['#ff6b5a', '#ffa53d', '#ffd23d', '#2fd27a', '#22c3a6', '#4f8cff', '#8f7bff', '#ff4fa0']
@@ -77,7 +78,9 @@ export default function RoutineEditor({ routine }: { routine?: Routine }) {
         <div className="mt-6 flex flex-col gap-2">
           {r.exercises.map((e, i) => (
             <div key={i} className="flex items-center gap-3 rounded-3xl bg-s2 p-3">
-              <ExThumb ex={byId[e.exId]} size={40} />
+              <button aria-label={`Scheda di ${exName(byId[e.exId])}`} onClick={() => nav.push(<ExerciseDetail id={e.exId} />)} className="press">
+                <ExThumb ex={byId[e.exId]} size={40} />
+              </button>
               <div className="min-w-0 flex-1 truncate text-[14.5px] font-semibold">{exName(byId[e.exId])}</div>
               <Mini value={e.sets} label="serie" onChange={(v) => up(i, { sets: v })} />
               <Mini value={e.reps} label="rip" onChange={(v) => up(i, { reps: v })} />

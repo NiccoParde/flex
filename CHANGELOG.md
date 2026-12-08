@@ -2,6 +2,35 @@
 
 La versione si aggiorna a ogni modifica: `src/lib/version.ts`, `android/app/build.gradle` (versionName/versionCode), `package.json`.
 
+## Alpha 1.7 — Flex
+
+**Primo avvio**
+- Nuovi testi di benvenuto.
+- Le domande sulla persona, prima presenti solo nel Profilo, ora si fanno subito: livello di attività e calcolo preciso, lavoro, passi, allenamenti a settimana, ore di sonno medie, esperienza, peso obiettivo, dieta, intolleranze e gusti.
+- Nell'ultimo passaggio il fabbisogno stimato si può correggere.
+
+**Fabbisogno e preset**
+- Le calorie del fabbisogno si modificano a mano dal Profilo, con ritorno alla stima.
+- Impostazioni → Preset: "Default" e preset salvati con le impostazioni attuali.
+- "Carica dati demo" chiede conferma.
+
+**Ricette e gusti**
+- Alle ricette di Giallo Zafferano si aggiungono Fatto in casa da Benedetta e Tavolartegusto.
+- Etichetta colorata con il nome del sito.
+- Molte più cucine e cibi tra i gusti, divisi per categoria.
+
+**Esercizi**
+- Nelle liste: icona dell'attrezzo e pallino del colore del muscolo. Immagini e animazioni si vedono aprendo l'esercizio.
+
+**Sonno**
+- In Corpo: registrazione con − e + a passi di mezz'ora e barra viola; il 100% corrisponde alle ore di sonno medie (8 se non indicate).
+- Grafico a 7, 30 e 90 giorni con media e statistiche.
+- "Registrato in automatico" per le notti lette da Health Connect, che non sovrascrivono quelle inserite a mano.
+- Dalla Home, "Sonno" porta alla registrazione.
+
+**Novità nell'app**
+- Toccando "Versione" si leggono le novità di tutte le versioni.
+
 ## Alpha 1.6 — Flex
 
 **Ricette**

@@ -1,7 +1,9 @@
 import { useShallow } from 'zustand/react/shallow'
 import { Activity, ArrowLeftRight, Bone, ChevronRight, Droplets, Flame, Images, Info, Layers, Percent, Plus, Rotate3d, Ruler, Scale, SquareActivity, TrendingUp, TriangleAlert, Weight, X } from 'lucide-react'
-import { lazy, Suspense, useMemo, useState } from 'react'
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { currentWeight, useStore } from '../store'
+import { takeJump } from '../lib/jump'
+import SleepSection from '../ui/SleepSection'
 import { addDays, bmi, dayKey, ffmi, fmtDay, fmtN, fmtShort, latestMeasure, navyBF, r1 } from '../lib/calc'
 import { useExDB } from '../lib/exercises'
 import { HEAT_GRADIENT, muscleHeatmap, type HeatPeriod } from '../lib/heatmap'
@@ -293,6 +295,14 @@ export default function Body() {
   const active = useStore((s) => !!s.active)
   const [view, setView] = useState<{ side: 'front' | 'side' | 'back'; n: number }>()
   const [scrubAt, setScrubAt] = useState<number | null>(null)
+  // arrivando dalla Home si scorre al punto richiesto (es. il sonno)
+  useEffect(() => {
+    const t = setTimeout(() => {
+      const anchor = takeJump()
+      if (anchor) document.querySelector(`[data-anchor="${anchor}"]`)?.scrollIntoView({ block: 'start' })
+    }, 120)
+    return () => clearTimeout(t)
+  }, [])
   const byId = useExDB((s) => s.byId)
   const [mOpen, setMOpen] = useState(false)
   const [wOpen, setWOpen] = useState(false)
@@ -644,6 +654,8 @@ export default function Body() {
       </Card>
       </div>
 
+      <SleepSection />
+
       {/* dispendio reale */}
       <SectionTitle>Dispendio reale</SectionTitle>
       <Card>
@@ -669,7 +681,9 @@ export default function Body() {
         </div>
         {profile.tdeeOverride ? (
           <>
-            <div className="num mt-3 border-t border-line pt-3 text-[12.5px] text-mute">Gli obiettivi usano il valore misurato: {fmtN(profile.tdeeOverride)} kcal.</div>
+            <div className="num mt-3 border-t border-line pt-3 text-[12.5px] text-mute">
+              Gli obiettivi usano il valore {profile.tdeeSource === 'manuale' ? 'inserito a mano' : 'misurato'}: {fmtN(profile.tdeeOverride)} kcal.
+            </div>
             <div className="mt-2 flex gap-2">
               {tdeeNow.ok && tdeeNow.tdee !== profile.tdeeOverride && (
                 <Btn className="!h-10 flex-1 !text-[13.5px]" onClick={() => setTdee(tdeeNow.tdee)}>

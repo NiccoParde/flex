@@ -33,7 +33,7 @@ const PARTS: Part[] = [
     color: '#4f8cff',
     image: 'oggi',
     points: [
-      'In alto l’anello delle attività: passi o minuti di allenamento, alimentazione e sonno.',
+      'In alto l’anello delle attività: passi o minuti di allenamento, alimentazione e sonno. Toccando «Sonno» si apre la registrazione in Corpo.',
       'Seguono calorie rimanenti, carboidrati, proteine e grassi.',
       'Azioni rapide: pasto, allenamento, peso e sezione Corpo.',
       'In fondo acqua, riquadro Corpo, andamento della settimana, ricette e lista della spesa.',
@@ -47,6 +47,7 @@ const PARTS: Part[] = [
     image: 'allena',
     points: [
       'Si avvia un allenamento libero o uno dei programmi salvati.',
+      'Nelle liste ogni esercizio ha l’icona dell’attrezzo e il pallino del colore del muscolo principale; toccandolo si vedono le immagini.',
       'Per ogni serie si indicano chili e ripetizioni; il recupero parte automaticamente.',
       'Toccando il numero della serie si scelgono tipo, sforzo percepito (RPE) e lato, destro o sinistro.',
       'Il pulsante con il sole attiva pulsanti grandi e contrasto elevato, con la serie successiva completabile dal fondo dello schermo.',
@@ -102,7 +103,7 @@ const PARTS: Part[] = [
     color: '#ff9f2f',
     image: 'ricette',
     points: [
-      'Le ricette si consultano su Giallo Zafferano: serve la connessione. Il procedimento si legge sul sito.',
+      'Le ricette si consultano su Giallo Zafferano, Fatto in casa da Benedetta e Tavolartegusto: serve la connessione. L’etichetta colorata indica il sito, dove si legge il procedimento.',
       'Compaiono per prime quelle coerenti con i gusti indicati, modificabili dalle impostazioni.',
       'La dispensa accetta una data di scadenza e la dicitura «quasi esaurito».',
       'Si parte sempre da una porzione, fino a 12: dosi, peso e lista della spesa si adattano.',
@@ -121,6 +122,7 @@ const PARTS: Part[] = [
       '«Misurazione» registra peso, circonferenze (anche destra e sinistra), composizione e foto.',
       'Dentro «Misurazione», «Dove misurare» mostra il punto esatto di ogni circonferenza.',
       'Il grafico del peso include le medie a 7 e 14 giorni.',
+      '«Sonno» si registra con − e +, a passi di mezz’ora: il 100% corrisponde alle ore medie indicate. Il grafico mostra la media a 7, 30 o 90 giorni; i dati letti da Health Connect riportano «Registrato in automatico».',
       'Con almeno due settimane di diario e di pesate Flex stima il dispendio reale, utilizzabile per gli obiettivi.',
       'Un avviso segnala un peso fermo da settimane o un calo troppo rapido.',
       '«Prima e ora» confronta le foto affiancate o con un cursore.',
@@ -133,7 +135,7 @@ const PARTS: Part[] = [
     color: '#22c3a6',
     points: [
       'Dati personali, obiettivo, ritmo e intolleranze.',
-      'Calorie e macronutrienti sono calcolati da Flex e modificabili a mano.',
+      'Fabbisogno, calorie e macronutrienti sono calcolati da Flex e modificabili a mano.',
       'I profili «Viaggio» e «Infortunio», nelle impostazioni, adattano gli obiettivi senza toccare lo storico.',
       'I riepiloghi di settimana, mese e anno si condividono in PDF, immagine PNG, testo o CSV; «Figura corpo» aggiunge la figura con i muscoli allenati.',
       'Gli obiettivi coprono allenamenti, forza, passi, alimentazione, cucina e corpo, con livelli crescenti.',
@@ -147,6 +149,7 @@ const PARTS: Part[] = [
     points: [
       'Impostazioni → Colore: colore principale, sfondi scuri e chiari, testi e colore di ogni nutriente.',
       'L’icona dell’app si può cambiare nel disegno e nel colore.',
+      'In «Preset» si salva l’insieme di colori, suoni e preferenze; «Default» ripristina quelle iniziali.',
       'Sono disponibili cinque widget: Giornata, Calorie, Macro, Passi e Azioni rapide.',
       'Tenendo premuta l’icona compaiono «Registra pasto», «Avvia allenamento» e «Peso».',
     ],

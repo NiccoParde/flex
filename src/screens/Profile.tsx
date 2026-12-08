@@ -1,12 +1,14 @@
 import { useShallow } from 'zustand/react/shallow'
-import { Activity, Beef, Cake, Camera, Candy, ChevronRight, CircleDot, Droplet, Droplets, FileSpreadsheet, FileText, Flame, Info, Ruler, Settings as Cog, Sparkles, Target, User, Wheat } from 'lucide-react'
+import { Activity, Beef, Cake, Camera, Candy, ChevronRight, CircleDot, Droplet, Droplets, FileSpreadsheet, FileText, Flame, Info, Pencil, Ruler, Settings as Cog, Sparkles, Target, User, Wheat } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { currentBF, currentWeight, useStore } from '../store'
 import { useNav } from '../nav'
-import { ACTIVITY, age, bmr, fmtN, pal, tdee } from '../lib/calc'
+import { ACTIVITY, age, bmr, fmtN, pal, sleepGoalOf, tdee } from '../lib/calc'
 import { APP_NAME, APP_VERSION } from '../lib/version'
 import type { Goal, Targets } from '../lib/types'
 import Avatar, { toAvatar } from '../ui/Avatar'
+import { AVOID, DIETS, EXPERIENCE, JOBS } from '../ui/profile-options'
+import Changelog from './Changelog'
 import { BigTitle, Btn, Card, cx, NumField, Segmented, SectionTitle, Sheet, Tile } from '../ui/kit'
 import DataSheet from './DataTransfer'
 import Settings from './Settings'
@@ -31,7 +33,7 @@ export default function Profile() {
   const p = s.profile
   const w = currentWeight(s.body, p)
   const bf = currentBF(s.body)
-  const [edit, setEdit] = useState<null | 'profilo' | 'target'>(null)
+  const [edit, setEdit] = useState<null | 'profilo' | 'target' | 'tdee'>(null)
   const [csv, setCsv] = useState(false)
 
   return (
@@ -58,12 +60,22 @@ export default function Profile() {
               {fmtN(bmr(p, w, bf))} <span className="text-[12px] text-mute">kcal</span>
             </div>
           </div>
-          <div>
-            <div className="text-[12px] text-mute">Fabbisogno (TDEE){p.tdeeOverride ? ' · misurato' : ''}</div>
+          <button
+            onClick={(e) => {
+              e.stopPropagation()
+              setEdit('tdee')
+            }}
+            aria-label="Modifica il fabbisogno"
+            className="press text-left"
+          >
+            <div className="flex items-center gap-1.5 text-[12px] text-mute">
+              Fabbisogno{p.tdeeOverride ? (p.tdeeSource === 'manuale' ? ' · manuale' : ' · misurato') : ' (TDEE)'}
+              <Pencil size={11} />
+            </div>
             <div className="num text-[18px] font-semibold">
               {fmtN(p.tdeeOverride ?? tdee(p, w, bf))} <span className="text-[12px] text-mute">kcal</span>
             </div>
-          </div>
+          </button>
         </div>
       </Card>
 
@@ -101,7 +113,7 @@ export default function Profile() {
       <Card className="!py-1.5">
         <Item icon={Cog} color="#8f7bff" label="Impostazioni" onClick={() => nav.push(<Settings />)} />
         <Item icon={FileSpreadsheet} color="#2fd27a" label="Importa / esporta CSV" onClick={() => setCsv(true)} />
-        <Item icon={Info} color="#8a8a8a" label="Versione" value={`${APP_NAME} ${APP_VERSION}`} />
+        <Item icon={Info} color="#8a8a8a" label="Versione" value={`${APP_NAME} ${APP_VERSION}`} onClick={() => nav.push(<Changelog />)} />
       </Card>
       <div className="mt-4 px-1 text-[11.5px] leading-relaxed text-dim">
         I valori nutrizionali sono indicativi. {APP_NAME} non sostituisce il parere di un medico o di un nutrizionista.
@@ -109,6 +121,7 @@ export default function Profile() {
 
       <ProfileSheet open={edit === 'profilo'} onClose={() => setEdit(null)} />
       <TargetSheet open={edit === 'target'} onClose={() => setEdit(null)} />
+      {edit === 'tdee' && <TdeeSheet onClose={() => setEdit(null)} />}
       <DataSheet open={csv} onClose={() => setCsv(false)} />
     </div>
   )
@@ -212,15 +225,7 @@ function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => void })
       {p.precise && (
         <>
           <L>Lavoro</L>
-          <Chips
-            value={p.job}
-            onChange={(job) => set({ job })}
-            options={[
-              { v: 'seduto', label: 'Seduto' },
-              { v: 'in piedi', label: 'In piedi' },
-              { v: 'attivo', label: 'Fisico' },
-            ]}
-          />
+          <Chips value={p.job} onChange={(job) => set({ job })} options={JOBS} />
           <div className="mt-4 grid grid-cols-2 gap-2">
             <div>
               <div className="mb-1 px-1 text-[12px] text-mute">Passi al giorno</div>
@@ -262,34 +267,17 @@ function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => void })
       <NumField optional min={30} max={250} value={p.goalWeight ?? null} onChange={(v) => set({ goalWeight: v ?? undefined })} suffix="kg" placeholder="Nessuno" />
 
       <L>Esperienza in palestra</L>
-      <Chips
-        value={p.experience}
-        onChange={(experience) => set({ experience })}
-        options={[
-          { v: 'principiante', label: 'Principiante' },
-          { v: 'intermedio', label: 'Intermedio' },
-          { v: 'avanzato', label: 'Avanzato' },
-        ]}
-      />
+      <Chips value={p.experience} onChange={(experience) => set({ experience })} options={EXPERIENCE} />
 
       <L>Sonno medio</L>
-      <NumField optional min={3} max={12} value={p.sleep ?? null} onChange={(v) => set({ sleep: v ?? undefined })} suffix="ore" placeholder="7,5" />
+      <NumField optional min={3} max={12} value={p.sleep ?? null} onChange={(v) => set({ sleep: v ?? undefined })} suffix="ore" placeholder={String(sleepGoalOf(p))} />
 
       <L>Alimentazione</L>
-      <Chips
-        value={p.diet}
-        onChange={(diet) => set({ diet })}
-        options={[
-          { v: 'onnivora', label: 'Onnivora' },
-          { v: 'vegetariana', label: 'Vegetariana' },
-          { v: 'vegana', label: 'Vegana' },
-          { v: 'pescetariana', label: 'Pescetariana' },
-        ]}
-      />
+      <Chips value={p.diet} onChange={(diet) => set({ diet })} options={DIETS} />
 
       <L>Intolleranze · da evitare</L>
       <div className="flex flex-wrap gap-1.5">
-        {AVOID.map((a) => {
+        {AVOID.map(({ v: a, label }) => {
           const on = avoid.includes(a)
           return (
             <button
@@ -297,7 +285,7 @@ function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => void })
               onClick={() => set({ avoid: on ? avoid.filter((x) => x !== a) : [...avoid, a] })}
               className={cx('press rounded-full px-3.5 py-2 text-[13px] font-semibold', on ? 'bg-accent text-on-accent' : 'bg-s2 text-mute')}
             >
-              {a[0].toUpperCase() + a.slice(1)}
+              {label}
             </button>
           )
         })}
@@ -311,9 +299,45 @@ function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => void })
   )
 }
 
-const AVOID = ['lattosio', 'glutine', 'uova', 'pesce', 'frutta secca', 'soia']
+/** fabbisogno scritto a mano, al posto della formula */
+function TdeeSheet({ onClose }: { onClose: () => void }) {
+  const { profile: p, body, autoTargets, setTdee, setAuto } = useStore(useShallow((x) => ({ profile: x.profile, body: x.body, autoTargets: x.autoTargets, setTdee: x.setTdee, setAuto: x.setAuto })))
+  const estimate = tdee(p, currentWeight(body, p), currentBF(body))
+  const [v, setV] = useState<number | null>(p.tdeeOverride ?? estimate)
+  const [apply, setApply] = useState(true)
+  const done = (kcal: number | undefined) => {
+    setTdee(kcal, 'manuale')
+    // chi ha scritto gli obiettivi a mano sceglie se ricalcolarli
+    if (!autoTargets && apply) setAuto(true)
+    onClose()
+  }
+  return (
+    <Sheet open onClose={onClose} title="Fabbisogno giornaliero">
+      <NumField value={v} onChange={setV} int min={800} max={7000} suffix="kcal" className="!h-16 [&_input]:!text-[28px]" />
+      <div className="num mt-2 px-1 text-[12.5px] text-mute">Stima dalla formula: {fmtN(estimate)} kcal. Le calorie giornaliere si ricavano da questo valore e dall’obiettivo.</div>
+      {!autoTargets && (
+        <button
+          onClick={() => setApply(!apply)}
+          aria-pressed={apply}
+          className={cx('press mt-3 flex w-full items-center justify-between rounded-2xl px-4 py-3 text-left text-[14px] font-semibold', apply ? 'bg-accent text-on-accent' : 'bg-s2')}
+        >
+          Ricalcola anche gli obiettivi
+          <span className="text-[12.5px] opacity-60">{apply ? 'Sì' : 'No'}</span>
+        </button>
+      )}
+      <Btn className="mt-4 w-full" disabled={!v || v < 800} onClick={() => done(v!)}>
+        Salva
+      </Btn>
+      {p.tdeeOverride != null && (
+        <Btn variant="dark" className="mt-2 w-full" onClick={() => done(undefined)}>
+          Torna alla stima
+        </Btn>
+      )}
+    </Sheet>
+  )
+}
 
-function Chips<T extends string>({ value, options, onChange }: { value?: T; options: { v: T; label: string }[]; onChange: (v: T | undefined) => void }) {
+function Chips<T extends string>({ value, options, onChange }: { value?: T; options: readonly { v: T; label: string }[]; onChange: (v: T | undefined) => void }) {
   return (
     <div className="flex flex-wrap gap-1.5">
       {options.map((o) => (

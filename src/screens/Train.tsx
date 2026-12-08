@@ -10,6 +10,7 @@ import type { Routine, Workout } from '../lib/types'
 import { Chart } from '../ui/charts'
 import { BigTitle, Btn, Card, IconBtn, Segmented, SectionTitle, Sheet, Tile } from '../ui/kit'
 import { ExThumb } from '../ui/exercise'
+import ExerciseDetail from './ExerciseDetail'
 import { iconOfRoutine, iconOfWorkout, WorkoutDot } from '../ui/workout-icons'
 import ActiveWorkout from './ActiveWorkout'
 import MuscleHeatCard from '../ui/heatmap/MuscleHeatCard'
@@ -300,7 +301,16 @@ export default function Train() {
             <div className="flex flex-col">
               {preview.exercises.map((e, i) => (
                 <div key={i} className="flex items-center gap-3 py-2">
-                  <ExThumb ex={byId[e.exId]} size={40} />
+                  <button
+                    aria-label={`Scheda di ${exName(byId[e.exId])}`}
+                    onClick={() => {
+                      setPreview(null)
+                      nav.push(<ExerciseDetail id={e.exId} />)
+                    }}
+                    className="press"
+                  >
+                    <ExThumb ex={byId[e.exId]} size={40} />
+                  </button>
                   <div className="min-w-0 flex-1 truncate text-[15px] font-medium">{exName(byId[e.exId])}</div>
                   <span className="num text-[13px] text-mute">
                     {e.sets} × {e.reps}

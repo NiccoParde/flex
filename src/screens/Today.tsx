@@ -5,8 +5,9 @@ import { APP_NAME } from '../lib/version'
 import { useMemo, useState } from 'react'
 import { useNav } from '../nav'
 import { currentBF, currentWeight, useStore } from '../store'
-import { activeMs, addDays, bmi, dayKey, dayTotals, dow, fmtMin, fmtN, fmtShort, latestMeasure, r1, wVolume, weekStart } from '../lib/calc'
+import { activeMs, addDays, bmi, dayKey, dayTotals, dow, fmtMin, fmtN, fmtShort, latestMeasure, r1, sleepGoalOf, wVolume, weekStart } from '../lib/calc'
 import { guessMeal } from '../lib/nlp'
+import { jumpTo } from '../lib/jump'
 import { Chart, Sparkline } from '../ui/charts'
 import { MC } from '../lib/theme'
 import { iconOfWorkout, WorkoutDot } from '../ui/workout-icons'
@@ -25,14 +26,14 @@ import WorkoutDetail from './WorkoutDetail'
 export default function Today() {
   const nav = useNav()
   // solo i dati usati qui: le altre modifiche non ridisegnano la Home
-  const s = useStore(useShallow((x) => ({ log: x.log, targets: x.targets, steps: x.steps, workouts: x.workouts, active: x.active, settings: x.settings, profile: x.profile, sleep: x.sleep, body: x.body, kitchen: x.kitchen, routines: x.routines, setSleep: x.setSleep, setSteps: x.setSteps })))
+  const s = useStore(useShallow((x) => ({ log: x.log, targets: x.targets, steps: x.steps, workouts: x.workouts, active: x.active, settings: x.settings, profile: x.profile, sleep: x.sleep, body: x.body, kitchen: x.kitchen, routines: x.routines, setSteps: x.setSteps })))
   const today = dayKey()
   const tot = dayTotals(s.log, today)
   const t = s.targets
   const left = Math.round(t.kcal - tot.kcal)
   const [wOpen, setWOpen] = useState(false)
   const [chooser, setChooser] = useState(false)
-  const [manual, setManual] = useState<'steps' | 'sleep' | null>(null)
+  const [manual, setManual] = useState(false)
   const [mv, setMv] = useState<number | null>(null)
 
   // anello Attività: passi se ci sono (telefono, Health Connect o a mano), altrimenti minuti di allenamento
@@ -42,7 +43,7 @@ export default function Today() {
   )
   const stepGoal = s.settings.stepGoal
   const act = steps != null ? { v: steps, max: stepGoal, label: `${fmtN(steps)} passi`, sub: `di ${fmtN(stepGoal)}` } : { v: trainMin, max: 30, label: `${trainMin} min`, sub: 'di 30 min' }
-  const sleepGoal = s.profile.sleep && s.profile.sleep >= 5 ? Math.round(s.profile.sleep * 2) / 2 : 8
+  const sleepGoal = sleepGoalOf(s.profile)
   const slept = s.sleep[today]
 
   const weights = s.body.filter((b) => b.weight).slice(-20)
@@ -125,9 +126,9 @@ export default function Today() {
           />
           <div className="flex min-w-0 flex-1 flex-col gap-2.5">
             {[
-              { icon: Footprints, color: '#2fd27a', name: 'Attività', val: act.label, sub: act.sub, on: () => { setMv(steps ?? null); setManual('steps') } },
+              { icon: Footprints, color: '#2fd27a', name: 'Attività', val: act.label, sub: act.sub, on: () => { setMv(steps ?? null); setManual(true) } },
               { icon: Utensils, color: '#ffa53d', name: 'Alimentazione', val: `${fmtN(tot.kcal)} kcal`, sub: `di ${fmtN(t.kcal)}`, on: () => nav.setTab('cibo') },
-              { icon: Moon, color: '#8f7bff', name: 'Sonno', val: slept ? `${fmtN(slept, 1)} h` : '–', sub: `di ${fmtN(sleepGoal, 1)} h`, on: () => { setMv(slept ?? null); setManual('sleep') } },
+              { icon: Moon, color: '#8f7bff', name: 'Sonno', val: slept ? `${fmtN(slept, 1)} h` : '–', sub: `di ${fmtN(sleepGoal, 1)} h`, on: () => { jumpTo('sonno'); nav.setTab('corpo') } },
             ].map((r) => (
               <button key={r.name} onClick={r.on} className="press flex items-center gap-2.5 text-left">
                 <r.icon size={16} strokeWidth={2.3} style={{ color: r.color }} className="shrink-0" />
@@ -291,24 +292,14 @@ export default function Today() {
 
       <WeightSheet open={wOpen} onClose={() => setWOpen(false)} />
       <StartWorkoutSheet open={chooser} onClose={() => setChooser(false)} />
-      <Sheet open={!!manual} onClose={() => setManual(null)} title={manual === 'steps' ? 'Passi di oggi' : 'Sonno di stanotte'}>
-        <NumField
-          autoFocus
-          optional
-          int={manual === 'steps'}
-          value={mv}
-          onChange={setMv}
-          placeholder={manual === 'steps' ? '0' : '7,5'}
-          suffix={manual === 'steps' ? 'passi' : 'ore'}
-          className="!h-16 [&_input]:!text-[28px]"
-        />
+      <Sheet open={manual} onClose={() => setManual(false)} title="Passi di oggi">
+        <NumField autoFocus optional int value={mv} onChange={setMv} placeholder="0" suffix="passi" className="!h-16 [&_input]:!text-[28px]" />
         <div className="mt-1 text-[12.5px] text-mute">Con Health Connect collegato nelle impostazioni, il dato si aggiorna automaticamente.</div>
         <Btn
           className="mt-4 w-full"
           onClick={() => {
-            if (manual === 'steps') s.setSteps(today, mv)
-            else s.setSleep(today, mv)
-            setManual(null)
+            s.setSteps(today, mv)
+            setManual(false)
           }}
         >
           Salva

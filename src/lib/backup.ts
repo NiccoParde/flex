@@ -6,9 +6,9 @@ import { upgradeKitchen, upgradeTastes } from './upgrade'
 
 /** Backup completo (JSON). Accetta anche i backup della versione 1.0 (app: "forma"). */
 export async function exportBackup() {
-  const { log, recents, favorites, water, mealSlots, sleep, steps, workouts, routines, body, profile, targets, autoTargets, restSec, settings, kitchen, tastes, clips, counters, dismissed, tourSeen, manualTargets, medalsSeen } = useStore.getState()
+  const { log, recents, favorites, water, mealSlots, sleep, sleepAuto, steps, workouts, routines, body, profile, targets, autoTargets, restSec, settings, kitchen, tastes, clips, counters, dismissed, tourSeen, manualTargets, medalsSeen, presets } = useStore.getState()
   // il blocco privacy non entra nel backup: il PIN resta solo sul telefono
-  const data = { app: 'flex', v: 3, version: APP_VERSION, log, recents, favorites, water, mealSlots, sleep, steps, workouts, routines, body, profile, targets, autoTargets, restSec, settings, kitchen, tastes, clips, counters, dismissed, tourSeen, manualTargets, medalsSeen, media: await exportMedia() }
+  const data = { app: 'flex', v: 3, version: APP_VERSION, log, recents, favorites, water, mealSlots, sleep, sleepAuto, steps, workouts, routines, body, profile, targets, autoTargets, restSec, settings, kitchen, tastes, clips, counters, dismissed, tourSeen, manualTargets, medalsSeen, presets, media: await exportMedia() }
   return saveTextFile(`flex-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data), 'application/json')
 }
 
@@ -27,5 +27,7 @@ export async function importBackup(text: string) {
   // i backup fino alla 1.5 usano il vecchio formato di dispensa e gusti
   if (data.kitchen) data.kitchen = upgradeKitchen(data.kitchen)
   if (data.tastes) data.tastes = upgradeTastes(data.tastes)
+  // un backup senza questo dato non deve ereditare le notti "automatiche" di questo telefono
+  data.sleepAuto ??= {}
   useStore.getState().importData({ ...data, settings, onboarded: true })
 }

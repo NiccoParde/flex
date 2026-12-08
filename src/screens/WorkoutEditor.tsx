@@ -9,6 +9,7 @@ import { SET_TYPE_UI } from '../lib/training'
 import { success, tap } from '../lib/native'
 import type { SetType, WExercise, Workout, WSet } from '../lib/types'
 import { ExThumb } from '../ui/exercise'
+import ExerciseDetail from './ExerciseDetail'
 import { TimeField } from '../ui/extras'
 import { iconOfWorkout, WorkoutIconPicker } from '../ui/workout-icons'
 import { Btn, ConfirmSheet, cx, Header, NumField, NumInput, SectionTitle } from '../ui/kit'
@@ -191,7 +192,9 @@ export default function WorkoutEditor({ id }: { id: string }) {
           return (
             <div key={e.id} className="mb-3 rounded-3xl bg-s2 p-3">
               <div className="flex items-center gap-3">
-                <ExThumb ex={byId[e.exId]} size={44} />
+                <button aria-label={`Scheda di ${exName(byId[e.exId])}`} onClick={() => nav.push(<ExerciseDetail id={e.exId} />)} className="press">
+                  <ExThumb ex={byId[e.exId]} size={44} />
+                </button>
                 <div className="min-w-0 flex-1 truncate text-[15.5px] font-semibold">{exName(byId[e.exId])}</div>
                 <button
                   aria-label="Rimuovi esercizio"

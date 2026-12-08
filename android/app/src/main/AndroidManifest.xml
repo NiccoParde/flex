@@ -2947,7 +2947,7 @@
     </application>
 
     <!-- Permessi -->
-    <!-- rete: Open Food Facts (ricerca, codici a barre) e Giallo Zafferano per le ricette -->
+    <!-- rete: Open Food Facts (ricerca, codici a barre) e i siti di ricette (Giallo Zafferano, Benedetta, Tavolartegusto) -->
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- conteggio passi del telefono -->
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />

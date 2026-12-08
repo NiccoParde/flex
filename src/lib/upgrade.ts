@@ -22,7 +22,7 @@ const OLD_TASTES: Record<string, string> = {
   dolci: 'Dolci',
   piccante: 'Piccante',
 }
-const OLD_CUISINES = ['britannica', 'tedesca', 'europea']
+const OLD_CUISINES = ['europea']
 
 export function upgradeKitchen<T extends Partial<Kitchen>>(k: T): T {
   return {

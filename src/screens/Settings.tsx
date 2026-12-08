@@ -29,6 +29,8 @@ import { APP_NAME, APP_VERSION } from '../lib/version'
 import { RestRow } from '../ui/RestPicker'
 import { Btn, Card, ConfirmSheet, cx, Header, Segmented, SectionTitle, Tile, Toggle } from '../ui/kit'
 import DataSheet from './DataTransfer'
+import Changelog from './Changelog'
+import PresetsCard from '../ui/PresetsCard'
 
 function Line({ icon, color, label, sub, right, onClick }: { icon?: LucideIcon; color?: string; label: ReactNode; sub?: ReactNode; right?: ReactNode; onClick?: () => void }) {
   return (
@@ -106,6 +108,7 @@ export default function Settings() {
 
   const [csv, setCsv] = useState(false)
   const [confirm, setConfirm] = useState(false)
+  const [askDemo, setAskDemo] = useState(false)
   const [msg, setMsg] = useState('')
   const [hv, setHv] = useState<HealthAvail | null>(null)
   const [busy, setBusy] = useState(false)
@@ -182,7 +185,7 @@ export default function Settings() {
       appendData({ body: r.body, steps: r.stepsByDay, sleep: r.sleepByDay })
       const p: Parameters<typeof setProfile>[0] = {}
       if (r.stepsAvg) p.steps = r.stepsAvg
-      if (r.sleepAvg) p.sleep = r.sleepAvg
+      if (r.sleepAvg && !useStore.getState().profile.sleep) p.sleep = r.sleepAvg
       if (Object.keys(p).length) setProfile(p)
       success()
       setHmsg(`Sincronizzato: ${r.body.length} misure${r.stepsAvg ? ` · ${r.stepsAvg} passi/giorno` : ''}${r.sleepAvg ? ` · ${r.sleepAvg} h di sonno` : ''}`)
@@ -224,6 +227,10 @@ export default function Settings() {
           />
           <div className="mt-2.5 text-[12.5px] leading-snug text-mute">{MODES[mode]} Lo storico resta invariato.</div>
         </Card>
+
+        {/* preset */}
+        <SectionTitle>Preset</SectionTitle>
+        <PresetsCard />
 
         {/* aspetto */}
         <SectionTitle>Aspetto</SectionTitle>
@@ -523,7 +530,7 @@ export default function Settings() {
           <Line icon={Download} color="#338ced" label="Esporta backup" onClick={() => exportBackup()} />
           <Line icon={Upload} color="#4f8cff" label="Importa backup" onClick={() => file.current?.click()} />
           <Line icon={FileJson} color="#a78bfa" label="Esporta mappa muscoli" sub="JSON" onClick={exportHeat} />
-          <Line icon={Sparkles} color="#ffa53d" label="Carica dati demo" onClick={() => importData(demoState())} />
+          <Line icon={Sparkles} color="#ffa53d" label="Carica dati demo" onClick={() => setAskDemo(true)} />
           <Line icon={Trash2} color="#ff5a5f" label="Cancella tutto" onClick={() => setConfirm(true)} />
         </Card>
         {msg && <div className="mt-2 px-1 text-[12.5px] text-warn">{msg}</div>}
@@ -549,16 +556,27 @@ export default function Settings() {
         <Card className="!py-1.5">
           <Line icon={GraduationCap} color="#2fd27a" label="Tutorial interattivo" sub="Un giro guidato tra le sezioni" onClick={startTour} right={<ChevronRight size={18} className="text-dim" />} />
           <Line icon={BookOpen} color="#4f8cff" label="Guida di Flex" sub="Descrizione di sezioni e funzioni" onClick={() => nav.push(<Guide />)} right={<ChevronRight size={18} className="text-dim" />} />
-          <Line icon={Database} color="#ff9f2f" label="Ricette" right={<span className="text-[13.5px] text-mute">Giallo Zafferano · Online</span>} />
+          <Line icon={Database} color="#ff9f2f" label="Ricette" sub="Giallo Zafferano · Benedetta · Tavolartegusto" right={<span className="text-[13.5px] text-mute">Online</span>} />
           <Line icon={Database} color="#22c3a6" label="Alimenti generici" right={<span className="text-[13.5px] text-mute">CREA · USDA · Cucina Europea</span>} />
           <Line icon={Database} color="#ff8a3d" label="Prodotti confezionati" right={<span className="text-[13.5px] text-mute">Open Food Facts · Italia ed Europa</span>} />
           <Line icon={Database} color="#d65cff" label="Esercizi" right={<span className="text-[13.5px] text-mute">Free Exercise DB</span>} />
           <Line icon={Database} color="#338ced" label="Modello 3D" right={<span className="text-[13.5px] text-mute">BodyParts3D</span>} />
-          <Line icon={Info} color="#8a8a8a" label="Versione" right={<span className="num text-[13.5px] text-mute">{APP_NAME} {APP_VERSION}</span>} />
+          <Line
+            icon={Info}
+            color="#8a8a8a"
+            label="Versione"
+            onClick={() => nav.push(<Changelog />)}
+            right={
+              <span className="num flex items-center gap-1 text-[13.5px] text-mute">
+                {APP_NAME} {APP_VERSION}
+                <ChevronRight size={18} className="text-dim" />
+              </span>
+            }
+          />
         </Card>
         <div className="mt-4 px-1 text-[11.5px] leading-relaxed text-dim">I valori nutrizionali sono indicativi. {APP_NAME} non sostituisce il parere di un medico o di un nutrizionista.</div>
         <div className="mt-2 px-1 text-[11.5px] leading-relaxed text-dim">Modello anatomico: BodyParts3D, © The Database Center for Life Science, licenza CC Attribution-Share Alike 2.1 Japan.</div>
-        <div className="mt-2 px-1 text-[11.5px] leading-relaxed text-dim">Ricette consultate online su Giallo Zafferano per uso personale: testi e foto appartengono all’editore.</div>
+        <div className="mt-2 px-1 text-[11.5px] leading-relaxed text-dim">Ricette consultate online su Giallo Zafferano, Fatto in casa da Benedetta e Tavolartegusto per uso personale: testi e foto appartengono agli editori.</div>
         <div className="mt-6 text-center text-[11.5px] leading-relaxed text-mute">
           © 2026 NiccoParde · Tutti i diritti riservati
           <br />
@@ -576,6 +594,15 @@ export default function Settings() {
         title="Cancellare tutti i dati?"
         sub="Allenamenti, pasti e misure verranno eliminati da questo dispositivo."
         action="Cancella"
+      />
+      <ConfirmSheet
+        open={askDemo}
+        onClose={() => setAskDemo(false)}
+        onConfirm={() => importData(demoState())}
+        icon={Sparkles}
+        title="Caricare i dati demo?"
+        sub="Profilo, peso, sonno e passi vengono sostituiti da dati di prova; allenamenti e pasti di prova si aggiungono ai tuoi."
+        action="Carica"
       />
     </div>
   )

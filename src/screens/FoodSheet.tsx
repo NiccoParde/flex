@@ -77,7 +77,7 @@ export default function FoodSheet({
           <div className="text-[19px] leading-tight font-semibold">{food.name}</div>
           <div className="mt-0.5 flex items-center gap-2 text-[13px] text-mute">
             {food.brand && <span className="truncate">{food.brand}</span>}
-            <span>{food.source === 'crea' ? 'Tabelle CREA' : food.source === 'off' ? 'Open Food Facts' : /^(gz:|mealdb:|wb)/.test(food.id) ? 'Ricetta' : 'Personale'}</span>
+            <span>{food.source === 'crea' ? 'Tabelle CREA' : food.source === 'off' ? 'Open Food Facts' : /^(gz:|fb:|tg:|mealdb:|wb)/.test(food.id) ? 'Ricetta' : 'Personale'}</span>
             {food.nutriscore && (
               <span
                 className="rounded px-1.5 text-[11px] font-bold text-[#000] uppercase"

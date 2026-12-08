@@ -1,22 +1,22 @@
 /**
- * Ricette: si consultano su Giallo Zafferano quando servono (richiede la rete).
- * L'app legge i risultati della ricerca e, della ricetta scelta, solo i dati di fatto
- * (nome, ingredienti, porzioni, tempo, valori): il procedimento si legge sul sito.
- * Le condizioni del sito consentono l'uso privato: per distribuire l'app serve il consenso dell'editore.
+ * Ricette: si consultano su Giallo Zafferano, Fatto in casa da Benedetta e Tavolartegusto quando
+ * servono (richiede la rete). Della ricetta scelta l'app legge solo i dati di fatto (nome,
+ * ingredienti, porzioni, tempo, valori): il procedimento si legge sul sito.
+ * I siti consentono l'uso privato: per distribuire l'app serve il consenso degli editori.
  */
-import { CapacitorHttp } from '@capacitor/core'
 import { cookedGrams, estimateYield, gramsIt, ingredient, matchIt, totalsOf, toTaste, type Ingredient } from './ingredients'
-import { norm, stem } from './nlp'
+import { norm } from './nlp'
+import { searchIndex } from './recipeIndex'
+import { fetchText, RecipeError, siteOf, SITES, stems } from './recipeSites'
+import { CUISINES, FOOD_TASTES } from './tastes'
 import type { Kitchen, PlannedRecipe, Tastes } from '../store'
 import type { Food, Nutr, Profile } from './types'
 
 export { ingredient, matchIt, type Ingredient }
+export { failText, RecipeError, siteOf, SITE_LIST, SITE_NAMES, SITES, type RecipeFail, type Site } from './recipeSites'
+export { warmIndex } from './recipeIndex'
 
-export const SITE = 'Giallo Zafferano'
 export const MAX_SERVINGS = 12
-
-export const searchUrl = (q: string) => `https://www.giallozafferano.it/ricerca-ricette/${encodeURIComponent(q.trim().toLowerCase()).replace(/%20/g, '+')}/`
-const RECIPE_URL = /^https:\/\/ricette\.giallozafferano\.it\/[^/?#]+\.html$/
 
 /** una ricetta nei risultati di ricerca */
 export interface Hit {
@@ -48,83 +48,10 @@ export interface Recipe extends Hit {
   grams: number
 }
 
-export const CUISINES: { v: string; label: string; q: string }[] = [
-  { v: 'italiana', label: 'Italiana', q: 'tradizionale' },
-  { v: 'mediterranea', label: 'Mediterranea', q: 'mediterranea' },
-  { v: 'francese', label: 'Francese', q: 'francese' },
-  { v: 'spagnola', label: 'Spagnola', q: 'spagnola' },
-  { v: 'greca', label: 'Greca', q: 'greca' },
-  { v: 'mediorientale', label: 'Mediorientale', q: 'hummus' },
-  { v: 'indiana', label: 'Indiana', q: 'indiana' },
-  { v: 'asiatica', label: 'Asiatica', q: 'cinese' },
-  { v: 'latina', label: 'Latinoamericana', q: 'messicana' },
-  { v: 'americana', label: 'Anglosassone', q: 'americana' },
-]
-
-export const FOOD_TASTES: { v: string; q: string }[] = [
-  { v: 'Pasta', q: 'pasta' },
-  { v: 'Riso e cereali', q: 'risotto' },
-  { v: 'Carne rossa', q: 'manzo' },
-  { v: 'Carni bianche', q: 'pollo' },
-  { v: 'Pesce', q: 'pesce' },
-  { v: 'Verdure', q: 'verdure' },
-  { v: 'Legumi', q: 'legumi' },
-  { v: 'Formaggi', q: 'formaggio' },
-  { v: 'Uova', q: 'uova' },
-  { v: 'Insalate', q: 'insalata' },
-  { v: 'Zuppe', q: 'zuppa' },
-  { v: 'Pizza e lievitati', q: 'pizza' },
-  { v: 'Dolci', q: 'dolci' },
-  { v: 'Piccante', q: 'piccante' },
-]
-
-/* ---------- parole ---------- */
-
-/** radici delle parole di un testo, per confrontare singolari e plurali */
-export const stems = (s: string) =>
-  norm(s)
-    .split(/[^a-z0-9]+/)
-    .filter((w) => w.length > 2 && !['del', 'dei', 'della', 'delle', 'con', 'per', 'alla', 'allo', 'agli'].includes(w))
-    .map(stem)
-
 /** true se in `text` compaiono tutte le parole di `food` */
 const mentions = (text: Set<string>, food: string) => {
   const s = stems(food)
   return s.length > 0 && s.every((w) => text.has(w))
-}
-
-/* ---------- rete ---------- */
-
-export type RecipeFail = 'offline' | 'rete' | 'sito'
-export class RecipeError extends Error {
-  kind: RecipeFail
-  constructor(kind: RecipeFail) {
-    super(kind)
-    this.kind = kind
-  }
-}
-export const failText: Record<RecipeFail, string> = {
-  offline: 'Per le ricette serve la connessione a Internet.',
-  rete: `${SITE} non è raggiungibile. Controlla la connessione e riprova.`,
-  sito: `La pagina di ${SITE} non è leggibile dall’app: aprila direttamente sul sito.`,
-}
-
-async function fetchHtml(url: string): Promise<string> {
-  if (navigator.onLine === false) throw new RecipeError('offline')
-  let r
-  try {
-    r = await CapacitorHttp.get({
-      url,
-      headers: { Accept: 'text/html', 'User-Agent': navigator.userAgent },
-      responseType: 'text',
-      connectTimeout: 12000,
-      readTimeout: 12000,
-    })
-  } catch {
-    throw new RecipeError('rete')
-  }
-  if (r.status >= 400) throw new RecipeError('sito')
-  return String(r.data)
 }
 
 /* ---------- lettura delle pagine ---------- */
@@ -151,7 +78,7 @@ export function parseSearch(html: string): Hit[] {
   const out = new Map<string, Hit>()
   for (const a of doc.querySelectorAll('a[href]')) {
     const url = absolute(a.getAttribute('href')!)
-    if (!RECIPE_URL.test(url)) continue
+    if (!SITES.gz.recipe.test(url)) continue
     const img = a.querySelector('img') ?? (a.closest('article') ?? a.closest('li'))?.querySelector('img')
     const name = clean(a.getAttribute('title') || a.querySelector('h1,h2,h3,h4')?.textContent || img?.getAttribute('alt') || a.textContent)
     const image = imageOf(img)
@@ -229,6 +156,25 @@ export function toIngredient(name: string, qty: string): RecipeIng {
   return { name: label, qty, grams: Number.isFinite(grams) ? Math.min(5000, Math.round(grams * 10) / 10) : 0, ing }
 }
 
+/** "Waffle : Ricetta originale, Segreti e Varianti" → "Waffle" */
+export const cleanTitle = (name: string) => name.replace(/\s*[:|–—]\s+[^:|–—]*(ricett|segreti|variant|originale|perfett)[^]*$/i, '').trim() || name
+
+/** porzioni scritte dal sito; null per testi come "circa 350 g di prodotto" o "stampo da 24 cm" */
+export function servingsOf(text: unknown): number | null {
+  const s = String(text ?? '').trim()
+  const m =
+    s.match(/(\d{1,2})(?:\s*[-/]\s*\d{1,2})?\s*(?:persone|persona|porzion[ei])/i) ??
+    s.match(/^(?:per\s+|dosi per\s+)?(?:circa\s+)?(\d{1,2})(?![\d.,])(?!\s*(?:g\b|gr|kg|ml|cl\b|dl\b|l\b|litr|cm))/i)
+  return m && Number(m[1]) > 0 ? Number(m[1]) : null
+}
+
+/** porzioni da una resa scritta a peso ("circa 350 g di prodotto"): una ogni 100 g */
+export function servingsFromWeight(text: unknown): number | null {
+  const m = String(text ?? '').replace(',', '.').match(/(\d+(?:\.\d+)?)\s*(kg|g|gr|grammi)\b/i)
+  const g = m ? Number(m[1]) * (m[2].toLowerCase() === 'kg' ? 1000 : 1) : 0
+  return g > 0 ? Math.min(24, Math.max(1, Math.round(g / 100))) : null
+}
+
 /** dalla pagina di una ricetta ai dati che servono all'app */
 export function parseRecipe(html: string, url: string): Recipe {
   const doc = new DOMParser().parseFromString(html, 'text/html')
@@ -245,6 +191,8 @@ export function parseRecipe(html: string, url: string): Recipe {
 
   let lines: { name: string; qty: string }[] = []
   if (node && Array.isArray(node.recipeIngredient)) lines = node.recipeIngredient.map((x) => splitIngredient(String(x)))
+  // pagine senza dati strutturati JSON: attributi schema.org nel testo (Tavolartegusto, ricette meno recenti)
+  if (!lines.length) lines = [...doc.querySelectorAll('[itemprop="recipeIngredient"], [itemprop="ingredients"]')].map((el) => splitIngredient(el.textContent ?? ''))
   if (!lines.length)
     lines = [...doc.querySelectorAll('.gz-ingredient')].map((el) => {
       const a = el.querySelector('a')
@@ -252,13 +200,15 @@ export function parseRecipe(html: string, url: string): Recipe {
       return a ? { name: clean(a.textContent), qty: clean(q?.textContent) } : splitIngredient(el.textContent ?? '')
     })
   const ingredients = lines.filter((l) => l.name).map((l) => toIngredient(l.name, l.qty))
-  const name = clean(node?.name ?? doc.querySelector('h1')?.textContent)
+  const name = cleanTitle(clean(node?.name ?? doc.querySelector('[itemtype$="schema.org/Recipe"] meta[itemprop="name"]')?.getAttribute('content') ?? doc.querySelector('h1')?.textContent))
   if (!name || ingredients.length < 2) throw new RecipeError('sito')
 
   const cooked = cookedGrams(ingredients)
   const dosi = [...doc.querySelectorAll('.gz-name-featured-data')].map((e) => e.textContent ?? '').find((t) => /dosi/i.test(t))
   const yieldText = Array.isArray(node?.recipeYield) ? node.recipeYield[0] : node?.recipeYield
-  const servings = Math.min(48, Math.max(1, Math.round(numberOf(yieldText) ?? numberOf(dosi) ?? estimateYield(cooked))))
+  const resa = yieldText ?? doc.querySelector('[itemprop="recipeYield"]')?.textContent
+  const written = servingsOf(resa) ?? servingsOf(dosi?.replace(/dosi\s*(per)?:?/i, '')) ?? servingsFromWeight(resa)
+  const servings = Math.min(48, Math.max(1, Math.round(written ?? estimateYield(cooked))))
 
   const n = (node?.nutrition ?? {}) as Node
   const kcal = numberOf(n.calories)
@@ -282,8 +232,8 @@ export function parseRecipe(html: string, url: string): Recipe {
   return {
     url,
     name,
-    image: firstUrl(node?.image) || doc.querySelector('meta[property="og:image"]')?.getAttribute('content') || '',
-    minutes: minutesOf(node?.totalTime) || minutesOf(node?.prepTime) + minutesOf(node?.cookTime),
+    image: firstUrl(node?.image) || doc.querySelector('meta[property="og:image"]')?.getAttribute('content') || imageOf(doc.querySelector('img[itemprop="image"]')),
+    minutes: minutesOf(node?.totalTime) || minutesOf(node?.prepTime) + minutesOf(node?.cookTime) || minutesOf(doc.querySelector('.duration .value-title')?.getAttribute('title')),
     servings,
     ingredients,
     per,
@@ -308,8 +258,29 @@ function memo<T>(map: Map<string, Promise<T>>, key: string, make: () => Promise<
   return p
 }
 
-export const searchSite = (q: string) => memo(searches, norm(q), async () => parseSearch(await fetchHtml(searchUrl(q))))
-export const loadRecipe = (url: string) => memo(pages, url, async () => parseRecipe(await fetchHtml(url), url))
+/** quanto si aspetta l'elenco di un sito la prima volta: poi si mostra ciò che c'è */
+const INDEX_WAIT = 9000
+const within = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<T>((_, no) => setTimeout(() => no(new RecipeError('rete')), ms))])
+
+/** cerca sui tre siti e alterna i risultati; `seed` varia l'ordine delle proposte da un giorno all'altro */
+export const searchSites = (q: string, seed?: string) =>
+  memo(searches, `${seed ?? ''}|${norm(q)}`, async () => {
+    const lists = await Promise.allSettled([
+      fetchText(SITES.gz.search(q)).then(parseSearch),
+      within(searchIndex('fb', q, seed), INDEX_WAIT),
+      within(searchIndex('tg', q, seed), INDEX_WAIT),
+    ])
+    const ok = lists.flatMap((l) => (l.status === 'fulfilled' ? [l.value] : []))
+    if (!ok.length) throw (lists[0] as PromiseRejectedResult).reason
+    // se un sito non ha risposto, la prossima volta si riprova
+    if (ok.length < lists.length) setTimeout(() => searches.delete(`${seed ?? ''}|${norm(q)}`))
+    return interleave(ok, 36)
+  })
+export const loadRecipe = (url: string) =>
+  memo(pages, url, async () => {
+    if (!siteOf(url)) throw new RecipeError('sito')
+    return parseRecipe(await fetchText(url), url)
+  })
 
 /** poche richieste alla volta: è un sito altrui */
 async function pool<T>(items: T[], size: number, fn: (x: T) => Promise<void>) {
@@ -384,14 +355,14 @@ export async function suggestions(tastes: Tastes | null, day: string, n = 10): P
     .sort((a, b) => a.s - b.s)
     .slice(0, 3)
     .map((x) => x.q)
-  const lists = await Promise.allSettled(queries.map(searchSite))
+  const lists = await Promise.allSettled(queries.map((q) => searchSites(q, day)))
   const ok = lists.flatMap((l) => (l.status === 'fulfilled' ? [l.value.filter((h) => nameAllowed(h, tastes))] : []))
   if (!ok.length) throw (lists[0] as PromiseRejectedResult).reason
   return interleave(ok, n)
 }
 
 export async function searchByName(q: string, tastes: Tastes | null) {
-  return (await searchSite(q)).filter((h) => nameAllowed(h, tastes)).slice(0, 24)
+  return (await searchSites(q)).filter((h) => nameAllowed(h, tastes)).slice(0, 30)
 }
 
 /* ---------- dispensa ---------- */
@@ -481,7 +452,7 @@ export async function searchWithPantry(k: Kitchen, profile: Profile, tastes: Tas
   const soon = expiringSoon(k)
   const main = [...new Set([...soon, ...k.pantry])].filter((p) => !matchIt(p)?.base).slice(0, 4)
   const queries = main.length > 1 ? [`${main[0]} ${main[1]}`, ...main] : main
-  const lists = await Promise.allSettled(queries.map(searchSite))
+  const lists = await Promise.allSettled(queries.map((q) => searchSites(q)))
   const ok = lists.flatMap((l) => (l.status === 'fulfilled' ? [l.value.filter((h) => nameAllowed(h, tastes))] : []))
   if (!ok.length) throw (lists[0] as PromiseRejectedResult | undefined)?.reason ?? new RecipeError('rete')
 
@@ -531,10 +502,11 @@ export function scaleQty(qty: string, k: number): string {
 export const recipeFood = (r: Recipe): Food => {
   const per100 = { ...r.per }
   for (const key of Object.keys(per100) as (keyof Nutr)[]) per100[key] = (r.per[key]! / r.grams) * 100
+  const site = siteOf(r.url) ?? SITES.gz
   return {
-    id: 'gz:' + r.url.slice(r.url.lastIndexOf('/') + 1, -5),
+    id: `${site.id}:${r.url.replace(/\.html$|\/$/, '').split('/').pop()}`,
     name: r.name,
-    brand: r.fromSite ? SITE : `${SITE}, valori stimati`,
+    brand: r.fromSite ? site.name : `${site.name}, valori stimati`,
     cat: 'piatti',
     per100,
     portions: [{ label: 'Porzione', g: r.grams }],

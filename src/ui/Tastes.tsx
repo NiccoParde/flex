@@ -3,7 +3,7 @@ import { Plus, Search, X } from 'lucide-react'
 import { useState } from 'react'
 import { useStore, type Tastes } from '../store'
 import { findBaseFoods } from '../lib/baseFoods'
-import { CUISINES, FOOD_TASTES } from '../lib/recipes'
+import { CUISINE_GROUPS, FOOD_TASTE_GROUPS, FOOD_TASTES } from '../lib/tastes'
 import { tap } from '../lib/native'
 import { Btn, cx, Sheet } from './kit'
 
@@ -83,15 +83,27 @@ function FoodSearch({ chosen, taken, onChange, placeholder, tone }: { chosen: st
 
 const CHIPS = FOOD_TASTES.map((f) => f.v)
 
+const Group = ({ children }: { children: string }) => <div className="mt-3 mb-1.5 px-1 text-[11px] font-semibold tracking-wide text-dim uppercase">{children}</div>
+
 export function TastesForm({ value, onChange }: { value: Tastes; onChange: (t: Tastes) => void }) {
   const custom = value.foods.filter((f) => !CHIPS.includes(f))
   return (
     <div>
-      <div className="mb-2 px-1 text-[12px] text-mute">Cucine preferite</div>
-      <Picks options={CUISINES} value={value.cuisines} onChange={(cuisines) => onChange({ ...value, cuisines })} />
-      <div className="mt-5 mb-2 px-1 text-[12px] text-mute">Alimenti e piatti graditi</div>
-      <Picks options={FOOD_TASTES.map((f) => ({ v: f.v, label: f.v }))} value={value.foods} onChange={(foods) => onChange({ ...value, foods })} />
-      <div className="mt-2">
+      <div className="px-1 text-[14px] font-semibold">Cucine preferite</div>
+      {CUISINE_GROUPS.map((g) => (
+        <div key={g.title}>
+          <Group>{g.title}</Group>
+          <Picks options={g.items} value={value.cuisines} onChange={(cuisines) => onChange({ ...value, cuisines })} />
+        </div>
+      ))}
+      <div className="mt-6 px-1 text-[14px] font-semibold">Alimenti e piatti graditi</div>
+      {FOOD_TASTE_GROUPS.map((g) => (
+        <div key={g.title}>
+          <Group>{g.title}</Group>
+          <Picks options={g.items.map((f) => ({ v: f.v, label: f.v }))} value={value.foods} onChange={(foods) => onChange({ ...value, foods })} />
+        </div>
+      ))}
+      <div className="mt-3">
         <FoodSearch
           tone="like"
           placeholder="Altri alimenti: salmone, zucchine…"

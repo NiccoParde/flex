@@ -290,7 +290,7 @@ export default function ActiveWorkout() {
             <div key={e.id} className="big-card mt-4 rounded-3xl bg-s2 p-3">
               <div className="flex items-center gap-3">
                 <button onClick={() => nav.push(<ExerciseDetail id={e.exId} />)} className="press">
-                  <ExThumb ex={ex} size={44} animate />
+                  <ExThumb ex={ex} size={44} />
                 </button>
                 <div className="min-w-0 flex-1" onClick={() => nav.push(<ExerciseDetail id={e.exId} />)}>
                   <div className="truncate text-[16px] font-semibold">{exName(ex)}</div>

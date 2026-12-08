@@ -2,34 +2,17 @@ import { Dumbbell } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { exGif, exImg, MUSCLE_COLOR, useExDB } from '../lib/exercises'
 import type { Exercise } from '../lib/types'
+import { EQUIPMENT_ICON } from './exercise-icons'
 import { cx } from './kit'
 
-export function ExThumb({ ex, size = 44, animate }: { ex?: Exercise; size?: number; animate?: boolean }) {
-  const [f, setF] = useState(0)
-  const [err, setErr] = useState(false)
-  useEffect(() => {
-    if (!animate || !ex || ex.images.length < 2) return
-    const t = setInterval(() => setF((x) => 1 - x), 900)
-    return () => clearInterval(t)
-  }, [animate, ex])
-  const color = ex ? MUSCLE_COLOR[ex.primaryMuscles[0]] ?? '#555' : '#333'
-  if (!ex || err || !ex.images.length)
-    return (
-      <span className="flex shrink-0 items-center justify-center rounded-xl" style={{ width: size, height: size, minWidth: size, background: color }}>
-        <Dumbbell size={size * 0.45} color="#fff" />
-      </span>
-    )
+/** Icona dell'attrezzo con il pallino del muscolo principale; foto e animazione stanno nella scheda. */
+export function ExThumb({ ex, size = 44 }: { ex?: Exercise; size?: number }) {
+  const color = ex ? MUSCLE_COLOR[ex.primaryMuscles[0]] ?? '#555' : '#555'
+  const Icon = EQUIPMENT_ICON[ex?.category ?? 'Altro'] ?? EQUIPMENT_ICON.Altro
   return (
-    <span className="relative block shrink-0 overflow-hidden rounded-xl bg-[#fff]" style={{ width: size, height: size, minWidth: size }}>
-      <img
-        src={exImg(ex, f)}
-        alt=""
-        loading="lazy"
-        onError={() => setErr(true)}
-        className="h-full w-full object-cover"
-        draggable={false}
-      />
-      <span className="absolute right-1 bottom-1 h-2 w-2 rounded-full ring-2 ring-[#fff]" style={{ background: color }} />
+    <span className="relative flex shrink-0 items-center justify-center rounded-xl bg-s3" style={{ width: size, height: size, minWidth: size }}>
+      <Icon size={Math.round(size * 0.52)} />
+      <span className="absolute -right-0.5 -bottom-0.5 h-3 w-3 rounded-full border-2 border-black" style={{ background: color }} />
     </span>
   )
 }

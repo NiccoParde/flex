@@ -28,8 +28,9 @@ export interface Profile {
   avoid?: string[]
   /** profilo d'uso: adatta gli obiettivi senza toccare lo storico */
   mode?: PlanMode
-  /** dispendio giornaliero ricavato dai dati reali, al posto della formula */
+  /** dispendio giornaliero al posto della formula: ricavato dai dati reali o scritto a mano */
   tdeeOverride?: number
+  tdeeSource?: 'manuale' | 'misurato'
 }
 
 export type PlanMode = 'standard' | 'viaggio' | 'infortunio'

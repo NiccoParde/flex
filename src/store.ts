@@ -6,6 +6,7 @@ import * as repo from './db/repo'
 import { DEFAULT_SETTINGS, MACRO_DEFAULT, type Settings } from './lib/theme'
 import { deleteMedia } from './lib/media'
 import { upgradeKitchen, upgradeTastes } from './lib/upgrade'
+import type { Preset } from './lib/presets'
 import type { BodyEntry, Food, LogEntry, Meal, MealSlot, PlanMode, Profile, Routine, Targets, WExercise, Workout, WSet } from './lib/types'
 
 /** scrittura su SQLite in background: un errore non blocca la UI ma resta visibile in console */
@@ -35,6 +36,8 @@ export interface State {
   mealSlots: Record<string, MealSlot[]>
   /** ore di sonno per giorno (a mano o da Health Connect) */
   sleep: Record<string, number>
+  /** giorni il cui sonno è stato registrato in automatico */
+  sleepAuto: Record<string, true>
   /** passi per giorno (telefono, Health Connect o a mano) */
   steps: Record<string, number>
   /** ricette: alimenti in casa, scadenze, ricette pianificate e limiti scelti */
@@ -56,7 +59,7 @@ export interface State {
   /** obiettivi scritti a mano, messi da parte mentre è attivo un profilo diverso da quello standard */
   manualTargets: Targets | null
   setMode: (m: PlanMode) => void
-  setTdee: (kcal: number | undefined) => void
+  setTdee: (kcal: number | undefined, source?: Profile['tdeeSource']) => void
   /** avvisi chiusi: chiave → giorno di chiusura */
   dismissed: Record<string, string>
   dismiss: (key: string) => void
@@ -74,6 +77,9 @@ export interface State {
   restSec: number
   settings: Settings
   setSettings: (p: Partial<Settings>) => void
+  /** preset di impostazioni salvati dall'utente */
+  presets: Preset[]
+  setPresets: (p: Preset[]) => void
   /** dati utente caricati da SQLite */
   hydrated: boolean
   /** record appena battuti (notifica) */
@@ -203,6 +209,7 @@ export const useStore = create<State>()(
       water: {},
       mealSlots: {},
       sleep: {},
+      sleepAuto: {},
       steps: {},
       medalsSeen: null,
       newMedals: [],
@@ -236,9 +243,9 @@ export const useStore = create<State>()(
           if (s.manualTargets) return { profile, targets: s.manualTargets, autoTargets: false, manualTargets: null }
           return { profile, targets: s.autoTargets ? auto : s.targets }
         }),
-      setTdee: (tdeeOverride) =>
+      setTdee: (tdeeOverride, source = 'misurato') =>
         set((s) => {
-          const profile = { ...s.profile, tdeeOverride }
+          const profile = { ...s.profile, tdeeOverride, tdeeSource: tdeeOverride == null ? undefined : source }
           return { profile, targets: s.autoTargets ? suggestTargets(profile, currentWeight(s.body, profile), currentBF(s.body)) : s.targets }
         }),
       dismissed: {},
@@ -248,6 +255,8 @@ export const useStore = create<State>()(
       restSec: 120,
       settings: DEFAULT_SETTINGS,
       setSettings: (p) => set((s) => ({ settings: { ...s.settings, ...p } })),
+      presets: [],
+      setPresets: (presets) => set({ presets }),
       hydrated: false,
       prs: null,
       clearPRs: () => set({ prs: null }),
@@ -318,9 +327,12 @@ export const useStore = create<State>()(
       setSleep: (date, hours) =>
         set((s) => {
           const sleep = { ...s.sleep }
+          const sleepAuto = { ...s.sleepAuto }
+          // modificato a mano: non è più un dato automatico
+          delete sleepAuto[date]
           if (hours == null || hours <= 0) delete sleep[date]
           else sleep[date] = Math.min(24, Math.round(hours * 10) / 10)
-          return { sleep }
+          return { sleep, sleepAuto }
         }),
       setSteps: (date, n) =>
         set((s) => {
@@ -450,7 +462,14 @@ export const useStore = create<State>()(
           let body = s.body
           for (const e of d.body ?? []) body = mergeBody(body, e)
           const water = d.water ? { ...s.water, ...d.water } : s.water
-          const sleep = d.sleep ? { ...s.sleep, ...d.sleep } : s.sleep
+          const sleep = { ...s.sleep }
+          const sleepAuto = { ...s.sleepAuto }
+          for (const [k, v] of Object.entries(d.sleep ?? {})) {
+            // un valore scritto a mano non viene sovrascritto; uno identico veniva già da qui
+            if (sleep[k] != null && !sleepAuto[k] && Math.abs(sleep[k] - v) > 0.05) continue
+            sleep[k] = v
+            sleepAuto[k] = true
+          }
           const steps = { ...s.steps }
           for (const [k, v] of Object.entries(d.steps ?? {})) steps[k] = Math.max(v, steps[k] ?? 0)
           return {
@@ -459,6 +478,7 @@ export const useStore = create<State>()(
             body,
             water,
             sleep,
+            sleepAuto,
             steps,
             targets: s.autoTargets ? suggestTargets(s.profile, currentWeight(body, s.profile), currentBF(body)) : s.targets,
           }
@@ -477,6 +497,7 @@ export const useStore = create<State>()(
           water: {},
           mealSlots: {},
           sleep: {},
+          sleepAuto: {},
           steps: {},
           medalsSeen: null,
           newMedals: [],
@@ -492,6 +513,7 @@ export const useStore = create<State>()(
           manualTargets: null,
           dismissed: {},
           tourSeen: false,
+          presets: [],
         })
         void deleteMedia()
       },
@@ -509,6 +531,7 @@ export const useStore = create<State>()(
         water: s.water,
         mealSlots: s.mealSlots,
         sleep: s.sleep,
+        sleepAuto: s.sleepAuto,
         steps: s.steps,
         medalsSeen: s.medalsSeen,
         active: s.active,
@@ -523,6 +546,7 @@ export const useStore = create<State>()(
         tourSeen: s.tourSeen,
         restSec: s.restSec,
         settings: s.settings,
+        presets: s.presets,
       }),
       migrate: (old, version) => {
         const o = old as Partial<State>

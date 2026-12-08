@@ -1,23 +1,8 @@
 import { useId } from 'react'
 import { HEAT_EMPTY, type HeatmapJSON } from '../../lib/heatmap'
 import type { MuscleId } from '../../lib/muscles'
-import { BACK, FRONT, type Clip, type Poly } from './body-paths'
-
-/** rettangoli di ritaglio per dividere deltoidi e trapezio (coordinate viewBox 0 0 100 200) */
-const CLIPS: Record<Clip, [number, number, number, number][]> = {
-  dInner: [[24.2, 0, 51.6, 200]],
-  dOuter: [
-    [0, 0, 24.2, 200],
-    [75.8, 0, 24.2, 200],
-  ],
-  bInner: [[21.5, 0, 57, 200]],
-  bOuter: [
-    [0, 0, 21.5, 200],
-    [78.5, 0, 21.5, 200],
-  ],
-  tTop: [[0, 0, 100, 40]],
-  tBottom: [[0, 40, 100, 160]],
-}
+import { BACK, FRONT, type Poly } from './body-paths'
+import { CLIPS, FIGURE_H } from './clips'
 
 function Figure({
   polys,
@@ -35,7 +20,7 @@ function Figure({
   const uid = useId().replace(/:/g, '')
   return (
     <figure className="flex flex-1 flex-col items-center">
-      <svg viewBox="0 0 100 200" className="h-auto w-full max-w-[150px]" role="img" aria-label={label}>
+      <svg viewBox={`0 0 100 ${FIGURE_H}`} className="h-auto w-full max-w-[150px]" role="img" aria-label={label}>
         <defs>
           {Object.entries(CLIPS).map(([k, rects]) => (
             <clipPath key={k} id={`${uid}-${k}`}>

@@ -93,7 +93,7 @@ async function readCsv(file, onRow) {
 function loadCurated() {
   const seen = new Set()
   const out = []
-  for (const file of ['crea-it.txt', 'extra-it.txt', 'drinks-it.txt', 'eu-it.txt']) {
+  for (const file of ['crea-it.txt', 'extra-it.txt', 'drinks-it.txt', 'eu-it.txt', 'base-it.txt']) {
     for (const f of parseCurated(readFileSync(join(ROOT, 'scripts/data', file), 'utf8'))) {
       const k = slug(f.name)
       if (seen.has(k)) continue
@@ -108,7 +108,8 @@ function parseCurated(txt) {
   return txt
     .split('\n')
     .filter((l) => l.trim() && !l.startsWith('#'))
-    .map((line) => {
+    .map((raw) => {
+      const line = raw.replace(/^!/, '')
       const [names, emoji, cat, nut, por] = line.split(';')
       const [name, aliasStr = ''] = names.split('|')
       const [kcal, p, c, f, fib, sug, salt] = nut.split(',').map(Number)

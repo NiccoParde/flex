@@ -56,6 +56,8 @@ export default function Body3D({
     anat?: THREE.Group
     mats?: THREE.Material[]
     renderer: THREE.WebGLRenderer
+    /** il prossimo fotogramma va ridisegnato */
+    invalidate: () => void
     dispose: () => void
   } | null>(null)
 
@@ -126,11 +128,27 @@ export default function Body3D({
     cv.addEventListener('pointerdown', onDown)
     cv.addEventListener('pointerup', onUp)
 
+    // si disegna solo quando qualcosa cambia (rotazione, tocco, colori) e il modello è in vista
     let raf = 0
+    let dirty = true
+    let visible = true
+    const invalidate = () => {
+      dirty = true
+    }
+    controls.addEventListener('change', invalidate)
+    const io = new IntersectionObserver(([e]) => {
+      visible = e.isIntersecting
+      if (visible) dirty = true
+    })
+    io.observe(el)
     const loop = () => {
-      controls.update()
-      renderer.render(scene, camera)
       raf = requestAnimationFrame(loop)
+      // fuori schermo, coperto da una schermata o da un foglio: la scheda grafica resta libera
+      if (!visible || document.documentElement.dataset.sheet || el.closest('[data-covered]')) return
+      controls.update()
+      if (!dirty) return
+      dirty = false
+      renderer.render(scene, camera)
     }
     loop()
 
@@ -138,14 +156,17 @@ export default function Body3D({
       renderer.setSize(el.clientWidth, el.clientHeight)
       camera.aspect = el.clientWidth / el.clientHeight
       camera.updateProjectionMatrix()
+      dirty = true
     })
     ro.observe(el)
 
     st.current = {
       scene,
       renderer,
+      invalidate,
       dispose: () => {
         cancelAnimationFrame(raf)
+        io.disconnect()
         clearTimeout(idle)
         cv.removeEventListener('pointerdown', onDown)
         cv.removeEventListener('pointerup', onUp)
@@ -179,6 +200,7 @@ export default function Body3D({
     // il modello anatomico è condiviso (geometrie in cache): si rilasciano solo i materiali
     if (s.anat) s.scene.remove(s.anat)
     s.anat = undefined
+    s.invalidate()
     s.mats?.forEach((m) => m.dispose())
     s.mats = []
 
@@ -239,6 +261,7 @@ export default function Body3D({
         g.position.y = -height * 0.5 + 6 - ANAT_MIN_Y * k
         s.anat = g
         s.scene.add(g)
+        s.invalidate()
       })
       .catch(() => {
         if (!dead) setFailed(true)

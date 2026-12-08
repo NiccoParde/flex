@@ -1,0 +1,176 @@
+# Riconoscimento degli ingredienti scritti in italiano (ricette e dispensa).
+# chiave | espressione regolare sul testo senza accenti, in minuscolo. L'ORDINE CONTA: vince la prima.
+lemon_juice|succo di (limone|lime)
+lemon_zest|(scorza|buccia)( grattugiata)? di (limone|arancia)
+orange_juice|succo (di|d.) ?(arancia|frutta|ananas|pesca)
+passata|passata|salsa di pomodoro|sugo( di pomodoro)?\b
+tomato_paste|concentrato di pomodoro|pomodori? secch
+tomato_can|pelati|polpa di pomodoro|pomodor[io] in scatola
+tomato|pomodor
+pepper_veg|peperon[ei](?!cin)
+chili_flakes|peperoncino (in polvere|secco|piccante in polvere)
+chili|peperoncin
+pepper_black|\bpepe\b
+paprika|paprica|paprika
+cinnamon|cannella
+cumin|cumino
+curry|curry|garam
+turmeric|curcuma|zafferano
+herbs_dry|origano|timo\b|rosmarino|alloro|salvia|maggiorana|noce moscata|chiod[oi] di garofano|erbe aromatiche|ginepro|anice
+basil|basilico
+parsley|prezzemolo
+herbs_fresh|coriandolo|\bmenta\b|erba cipollina|aneto
+ginger|zenzero
+garlic|\baglio\b|spicch[io]+ d.aglio
+stock_cube|dado
+stock|\bbrodo\b|fumetto
+sesame_oil|olio di sesamo
+seed_oil|olio (di semi|di arachide|di girasole|di mais|per friggere)|olio di oliva per friggere
+olive_oil|\bolio\b|extravergine
+peanut_butter|burro di arachidi
+butter|\bburro\b
+lard|strutto|margarina|sugna
+chocolate_spread|nutella|crema di nocciole
+sauce_soy|salsa di soia
+vinegar|aceto
+mustard|senape
+ketchup|ketchup
+sauce_garlic|maionese
+honey|\bmiele\b
+syrup|sciroppo
+jam|marmellata|confettura
+vanilla|vanillina|vaniglia
+leavening|lievito|bicarbonato
+sugar|zucchero
+cocoa|\bcacao\b
+chocolate_white|cioccolato bianco
+chocolate|cioccolat|gocce fondenti
+biscuits|savoiardi|biscott|amaretti|frollini|pavesini
+custard|crema pasticc?era
+ice_cream|gelato
+mascarpone|mascarpone
+ricotta|ricotta
+mozzarella|mozzarell|fior ?di ?latte|scamorza|provola
+parmesan|parmigiano|\bgrana\b|pecorino
+blue_cheese|gorgonzola
+goat_cheese|caprino|formaggio di capra
+feta|\bfeta\b
+cream_cheese|formaggio (spalmabile|fresco cremoso)|philadelphia|robiola|stracchino|crescenza
+cheese|formagg|fontina|emmental|groviera|provolone|asiago|taleggio|caciocavallo
+cream_sour|panna acida
+coconut_cream|latte di cocco
+cream_double|\bpanna\b
+milk_condensed|latte condensato
+milk_plant|latte di (soia|mandorl|riso|avena)
+milk|\blatte\b
+yogurt_greek|yogurt greco
+yogurt|yogurt|yoghurt
+egg_white|\balbum|bianch[io] d.uovo
+egg_yolk|tuorl|ross[io] d.uovo
+eggplant|melanzan
+egg|\buova\b|\buovo\b
+pasta_filled|lasagn|ravioli|tortellini|cannelloni
+gnocchi|cous ?cous
+noodles_egg|noodle|spaghetti di (riso|soia)|udon
+breadcrumbs|pangrattato|pan grattato|pane grattugiato
+pasta|\bpasta\b(?! (sfoglia|frolla|brisee|fillo|di (acciughe|mandorle|pane|curry|sesamo)|per (la )?pizza|da pane))|spaghett|penne|rigaton|fusill|tagliatell|linguine|bucatini|orecchiette|maccheron|farfalle|pappardell|trofie|tagliolin|vermicell|paccheri|conchiglie|ditalin
+rice|\briso\b
+oats|avena
+corn_flour|farina (di mais|gialla|per polenta)|polenta
+starch|amido|fecola|maizena
+semolina|semola|semolino
+flour_almond|farina di mandorle|mandorle (tritate|macinate)
+flour_chickpea|farina di ceci
+flour|farina
+pastry|pasta (sfoglia|frolla|brisee|fillo)
+tortilla|piadin|tortilla
+bread_whole|pane integrale|pane di segale
+buns|panin[io]
+bread|\bpane\b|baguette|crostini|pan carre|pancarre|ciabatta|pasta (da pane|per (la )?pizza)
+sweet_potato|patat[ae] (dolc|american)
+potato|patat
+spring_onion|cipollott|cipollin|scalogn
+leek|\bporr[oi]\b
+onion|cipoll
+carrot|carot
+celery|sedano
+courgette|zucchin
+pumpkin|\bzucca\b
+mushroom|fungh|porcini|champignon
+spinach|spinaci
+kale|cavolo nero|bietol|biete|cime di rapa|rape con cime|broccoletti|friarielli|cicoria
+rocket|rucola
+lettuce|lattuga|insalata|radicchio|indivia|scarola
+sauerkraut|crauti
+brussels|cavoletti
+broccoli|broccol|cavolfior
+cabbage|cavol|verza
+asparagus|asparag
+fennel|finocchi
+cucumber|cetriol(?!in)
+pickle|cetriolin|capper|sottacet|giardiniera
+olives|\bolive\b
+beetroot|barbabietol|rape rosse
+turnip|\brap[ae]\b|ravanell|carciof|rafano
+corn|\bmais\b
+green_beans|fagiolin|taccole
+peas|pisell
+frozen_veg|verdur[ae]|minestrone
+lentils|lenticch
+chickpeas|\bceci\b
+beans|fagioli|borlotti|cannellini|\bfave\b
+tofu|tofu|tempeh|seitan
+lemon|limon[ei]|\blime\b
+orange|aranci|pompelmo|mandarin
+apple|\bmel[ae]\b
+pear|\bper[ae]\b
+banana|banan
+strawberry|fragol
+berries|mirtill|lampon|frutti di bosco|ribes|ciliegi|amaren
+dried_fruit|uvetta|uva passa|datter|prugne secche|canditi|frutta secca mista|\buva sultanina
+peach|pesch[ei]|albicocc
+fig|\bfichi\b|\bfico\b
+mango|mango|ananas|melograno
+avocado|avocado
+coconut|cocco
+pine_nuts|pinoli
+almonds|mandorl
+walnuts|\bnoci\b(?! moscata)|gherigli
+hazelnuts|nocciol|castagn|marroni
+pistachio|pistacch
+cashew|anacard
+peanuts|arachid|noccioline
+seeds|semi di|sesamo|semi
+cured_ham|prosciutto crudo|speck|culatello
+ham|prosciutto|mortadella
+bacon|pancetta|guanciale|bacon|lardo
+sausage|salsicc|luganega|wurstel
+chorizo|salame|soppressata|nduja
+chicken_liver|fegat|trippa|rognon|frattaglie|animelle
+chicken_breast|petto di pollo
+chicken_thigh|cosc[ei] di pollo|ali di pollo|sovracosc
+chicken|\bpoll[oi]\b|gallett|gallin
+turkey|tacchino
+duck|anatra|\boca\b
+mince_beef|carne (macinata|trita|tritata)|macinato
+veal|vitello|vitellone|scaloppin|ossobuco
+lamb|agnello|capretto|abbacchio
+pork|maiale|suino|lonza|braciol|costine|puntine|cotiche|cinghiale
+beef|manzo|bovino|bistecc|\bcarne\b|fettine
+rabbit|coniglio|lepre
+tuna|\btonno\b
+salmon_smoked|salmone affumicato
+salmon|salmone|trota
+anchovy|acciugh|\balici\b|colatura
+sardines|sard[ei]|sgombr|aringh
+cod_salt|baccala|stoccafisso
+prawns|gamber|scamp|mazzancoll
+squid|calamar|seppi|\bpolp[oi]\b|moscardin|totan
+shellfish|cozze|vongole|frutti di mare|granchi|aragost|ostrich
+fish|\bpesce\b|merluzzo|orata|branzino|spigola|nasello|sogliola|rombo|dentice|cernia|pesce spada
+wine|\bvino\b|marsala|prosecco|spumante|vermut
+beer|\bbirra\b
+spirits|\brum\b|grappa|cognac|brandy|liquore|maraschino|amaretto di saronno
+coffee_drink|caffe
+water|\bacqua\b|ghiaccio
+salt|\bsale\b

@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow'
 import { Activity, Beef, Cake, Camera, Candy, ChevronRight, CircleDot, Droplet, Droplets, FileSpreadsheet, FileText, Flame, Info, Ruler, Settings as Cog, Sparkles, Target, User, Wheat } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { currentBF, currentWeight, useStore } from '../store'
@@ -25,7 +26,7 @@ function Item({ icon, color, label, value, onClick }: { icon: typeof User; color
 const GOAL_L: Record<Goal, string> = { cut: 'Definizione', maintain: 'Mantenimento', bulk: 'Massa' }
 
 export default function Profile() {
-  const s = useStore()
+  const s = useStore(useShallow((x) => ({ profile: x.profile, body: x.body, targets: x.targets, autoTargets: x.autoTargets })))
   const nav = useNav()
   const p = s.profile
   const w = currentWeight(s.body, p)
@@ -74,7 +75,7 @@ export default function Profile() {
             <Tile icon={FileText} color="#d65cff" size={40} />
             <div className="min-w-0 flex-1">
               <div className="text-[15px] font-semibold">Riepiloghi</div>
-              <div className="text-[12.5px] text-mute">Settimana, mese e anno · PDF, testo o CSV</div>
+              <div className="text-[12.5px] text-mute">Settimana, mese e anno · PDF, PNG, testo o CSV</div>
             </div>
             <ChevronRight size={18} className="text-dim" />
           </div>
@@ -114,7 +115,8 @@ export default function Profile() {
 }
 
 function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { profile: p, setProfile } = useStore()
+  const p = useStore((s) => s.profile)
+  const setProfile = useStore((s) => s.setProfile)
   const set = setProfile
   const avoid = p.avoid ?? []
   const pic = useRef<HTMLInputElement>(null)
@@ -341,7 +343,9 @@ function F({ k, label, unit }: { k: keyof Targets; label: string; unit: string }
 }
 
 function TargetSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const { targets, autoTargets, setAuto } = useStore()
+  const targets = useStore((s) => s.targets)
+  const autoTargets = useStore((s) => s.autoTargets)
+  const setAuto = useStore((s) => s.setAuto)
   const kcalFromMacro = targets.p * 4 + targets.c * 4 + targets.f * 9
   return (
     <Sheet open={open} onClose={onClose} title="Obiettivi" full>

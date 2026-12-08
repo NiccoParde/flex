@@ -1,4 +1,4 @@
-import { Award, Bell, BookOpen, BellRing, CalendarCheck, ChevronRight, Database, Download, Droplets, FileJson, GlassWater, FileSpreadsheet, HeartPulse, Info, LayoutGrid, PhoneCall, Palette, Scale, GraduationCap, ShieldCheck, Smartphone, Music, Heart, FileText, CalendarRange, CalendarDays, Share2, Sparkles, Timer, Trash2, Upload, Utensils, Vibrate, Volume2, Dumbbell, type LucideIcon } from 'lucide-react'
+import { Award, Bell, BookOpen, BellRing, CalendarCheck, ChevronRight, Database, Download, Droplets, FileJson, FileSpreadsheet, HeartPulse, Info, LayoutGrid, PhoneCall, Palette, Scale, GraduationCap, ShieldCheck, Smartphone, Music, Heart, FileText, CalendarRange, CalendarDays, Share2, Sparkles, Timer, Trash2, Upload, Utensils, Vibrate, Volume2, Dumbbell, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useStore } from '../store'
 import { useExDB } from '../lib/exercises'
@@ -27,7 +27,7 @@ import Colors from './Colors'
 import Guide from './Guide'
 import { APP_NAME, APP_VERSION } from '../lib/version'
 import { RestRow } from '../ui/RestPicker'
-import { Btn, Card, ConfirmSheet, cx, Header, Segmented, SectionTitle, Stepper, Tile, Toggle } from '../ui/kit'
+import { Btn, Card, ConfirmSheet, cx, Header, Segmented, SectionTitle, Tile, Toggle } from '../ui/kit'
 import DataSheet from './DataTransfer'
 
 function Line({ icon, color, label, sub, right, onClick }: { icon?: LucideIcon; color?: string; label: ReactNode; sub?: ReactNode; right?: ReactNode; onClick?: () => void }) {
@@ -345,15 +345,6 @@ export default function Settings() {
           )}
         </Card>
 
-        {/* acqua */}
-        <SectionTitle>Acqua</SectionTitle>
-        <Card className="!py-2">
-          <Line icon={GlassWater} color="#22b8f0" label="Dimensione del bicchiere" sub="Quanto aggiunge ogni bicchiere" />
-          <div className="pb-2">
-            <Stepper value={s.glassMl} step={50} min={50} max={1000} int unit="ml" onChange={(glassMl) => set({ glassMl })} />
-          </div>
-        </Card>
-
         {/* notifiche */}
         <SectionTitle>Notifiche</SectionTitle>
         {!canNotify && <div className="mb-2 px-1 text-[12.5px] text-dim">Le notifiche funzionano nell’app Android. Le scelte restano salvate.</div>}
@@ -459,7 +450,7 @@ export default function Settings() {
             </div>
           )}
           <div className="border-t border-line" />
-          <Line icon={Share2} color="#22c3a6" label="Apri i riepiloghi" sub="PDF, testo o CSV da condividere" onClick={() => nav.push(<Summaries />)} right={<ChevronRight size={18} className="text-dim" />} />
+          <Line icon={Share2} color="#22c3a6" label="Apri i riepiloghi" sub="PDF, PNG, testo o CSV da condividere" onClick={() => nav.push(<Summaries />)} right={<ChevronRight size={18} className="text-dim" />} />
           {canNotify && (
             <>
               <div className="border-t border-line" />
@@ -528,10 +519,10 @@ export default function Settings() {
         {/* dati */}
         <SectionTitle>Dati</SectionTitle>
         <Card className="!py-1.5">
-          <Line icon={FileSpreadsheet} color="#2fd27a" label="Importa / esporta CSV" sub="Hevy, Strong, Samsung Health, diario" onClick={() => setCsv(true)} />
+          <Line icon={FileSpreadsheet} color="#2fd27a" label="Importa / esporta CSV" sub="Hevy, Strong, Samsung Health, Diario" onClick={() => setCsv(true)} />
           <Line icon={Download} color="#338ced" label="Esporta backup" onClick={() => exportBackup()} />
           <Line icon={Upload} color="#4f8cff" label="Importa backup" onClick={() => file.current?.click()} />
-          <Line icon={FileJson} color="#a78bfa" label="Esporta mappa muscoli" sub="JSON · 7, 30 e 90 giorni" onClick={exportHeat} />
+          <Line icon={FileJson} color="#a78bfa" label="Esporta mappa muscoli" sub="JSON" onClick={exportHeat} />
           <Line icon={Sparkles} color="#ffa53d" label="Carica dati demo" onClick={() => importData(demoState())} />
           <Line icon={Trash2} color="#ff5a5f" label="Cancella tutto" onClick={() => setConfirm(true)} />
         </Card>
@@ -558,7 +549,7 @@ export default function Settings() {
         <Card className="!py-1.5">
           <Line icon={GraduationCap} color="#2fd27a" label="Tutorial interattivo" sub="Un giro guidato tra le sezioni" onClick={startTour} right={<ChevronRight size={18} className="text-dim" />} />
           <Line icon={BookOpen} color="#4f8cff" label="Guida di Flex" sub="Descrizione di sezioni e funzioni" onClick={() => nav.push(<Guide />)} right={<ChevronRight size={18} className="text-dim" />} />
-          <Line icon={Database} color="#ff9f2f" label="Ricette" right={<span className="text-[13.5px] text-mute">Wikibooks · TheMealDB</span>} />
+          <Line icon={Database} color="#ff9f2f" label="Ricette" right={<span className="text-[13.5px] text-mute">Giallo Zafferano · Online</span>} />
           <Line icon={Database} color="#22c3a6" label="Alimenti generici" right={<span className="text-[13.5px] text-mute">CREA · USDA · Cucina Europea</span>} />
           <Line icon={Database} color="#ff8a3d" label="Prodotti confezionati" right={<span className="text-[13.5px] text-mute">Open Food Facts · Italia ed Europa</span>} />
           <Line icon={Database} color="#d65cff" label="Esercizi" right={<span className="text-[13.5px] text-mute">Free Exercise DB</span>} />
@@ -567,7 +558,7 @@ export default function Settings() {
         </Card>
         <div className="mt-4 px-1 text-[11.5px] leading-relaxed text-dim">I valori nutrizionali sono indicativi. {APP_NAME} non sostituisce il parere di un medico o di un nutrizionista.</div>
         <div className="mt-2 px-1 text-[11.5px] leading-relaxed text-dim">Modello anatomico: BodyParts3D, © The Database Center for Life Science, licenza CC Attribution-Share Alike 2.1 Japan.</div>
-        <div className="mt-2 px-1 text-[11.5px] leading-relaxed text-dim">Ricette: © autori di Wikibooks, licenza CC Attribution-ShareAlike 4.0 (testi adattati; quantità, tempi e valori sono stime) e TheMealDB.</div>
+        <div className="mt-2 px-1 text-[11.5px] leading-relaxed text-dim">Ricette consultate online su Giallo Zafferano per uso personale: testi e foto appartengono all’editore.</div>
         <div className="mt-6 text-center text-[11.5px] leading-relaxed text-mute">
           © 2026 NiccoParde · Tutti i diritti riservati
           <br />

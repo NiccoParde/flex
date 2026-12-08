@@ -5,6 +5,7 @@ import { useStore } from '../store'
 import { fmtN, scaleN } from '../lib/calc'
 import type { Food, Nutr } from '../lib/types'
 import { FoodPicker } from '../screens/AddFood'
+import { unitPortion } from '../lib/portion'
 import { CatDot } from './cat-icons'
 import { Card, cx, Segmented } from './kit'
 
@@ -24,7 +25,7 @@ export default function Compare() {
   const [basis, setBasis] = useState<'100' | 'porzione'>('100')
   const [a, b] = foods
 
-  const grams = (f: Food) => (basis === '100' ? 100 : (f.portions[0]?.g ?? 100))
+  const grams = (f: Food) => (basis === '100' ? 100 : (unitPortion(f)?.g ?? f.portions[0]?.g ?? 100))
   const value = (f: Food, k: keyof Nutr) => (f.per100[k] == null ? null : scaleN(f.per100, grams(f))[k]!)
 
   const pick = (f: Food) => {

@@ -2,7 +2,8 @@
 import { Plus, Search, X } from 'lucide-react'
 import { useState } from 'react'
 import { useStore, type Tastes } from '../store'
-import { CUISINES, findPantry, FOOD_TASTES, ingredient } from '../lib/recipes'
+import { findBaseFoods } from '../lib/baseFoods'
+import { CUISINES, FOOD_TASTES } from '../lib/recipes'
 import { tap } from '../lib/native'
 import { Btn, cx, Sheet } from './kit'
 
@@ -31,48 +32,76 @@ function Picks({ options, value, onChange }: { options: { v: string; label: stri
   )
 }
 
-export function TastesForm({ value, onChange }: { value: Tastes; onChange: (t: Tastes) => void }) {
+/** ricerca tra gli alimenti di base, con quelli già scelti sotto */
+function FoodSearch({ chosen, taken, onChange, placeholder, tone }: { chosen: string[]; taken: string[]; onChange: (v: string[]) => void; placeholder: string; tone: 'like' | 'avoid' }) {
   const [q, setQ] = useState('')
-  const found = findPantry(q, value.dislikes)
+  const found = findBaseFoods(q, taken, 12)
+  return (
+    <>
+      <div className="flex items-center gap-2.5 rounded-full bg-s2 px-4 py-2.5">
+        <Search size={16} className="text-mute" />
+        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={placeholder} className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-dim" />
+        {q && (
+          <button onClick={() => setQ('')} aria-label="Cancella">
+            <X size={15} className="text-mute" />
+          </button>
+        )}
+      </div>
+      {(q || chosen.length > 0) && (
+        <div className="mt-2 flex flex-wrap gap-1.5">
+          {q &&
+            found.map((name) => (
+              <button
+                key={name}
+                onClick={() => {
+                  tap()
+                  onChange([...chosen, name])
+                  setQ('')
+                }}
+                className="press flex items-center gap-1 rounded-full bg-s3 px-3.5 py-2 text-[13px] font-semibold"
+              >
+                <Plus size={13} /> {name}
+              </button>
+            ))}
+          {q && !found.length && <span className="px-1 py-1 text-[13px] text-mute">Nessun alimento con questo nome.</span>}
+          {!q &&
+            chosen.map((name) => (
+              <button
+                key={name}
+                aria-label={`Rimuovi ${name}`}
+                onClick={() => onChange(chosen.filter((x) => x !== name))}
+                className={cx('press flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-semibold', tone === 'like' ? 'bg-accent text-on-accent' : 'bg-down/15 text-down')}
+              >
+                {name} <X size={13} />
+              </button>
+            ))}
+        </div>
+      )}
+    </>
+  )
+}
+
+const CHIPS = FOOD_TASTES.map((f) => f.v)
+
+export function TastesForm({ value, onChange }: { value: Tastes; onChange: (t: Tastes) => void }) {
+  const custom = value.foods.filter((f) => !CHIPS.includes(f))
   return (
     <div>
       <div className="mb-2 px-1 text-[12px] text-mute">Cucine preferite</div>
       <Picks options={CUISINES} value={value.cuisines} onChange={(cuisines) => onChange({ ...value, cuisines })} />
       <div className="mt-5 mb-2 px-1 text-[12px] text-mute">Alimenti e piatti graditi</div>
-      <Picks options={FOOD_TASTES} value={value.foods} onChange={(foods) => onChange({ ...value, foods })} />
-      <div className="mt-5 mb-2 px-1 text-[12px] text-mute">Ingredienti da escludere</div>
-      <div className="flex items-center gap-2.5 rounded-full bg-s2 px-4 py-2.5">
-        <Search size={16} className="text-mute" />
-        <input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Es. funghi, cipolla…" className="min-w-0 flex-1 bg-transparent text-[14px] outline-none placeholder:text-dim" />
+      <Picks options={FOOD_TASTES.map((f) => ({ v: f.v, label: f.v }))} value={value.foods} onChange={(foods) => onChange({ ...value, foods })} />
+      <div className="mt-2">
+        <FoodSearch
+          tone="like"
+          placeholder="Altri alimenti: salmone, zucchine…"
+          chosen={custom}
+          taken={[...value.foods, ...value.dislikes]}
+          onChange={(next) => onChange({ ...value, foods: [...value.foods.filter((f) => CHIPS.includes(f)), ...next] })}
+        />
       </div>
-      {(found.length > 0 || value.dislikes.length > 0) && (
-        <div className="mt-2 flex flex-wrap gap-1.5">
-          {found.map((i) => (
-            <button
-              key={i.key}
-              onClick={() => {
-                tap()
-                onChange({ ...value, dislikes: [...value.dislikes, i.key] })
-                setQ('')
-              }}
-              className="press flex items-center gap-1 rounded-full bg-s3 px-3.5 py-2 text-[13px] font-semibold"
-            >
-              <Plus size={13} /> {i.name}
-            </button>
-          ))}
-          {!q &&
-            value.dislikes.map((k) => (
-              <button
-                key={k}
-                aria-label={`Riammetti ${ingredient(k)?.name}`}
-                onClick={() => onChange({ ...value, dislikes: value.dislikes.filter((x) => x !== k) })}
-                className="press flex items-center gap-1.5 rounded-full bg-down/15 px-3.5 py-2 text-[13px] font-semibold text-down"
-              >
-                {ingredient(k)?.name} <X size={13} />
-              </button>
-            ))}
-        </div>
-      )}
+      <div className="mt-5 mb-2 px-1 text-[12px] text-mute">Ingredienti da escludere</div>
+      <FoodSearch tone="avoid" placeholder="Es. funghi, cipolla…" chosen={value.dislikes} taken={[...value.foods, ...value.dislikes]} onChange={(dislikes) => onChange({ ...value, dislikes })} />
     </div>
   )
 }

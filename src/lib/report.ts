@@ -3,20 +3,22 @@
  * Gli stessi blocchi diventano schermata, PDF e testo; il CSV ha una riga per giorno.
  */
 import { addDays, dayKey, dayTotals, fmtN, fromKey, weekStart, wSets, wVolume } from './calc'
-import { MUSCLE_IT, type PrimaryMuscle } from './muscles'
+import { heatColor, muscleSets, SETS_FOR_MAX } from './heatmap'
+import { MUSCLE_IT, MUSCLES, type PrimaryMuscle } from './muscles'
 import { detectPRs } from './training'
 import type { PdfBlock } from './pdf'
 import type { State } from '../store'
 import type { Exercise, Workout } from './types'
 
 export type Period = 'week' | 'month' | 'year'
-export type Section = 'profilo' | 'allenamento' | 'alimentazione' | 'corpo' | 'attivita'
+export type Section = 'profilo' | 'allenamento' | 'alimentazione' | 'corpo' | 'figura' | 'attivita'
 
 export const SECTIONS: { id: Section; label: string }[] = [
   { id: 'profilo', label: 'Profilo' },
   { id: 'allenamento', label: 'Allenamento' },
   { id: 'alimentazione', label: 'Alimentazione' },
   { id: 'corpo', label: 'Corpo' },
+  { id: 'figura', label: 'Figura corpo' },
   { id: 'attivita', label: 'Passi, acqua e sonno' },
 ]
 
@@ -157,6 +159,17 @@ export function buildReport(d: ReportData, r: Range, sections: Section[], byId: 
           .map(([k, list]) => [cap(k), delta(list, (b) => b.m[k]!, 'cm')] as [string, string]),
       ],
       chart: weighed.length > 1 ? { label: 'Peso (kg)', points: weighed.map((b) => b.weight!) } : undefined,
+    })
+  }
+
+  if (sections.includes('figura')) {
+    const sets = muscleSets(workouts, byId, 0, Number.MAX_SAFE_INTEGER)
+    const trained = MUSCLES.filter((m) => sets[m] > 0).sort((a, b) => sets[b] - sets[a])
+    blocks.push({
+      title: 'Figura corpo',
+      rows: trained.length ? [['Serie a settimana', trained.slice(0, 4).map((m) => `${MUSCLE_IT[m]} ${fmtN(sets[m] / weeks, 1)}`).join(', ')]] : [['Allenamento', 'Nessuna serie nel periodo']],
+      figure: { fills: Object.fromEntries(trained.map((m) => [m, heatColor(Math.min(1, sets[m] / weeks / SETS_FOR_MAX))])) },
+      note: trained.length ? 'Serie medie a settimana, con i muscoli secondari contati a metà: dal giallo (poche) al viola (20 o più); in grigio i muscoli non allenati.' : undefined,
     })
   }
 

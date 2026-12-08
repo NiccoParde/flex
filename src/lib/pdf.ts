@@ -1,7 +1,10 @@
 /**
- * PDF minimale (A4, solo testo, linee e un grafico) senza librerie: usa i font Helvetica
+ * PDF minimale (A4: testo, linee, un grafico e la figura del corpo) senza librerie: usa i font Helvetica
  * già presenti in ogni lettore, con la codifica Windows-1252 per le lettere accentate.
  */
+import { BACK, FRONT, type Poly } from '../ui/heatmap/body-paths'
+import { CLIPS, FIGURE_H } from '../ui/heatmap/clips'
+
 export interface PdfBlock {
   title: string
   /** coppie etichetta / valore */
@@ -10,6 +13,8 @@ export interface PdfBlock {
   /** andamento da disegnare (es. il peso) */
   chart?: { label: string; points: number[] }
   note?: string
+  /** muscoli colorati sulla figura fronte e retro (ID muscolo → #rrggbb) */
+  figure?: { fills: Record<string, string> }
 }
 
 const W = 595
@@ -45,6 +50,22 @@ const wrap = (s: string, size: number, max: number) => {
   }
   if (line) out.push(line)
   return out
+}
+
+const rgb = (hex: string) => [1, 3, 5].map((i) => (parseInt(hex.slice(i, i + 2), 16) / 255).toFixed(3)).join(' ')
+
+/** una vista della figura, con l'angolo in alto a sinistra in (x, top) */
+function bodyOps(polys: Poly[], fills: Record<string, string>, x: number, top: number, h: number) {
+  const k = h / FIGURE_H
+  const f = (v: number) => v.toFixed(2)
+  return polys.map((p) => {
+    const color = p.id ? (fills[p.id] ?? '#cfcfd4') : '#e8e8eb'
+    const n = p.points.trim().split(/\s+/).map(Number)
+    let path = ''
+    for (let i = 0; i < n.length; i += 2) path += `${f(x + n[i] * k)} ${f(top - n[i + 1] * k)} ${i ? 'l' : 'm'} `
+    const mask = p.clip ? CLIPS[p.clip].map(([cx, cy, w, ch]) => `${f(x + cx * k)} ${f(top - (cy + ch) * k)} ${f(w * k)} ${f(ch * k)} re`).join(' ') + ' W n ' : ''
+    return `q ${mask}${rgb(color)} rg 1 G 0.5 w 1 j ${path}b Q`
+  })
 }
 
 const clip = (s: string, size: number, max: number) => (width(s, size) <= max ? s : s.slice(0, Math.max(1, Math.floor(max / (size * 0.52)) - 1)) + '…')
@@ -88,6 +109,19 @@ export function buildPdf(title: string, subtitle: string, blocks: PdfBlock[], fo
       text(M, y, clip(k, 10, 190), 10, false, 0.4)
       lines.forEach((l, i) => text(M + 200, y - i * 13, l, 10, true))
       y -= 14 * Math.max(1, lines.length)
+    }
+
+    if (b.figure) {
+      const h = 220
+      const w = (h / FIGURE_H) * 100
+      need(h + 24)
+      const left = (W - 2 * w - 30) / 2
+      y -= 8
+      ops.push(...bodyOps(FRONT, b.figure.fills, left, y, h), ...bodyOps(BACK, b.figure.fills, left + w + 30, y, h))
+      y -= h + 12
+      text(left + w / 2 - 14, y, 'Fronte', 9, false, 0.45)
+      text(left + w * 1.5 + 30 - 12, y, 'Retro', 9, false, 0.45)
+      y -= 8
     }
 
     if (b.chart && b.chart.points.length > 1) {

@@ -1,7 +1,7 @@
 import { Check, ChevronRight, TriangleAlert } from 'lucide-react'
 import { GRADE_IDS, GRADES, type GradeId, type MealGrade } from '../lib/grade'
 import type { Goal } from '../lib/types'
-import { Sheet, cx } from './kit'
+import { Sheet } from './kit'
 
 const GOAL_TEXT: Record<Goal, string> = { cut: 'definizione', maintain: 'mantenimento', bulk: 'massa' }
 
@@ -50,8 +50,9 @@ export function GradeSheet({ open, onClose, result, title, goal }: { open: boole
             {GRADE_IDS.map((g) => (
               <span
                 key={g}
-                className={cx('flex h-8 flex-1 items-center justify-center rounded-lg text-[13px] font-bold', g !== result.grade && 'opacity-30')}
-                style={{ background: GRADES[g].color, color: GRADES[g].ink }}
+                className="flex h-8 flex-1 items-center justify-center rounded-lg text-[13px] font-bold"
+                // si attenua solo lo sfondo: le lettere restano bianche
+                style={{ background: g === result.grade ? GRADES[g].color : GRADES[g].color + '59', color: GRADES[g].ink }}
               >
                 {g}
               </span>

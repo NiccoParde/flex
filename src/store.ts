@@ -5,6 +5,7 @@ import { detectPRs, type PREvent } from './lib/training'
 import * as repo from './db/repo'
 import { DEFAULT_SETTINGS, MACRO_DEFAULT, type Settings } from './lib/theme'
 import { deleteMedia } from './lib/media'
+import { upgradeKitchen, upgradeTastes } from './lib/upgrade'
 import type { BodyEntry, Food, LogEntry, Meal, MealSlot, PlanMode, Profile, Routine, Targets, WExercise, Workout, WSet } from './lib/types'
 
 /** scrittura su SQLite in background: un errore non blocca la UI ma resta visibile in console */
@@ -156,7 +157,7 @@ export const DEFAULT_KITCHEN: Kitchen = { pantry: [], basics: true, maxKcal: 700
 export interface Tastes {
   cuisines: string[]
   foods: string[]
-  /** ingredienti non graditi (chiavi di lib/recipes) */
+  /** nomi degli ingredienti non graditi */
   dislikes: string[]
 }
 
@@ -497,7 +498,7 @@ export const useStore = create<State>()(
     }),
     {
       name: 'forma-v1',
-      version: 5,
+      version: 6,
       // diario, allenamenti e routine vivono in SQLite; qui solo impostazioni, profilo, corpo e bozza attiva
       partialize: (s) => ({
         onboarded: s.onboarded,
@@ -537,6 +538,11 @@ export const useStore = create<State>()(
         if (version < 5 && mc) {
           if (mc.o) mc.fib = mc.o
           delete mc.o
+        }
+        // 1.6: dispensa e gusti per nome; il vecchio ricettario non c'è più
+        if (version < 6) {
+          if (o.kitchen) o.kitchen = upgradeKitchen(o.kitchen)
+          if (o.tastes) o.tastes = upgradeTastes(o.tastes)
         }
         return o as State
       },

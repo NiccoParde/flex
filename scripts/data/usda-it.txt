@@ -213,7 +213,7 @@
 174245|Rombo cotto
 174182|Acciughe fresche crude|alici crude
 174183|Acciughe sott'olio|filetti di alici
-174196|Sogliola cruda|platessa
+174196|Sogliola cruda|
 174197|Sogliola cotta|platessa cotta
 174200|Halibut crudo
 174201|Halibut cotto
@@ -561,7 +561,7 @@
 168872|Crusca d'avena
 168874|Quinoa cruda
 168917|Quinoa cotta
-168877|Riso a chicco lungo crudo|riso parboiled
+168877|Riso a chicco lungo crudo|
 168879|Riso a chicco medio crudo|riso originario
 168884|Segale in chicchi
 168885|Farina di segale integrale

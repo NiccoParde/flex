@@ -2,6 +2,7 @@
  * Open Food Facts — API REST v2 pubbliche (nessun token).
  * Prodotto:  https://world.openfoodfacts.org/api/v2/product/{barcode}.json
  * Ricerca:   https://world.openfoodfacts.org/cgi/search.pl?search_terms=…&search_simple=1&action=process&json=1
+ *            di riserva https://search.openfoodfacts.org/search?q=… (meno risultati, ma risponde quando l'altra è satura)
  * Ogni prodotto ottenuto con successo viene salvato in `cached_foods` (record completo) e in `foods` (riga ricercabile).
  */
 import { cacheOffProducts, foodByBarcode } from '../db/repo'
@@ -56,6 +57,15 @@ const toCache = (ps: OffProduct[]) =>
     return food ? [{ code: p.code, payload: p, food }] : []
   })
 
+async function searchBackup(q: string, signal?: AbortSignal): Promise<OffProduct[]> {
+  const j = await getJson(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&page_size=40&langs=it,en&fields=${FIELDS}`, signal)
+  // qui le marche arrivano come elenco ("xx:coop")
+  return ((j?.hits ?? []) as (Omit<OffProduct, 'brands'> & { brands?: string | string[] })[]).map((h) => ({
+    ...h,
+    brands: Array.isArray(h.brands) ? h.brands.map((b) => b.replace(/^[a-z]{2}:/, '').replace(/^./, (c) => c.toUpperCase())).join(', ') : h.brands,
+  }))
+}
+
 /**
  * Ricerca online (fallback). I prodotti venduti in Italia vengono prima;
  * tutti i risultati validi finiscono nella cache locale per l'uso offline.
@@ -64,8 +74,14 @@ export async function searchOFF(q: string, signal?: AbortSignal): Promise<Food[]
   const url =
     `${OFF_BASE}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1` +
     `&page_size=40&sort_by=unique_scans_n&fields=${FIELDS}&lc=it&cc=it`
-  const j = await getJson(url, signal)
-  const products: OffProduct[] = j?.products ?? []
+  let products: OffProduct[]
+  try {
+    products = (await getJson(url, signal))?.products ?? []
+  } catch (e) {
+    if (signal?.aborted) throw e
+    // la ricerca classica a volte è sovraccarica (errore 503): si passa a quella nuova
+    products = await searchBackup(q, signal)
+  }
   const items = toCache(products)
   void cacheOffProducts(items).catch((e) => console.warn('[off] cache', e))
   const byCode = new Map(products.map((p) => [p.code, p]))

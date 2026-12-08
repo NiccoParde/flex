@@ -10,6 +10,7 @@ import type { Food, Nutr } from '../lib/types'
 import { CatDot } from '../ui/cat-icons'
 import { Btn, Card, cx, Header, NumField, SectionTitle, Stepper } from '../ui/kit'
 import { FoodPicker } from './AddFood'
+import { defaultGrams } from '../lib/portion'
 import FoodSheet from './FoodSheet'
 
 type Row = { food: Food; grams: number | null }
@@ -182,7 +183,7 @@ export default function Dish() {
         title="Ingrediente"
         onPick={(food) => {
           dirty()
-          setRows((x) => [...x, { food, grams: 100 }])
+          setRows((x) => [...x, { food, grams: defaultGrams(food) }])
           setPicking(false)
         }}
       />

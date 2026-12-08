@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow'
 import { ChefHat, ChevronLeft, ChevronRight, Clock, CookingPot, Plus, ShoppingCart, Sparkles, Store, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNav } from '../nav'
@@ -25,7 +26,7 @@ import FoodSheet, { MEALS } from './FoodSheet'
 
 export default function Nutrition() {
   const nav = useNav()
-  const { log, targets: t, updateEntry, removeEntry, mealSlots, setMealSlot, removeMealSlot } = useStore()
+  const { log, targets: t, updateEntry, removeEntry, mealSlots, setMealSlot, removeMealSlot } = useStore(useShallow((x) => ({ log: x.log, targets: x.targets, updateEntry: x.updateEntry, removeEntry: x.removeEntry, mealSlots: x.mealSlots, setMealSlot: x.setMealSlot, removeMealSlot: x.removeMealSlot })))
   const mealTimes = useStore((s) => s.settings.notif.mealTimes)
   const active = useStore((s) => !!s.active)
   const toBuy = useStore((s) => shoppingList(s.kitchen).filter((i) => !s.kitchen.checked.includes(i.id)).length)

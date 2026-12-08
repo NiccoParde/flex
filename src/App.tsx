@@ -104,7 +104,7 @@ function Shell() {
   const screens = { oggi: Today, allena: Train, cibo: Nutrition, corpo: Body, profilo: Profile }
   const Cur = screens[nav.tab]
   return (
-    <div className="relative mx-auto h-full max-w-[480px] overflow-hidden bg-black">
+    <div data-shell data-covered={nav.depth > 0 || undefined} className="relative mx-auto h-full max-w-[480px] overflow-hidden bg-black">
       <Aurora />
       <main key={nav.tab} className="anim-fade no-scrollbar relative h-full overflow-y-auto pb-[110px]">
         <Cur />

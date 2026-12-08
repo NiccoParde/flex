@@ -74,7 +74,6 @@ export interface Settings {
   /** mette in pausa l'allenamento durante una chiamata */
   autoPause: boolean
   /** capienza di un bicchiere d'acqua (ml) */
-  glassMl: number
   /** obiettivo di passi al giorno */
   stepGoal: number
   /** icona dell'app sul telefono */
@@ -123,7 +122,6 @@ export const DEFAULT_SETTINGS: Settings = {
   sounds: true,
   vol: { master: 0.8, fx: 0.8, notif: 1 },
   autoPause: true,
-  glassMl: 200,
   stepGoal: 8000,
   icon: { glyph: 'braccio', color: 'nero' },
   bodySpin: true,

@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow'
 import { Activity, ArrowLeftRight, Bone, ChevronRight, Droplets, Flame, Images, Info, Layers, Percent, Plus, Rotate3d, Ruler, Scale, SquareActivity, TrendingUp, TriangleAlert, Weight, X } from 'lucide-react'
 import { lazy, Suspense, useMemo, useState } from 'react'
 import { currentWeight, useStore } from '../store'
@@ -9,7 +10,6 @@ import { MEASURES, type BodyComp, type MeasureKey } from '../lib/types'
 import { Chart } from '../ui/charts'
 import { BigTitle, Btn, Card, cx, NumField, Segmented, SectionTitle, Sheet, Tile } from '../ui/kit'
 import { COMP_FIELDS, M_LABEL, MeasureFields, toMeasures, type MeasureDraft, type SideDraft } from '../ui/BodyFields'
-import MeasureGuide from '../ui/MeasureGuide'
 import { AddPhoto, Media, PhotoStrip } from '../ui/Photos'
 import { exName } from '../lib/exercises'
 import { adaptiveTdee, movingAverage, symmetry, TDEE_MIN_DAYS, weightAlert } from '../lib/trends'
@@ -286,13 +286,12 @@ function Figure({ v }: { v: 'front' | 'side' | 'back' }) {
 }
 
 export default function Body() {
-  const { body, profile, workouts, log, dismissed, dismiss, setTdee } = useStore()
+  const { body, profile, workouts, log, dismissed, dismiss, setTdee } = useStore(useShallow((x) => ({ body: x.body, profile: x.profile, workouts: x.workouts, log: x.log, dismissed: x.dismissed, dismiss: x.dismiss, setTdee: x.setTdee })))
   const nav = useNav()
   const spin = useStore((s) => s.settings.bodySpin)
   const setSettings = useStore((s) => s.setSettings)
   const active = useStore((s) => !!s.active)
   const [view, setView] = useState<{ side: 'front' | 'side' | 'back'; n: number }>()
-  const [guide, setGuide] = useState(false)
   const [scrubAt, setScrubAt] = useState<number | null>(null)
   const byId = useExDB((s) => s.byId)
   const [mOpen, setMOpen] = useState(false)
@@ -453,12 +452,12 @@ export default function Body() {
               tap()
               setMode(mode === 'heat' ? 'anat' : 'heat')
             }}
-            className={cx('press flex h-10 w-10 items-center justify-center rounded-full backdrop-blur transition-colors', mode === 'heat' ? 'bg-white text-black' : 'bg-white/10')}
+            className={cx('press flex h-10 w-10 items-center justify-center rounded-full transition-colors', mode === 'heat' ? 'bg-white text-black' : 'bg-white/10')}
           >
             <Flame size={19} strokeWidth={2.2} />
           </button>
           {mode === 'heat' && (
-            <div className="anim-fade flex rounded-full bg-white/10 p-0.5 backdrop-blur">
+            <div className="anim-fade flex rounded-full bg-white/10 p-0.5">
               {([7, 30, 90] as const).map((d) => (
                 <button
                   key={d}
@@ -475,7 +474,7 @@ export default function Body() {
           )}
         </div>
         {sel && selHeat ? (
-          <div className={cx('anim-pop pointer-events-none absolute left-4 rounded-2xl bg-black/70 px-3 py-2 backdrop-blur', mode === 'heat' ? 'bottom-[76px]' : 'bottom-14')}>
+          <div className={cx('anim-pop pointer-events-none absolute left-4 rounded-2xl bg-black/70 px-3 py-2', mode === 'heat' ? 'bottom-[76px]' : 'bottom-14')}>
             <div className="text-[11px] text-mute">{MUSCLE_IT[sel]}</div>
             <div className="num text-[18px] font-semibold">
               {fmtN(selHeat.sets, 1)}
@@ -484,7 +483,7 @@ export default function Body() {
           </div>
         ) : (
           focus && (
-            <div className={cx('anim-pop pointer-events-none absolute left-4 rounded-2xl bg-black/70 px-3 py-2 backdrop-blur', mode === 'heat' ? 'bottom-[76px]' : 'bottom-14')}>
+            <div className={cx('anim-pop pointer-events-none absolute left-4 rounded-2xl bg-black/70 px-3 py-2', mode === 'heat' ? 'bottom-[76px]' : 'bottom-14')}>
               <div className="text-[11px] text-mute">{M_LABEL[focus]}</div>
               <div className="num text-[18px] font-semibold">{fmtN(cur[focus], 1)} cm</div>
             </div>
@@ -508,7 +507,7 @@ export default function Body() {
                 setSettings({ bodySpin: false })
                 setView({ side, n: (view?.n ?? 0) + 1 })
               }}
-              className={cx('press flex h-9 w-9 items-center justify-center rounded-full backdrop-blur', !spin && view?.side === side ? 'bg-white text-black' : 'bg-white/10')}
+              className={cx('press flex h-9 w-9 items-center justify-center rounded-full', !spin && view?.side === side ? 'bg-white text-black' : 'bg-white/10')}
             >
               <Figure v={side} />
             </button>
@@ -520,7 +519,7 @@ export default function Body() {
               tap()
               setSettings({ bodySpin: !spin })
             }}
-            className={cx('press flex h-9 w-9 items-center justify-center rounded-full backdrop-blur', spin ? 'bg-white text-black' : 'bg-white/10')}
+            className={cx('press flex h-9 w-9 items-center justify-center rounded-full', spin ? 'bg-white text-black' : 'bg-white/10')}
           >
             <Rotate3d size={17} />
           </button>
@@ -529,10 +528,6 @@ export default function Body() {
 
       {/* misure */}
       <div className="no-scrollbar -mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1">
-        <button onClick={() => setGuide(true)} className="press flex w-[92px] shrink-0 flex-col items-center justify-center gap-1.5 rounded-2xl bg-s2 p-3">
-          <Ruler size={19} className="text-mute" />
-          <span className="text-[11.5px] font-semibold">Dove misurare</span>
-        </button>
         {MEASURES.map((k) => {
           const v = latestMeasure(body, k)
           const p = prev?.[k]
@@ -830,7 +825,6 @@ export default function Body() {
         </button>
       </div>
 
-      <MeasureGuide open={guide} onClose={() => setGuide(false)} initial={focus ?? 'vita'} />
       <WeightSheet measures open={mOpen} onClose={() => setMOpen(false)} />
       <WeightSheet open={wOpen} onClose={() => setWOpen(false)} />
       <CompSheet open={cOpen} onClose={() => setCOpen(false)} />

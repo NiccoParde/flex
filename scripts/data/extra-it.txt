@@ -104,7 +104,7 @@ Caciotta|caciotta fresca,caciottina;;;356,25,0.5,28,0,0.5,1.4;fetta:30,porzione:
 Taleggio|taleggio dop;;;315,19,0.5,26,0,0.5,1.7;porzione:50
 Besciamella|béchamel,balsamella,bechamel;;;115,3.5,9,7.5,0.3,4.5,0.4;porzione:100
 Sottilette|formaggio fuso,formaggini,fettina di formaggio fuso;;;280,17,5,21,0,4,2.4;fetta:20
-Cotechino|cotechino cotto,zampone;;;320,20,1,26,0,0,2.2;porzione:150
+Cotechino|cotechino cotto;;;320,20,1,26,0,0,2.2;porzione:150
 Porchetta|porchetta di ariccia;;;290,28,0,20,0,0,1.5;porzione:80
 Culatello|culatello di zibello;;;270,26,0,18,0,0,4;fetta:15,porzione:50
 Nduja|'nduja,nduja calabrese;;;500,20,2,45,0,0,4;cucchiaio:15

@@ -2,6 +2,47 @@
 
 La versione si aggiorna a ogni modifica: `src/lib/version.ts`, `android/app/build.gradle` (versionName/versionCode), `package.json`.
 
+## Alpha 1.6 — Flex
+
+**Ricette**
+- Si consultano su Giallo Zafferano quando servono (richiede la connessione): proposte secondo i gusti, ricerca per nome o con la dispensa; il procedimento si apre sul sito.
+- Rimosso il ricettario precedente (Wikibooks e TheMealDB). Le ricette pianificate con il vecchio ricettario vengono tolte dalla lista della spesa.
+
+**Ricerca degli alimenti**
+- "Cerca", "Codice" e "Fuori casa": la ricerca parte con il pulsante "Cerca", prima fra gli alimenti sul telefono e poi in rete fra i prodotti confezionati.
+- Stesso pulsante nella lista della spesa.
+- Tolta la scheda "Scrivi": più alimenti in una frase si scrivono in "Cerca", con quantità modificabili prima di aggiungerli.
+- Peso proposto pari a un pezzo medio (una cipolla, un uovo, una fetta); senza un pezzo medio, 100 g.
+- Rimossa l'etichetta "OFF" dai prodotti.
+- 187 alimenti di base in più, senza doppioni (1.650 in totale), anche tra i gusti del primo avvio.
+- Se la ricerca principale di Open Food Facts non risponde, si usa quella di riserva.
+
+**Lista della spesa e Home**
+- Pulsante "Articolo" fisso in basso a destra.
+- "Svuota", con conferma, ed eliminazione del singolo articolo scorrendo la riga.
+- In fondo alla Home: accesso rapido a Ricette e Lista della spesa.
+
+**Cibo, Corpo e impostazioni**
+- Acqua: tolti i bicchieri, restano barra, − e +.
+- Corpo: "Dove misurare" resta solo in "Aggiungi misurazione".
+- Lettere dei voti (A–F) sempre bianche.
+- "Diario" maiuscolo in importa/esporta CSV; sotto "Esporta mappa muscoli" solo "JSON".
+
+**Riepiloghi**
+- Figura del corpo con i muscoli allenati, a scelta.
+- Condivisione anche come immagine PNG.
+
+**Icona dell'app**
+- 30 disegni × 12 colori (360 combinazioni).
+
+**Fluidità e correzioni**
+- Allenamento in corso: si aggiornano solo i timer, non l'intera schermata.
+- Meno ridisegni nelle schermate principali; modello 3D e animazioni di sfondo fermi quando non si vedono.
+- Intestazioni piene al posto della sfocatura.
+- Vista posteriore della mappa muscolare: i piedi non risultano più tagliati.
+- Le percentuali nel testo ("latte 1,5%") non vengono più lette come quantità.
+- Dati demo: non compaiono più decine di avvisi "nuovo obiettivo".
+
 ## Alpha 1.5 — Flex
 
 **Avvio e Home**

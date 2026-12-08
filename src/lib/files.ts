@@ -76,7 +76,7 @@ export async function saveCanvasImage(canvas: HTMLCanvasElement, name: string): 
       fr.readAsDataURL(blob)
     })
     const r = await Filesystem.writeFile({ path: name, data, directory: Directory.Cache })
-    await Share.share({ title: name, url: r.uri, dialogTitle: 'Condividi allenamento' })
+    await Share.share({ title: name, url: r.uri, dialogTitle: 'Condividi immagine' })
     return 'shared'
   }
   const a = document.createElement('a')

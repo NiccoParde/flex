@@ -1,0 +1,205 @@
+# Alimenti di base aggiunti nella 1.6. Valori medi per 100 g di parte edibile, compilati a mano
+# su valori di riferimento comuni (CREA/BDA, CIQUAL, USDA): sono indicativi.
+# nome|alias ; (vuoto) ; (vuoto) ; kcal,prot,carb,grassi,fibre,zuccheri,sale ; porzione:g,...
+# "!" davanti = alimento distinto, finora solo sinonimo di un altro: il sinonimo viene tolto.
+# ---- frutta
+!Clementine|clementina;;;47,0.9,12,0.2,1.7,9.2,0;frutto:80
+Mapo|mapi;;;42,0.8,9.5,0.2,1.8,8,0;frutto:120
+Nespole|nespola;;;47,0.4,10.6,0.2,1.7,8,0;frutto:30
+Fichi d'India|fico d'india,fico d india;;;41,0.7,9.6,0.5,3.6,6,0;frutto:90
+!Lamponi|lampone;;;34,1,6.5,0.6,6.5,4.4,0;porzione:150
+Ribes nero|cassis;;;56,1.4,12,0.4,5,8,0;porzione:100
+!Frutti di bosco|frutti rossi,mix di bosco;;;45,1,8,0.4,4,6,0;porzione:150
+Pitaya|frutto del drago,dragon fruit;;;57,1.2,13,0.4,3,9,0;frutto:300
+Carambola|star fruit;;;31,1,6.7,0.3,2.8,4,0;frutto:90
+Alchechengi|physalis;;;53,1.9,11,0.7,2.5,8,0;porzione:80
+Bergamotto|bergamotti;;;37,0.8,8,0.3,2,5,0;frutto:150
+Cedro|cedri;;;29,1.1,6,0.3,1.6,2.5,0;frutto:200
+Macedonia di frutta fresca|macedonia;;;50,0.7,12,0.2,1.8,10,0;porzione:200
+Mela cotta|mele cotte;;;55,0.3,13,0.2,1.8,11,0;mela:150
+Albicocche secche|albicocca secca,albicocche essiccate;;;241,3.4,53,0.5,7.3,53,0;porzione:30
+Mirtilli rossi essiccati|cranberry,mirtilli disidratati;;;325,0.1,77,1.4,5.3,73,0;porzione:30
+Bacche di goji|goji;;;349,14,64,0.4,13,46,0.75;porzione:20
+Mango essiccato|mango disidratato;;;320,2.5,75,1,3,66,0.2;porzione:30
+Pesche sciroppate|pesca sciroppata;;;68,0.4,16.5,0.1,1,15.5,0;porzione:150
+# ---- verdura
+Cavolo nero|cavolo toscano,kale nero;;;32,3,3,0.7,3.5,1,0.07;porzione:200
+Agretti|barba di frate;;;17,1.8,2.2,0.2,2.3,0.5,0.5;porzione:200
+Tarassaco|dente di leone;;;45,2.7,9.2,0.7,3.5,0.7,0.2;porzione:100
+Borragine|borrago;;;21,1.8,3,0.7,2,0.5,0.2;porzione:150
+Ortica|ortiche;;;42,2.7,7,0.1,6.9,0.3,0.01;porzione:100
+Fiori di zucca|fiori di zucchina;;;12,1.7,0.5,0.4,0.9,0.5,0;porzione:80
+Piattoni|fagiolini piattoni,taccole piatte;;;31,2,5,0.2,3,2,0;porzione:200
+Topinambur|carciofo di gerusalemme;;;73,2,15,0,1.6,9.6,0;porzione:150
+Manioca|cassava,yuca;;;160,1.4,38,0.3,1.8,1.7,0.03;porzione:150
+Okra|gombo;;;33,1.9,4.2,0.2,3.2,1.5,0;porzione:150
+Broccolo romanesco|romanesco,cavolo romano;;;29,2.9,3,0.3,2.9,1.9,0.05;porzione:200
+Pomodori pelati|pelati,pomodoro in scatola;;;22,1.2,3.5,0.2,1.2,3.2,0.1;porzione:100
+Concentrato di pomodoro|triplo concentrato,doppio concentrato;;;82,4.3,15,0.5,4,12,0.15;cucchiaio:15
+Funghi porcini|porcini,porcino;;;26,3.9,1,0.7,2.5,1,0;porzione:150
+Funghi porcini secchi|porcini secchi;;;300,30,35,4,23,5,0.05;porzione:15
+Tartufo nero|tartufo;;;50,5.8,1,0.5,8,0.5,0;porzione:10
+Germogli di soia|germogli;;;30,3,3,0.2,1.8,2,0;porzione:100
+Germogli di bambù|bambu;;;27,2.6,3,0.3,2.2,3,0;porzione:100
+Alga nori|nori,alghe nori;;;306,41,15,3.7,36,0.5,1.3;foglio:3
+Alga wakame|wakame;;;45,3,9,0.6,0.5,0.7,2.2;porzione:20
+Carciofini sott'olio|carciofini;;;130,2.5,4,11,5,1,1.5;porzione:50
+Funghi sott'olio|funghetti sott'olio;;;110,2.5,3,10,3,1,1.5;porzione:50
+Melanzane sott'olio|melanzane sottolio;;;140,1.3,5,13,3,3,1.8;porzione:50
+Olive taggiasche|taggiasche;;;250,1.5,3,25,4,0.5,3;porzione:30
+Minestrone surgelato|verdure per minestrone,verdure miste surgelate;;;40,2,6,0.3,2.8,2.5,0.1;porzione:200
+# ---- legumi e vegetali proteici
+Cicerchie secche|cicerchia;;;335,27,48,2,15,3,0;porzione:50
+Borlotti in scatola|fagioli borlotti in scatola;;;90,6,14,0.5,5.5,0.5,0.6;porzione:150
+Cannellini in scatola|fagioli cannellini in scatola;;;85,6,13,0.4,5.5,0.5,0.6;porzione:150
+Piselli surgelati|pisellini surgelati;;;70,5,10,0.4,5,4,0.05;porzione:150
+Tofu affumicato|tofu smoked;;;160,17,2,9,2,0.5,1.2;porzione:100
+!Pasta di lenticchie|pasta di lenticchie rosse;;;340,25,50,2,10,2,0.02;porzione:80
+Pasta di ceci|pasta ai ceci;;;350,20,52,6,11,4,0.05;porzione:80
+# ---- cereali, pasta, riso
+Pasta di lenticchie rosse|pasta di lenticchie,fusilli di lenticchie;;;340,25,50,2,10,2,0.02;porzione:80
+Pasta di farro|spaghetti di farro,penne di farro;;;345,14,66,2.4,7,2.5,0;porzione:80
+Pasta di kamut|pasta khorasan;;;355,14.5,70,2.2,5,3,0;porzione:80
+Riso venere|riso nero;;;340,8.5,68,3,4.5,1,0;porzione:80
+Riso rosso|riso rosso integrale;;;345,8,72,2.8,4,1,0;porzione:80
+!Riso parboiled|parboiled;;;340,7.5,77,0.6,1.5,0.3,0;porzione:80
+Riso per risotti|riso arborio,riso carnaroli,arborio,carnaroli,vialone nano;;;345,6.7,79,0.4,1,0.2,0;porzione:80
+Gnocchi di semola|gnocchi alla romana crudi;;;180,5,32,3,2,1,0.6;porzione:200
+Pasta sfoglia|sfoglia,rotolo di sfoglia;;;385,5.5,37,24,1.6,1.5,0.9;rotolo:230
+Pasta frolla|frolla;;;450,6,56,22,1.8,18,0.4;porzione:60
+Impasto per pizza|impasto pizza,base per pizza;;;250,7.5,48,3,2.2,1.5,1.2;panetto:250
+Farina di farro|farina farro;;;338,14,63,2.4,8,3,0;porzione:50
+Farina di mandorle|mandorle tritate,farina di mandorla;;;600,22,7,52,11,4,0;porzione:30
+Fecola di patate|fecola;;;343,0.3,85,0.1,0.5,0,0.02;cucchiaio:10
+Lievito di birra|lievito fresco;;;105,12,8,1.5,7,0,0.1;cubetto:25
+Lievito alimentare in scaglie|lievito alimentare,nutritional yeast;;;380,50,20,5,20,3,0.3;cucchiaio:5
+Kamut in chicchi|kamut,grano khorasan;;;337,14.5,62,2.1,9,3,0;porzione:70
+Avena in chicchi|avena decorticata;;;360,13,56,7,10,1,0;porzione:70
+Cereali integrali da colazione|cereali integrali,flakes integrali;;;350,10,68,2.5,12,14,0.8;porzione:40
+Cereali al cioccolato|cereali al cacao,palline al cioccolato;;;390,8,76,5,5,28,0.6;porzione:40
+# ---- pane
+Pane di Altamura|pane pugliese,pane di semola;;;265,9,54,1,3,1.5,1.5;fetta:50
+Pane toscano|pane sciapo,pane senza sale;;;270,8.5,57,0.5,3,1.5,0.02;fetta:50
+Ciabatta|pane ciabatta;;;270,8.5,52,2.5,2.5,2,1.5;panino:90
+!Rosetta|michetta,rosette;;;290,9,58,2,3,2,1.5;rosetta:60
+Panino all'olio|pane all'olio;;;310,8.5,52,7.5,2.5,2,1.4;panino:70
+Pane al latte|panino al latte,panini al latte;;;320,9,53,8,2,9,1;panino:45
+Pane per hamburger|panino per hamburger,burger bun;;;290,9,50,5.5,2.5,6,1.1;panino:80
+Pane per hot dog|panino per hot dog;;;285,9,50,5,2.5,6,1.1;panino:60
+Friselle|frisella,freselle;;;360,12,70,3,5,2,1.5;pezzo:60
+# ---- carne
+Fiorentina|bistecca alla fiorentina,costata alla fiorentina;;;180,21,0,10.5,0,0,0.15;porzione:300
+Filetto di manzo|filetto;;;140,21,0,6,0,0,0.14;filetto:150
+Costata di manzo|costata,entrecote,controfiletto;;;195,21,0,12,0,0,0.15;porzione:250
+Arista di maiale|arista,carré di maiale;;;160,21,0,8.5,0,0,0.15;porzione:150
+Capocollo fresco|coppa di maiale fresca;;;215,18,0,16,0,0,0.2;porzione:150
+Piccione|colombaccio;;;210,20,0,14,0,0,0.2;porzione:150
+Lingua di manzo|lingua salmistrata;;;225,15,3.7,16,0,0,0.2;porzione:100
+Cuore di bovino|cuore;;;110,17.7,0.1,3.9,0,0,0.25;porzione:120
+Fegato di vitello|fegato;;;140,20,4,4.5,0,0,0.2;porzione:120
+Fuso di pollo|fusi di pollo,coscetta di pollo;;;140,19,0,7,0,0,0.25;pezzo:100
+Cotoletta di pollo panata|cotoletta di pollo,milanese di pollo;;;230,18,14,11,1,0.8,1.1;cotoletta:120
+Hamburger di pollo|burger di pollo;;;170,17,3,10,0.5,0.5,1;hamburger:100
+Hamburger di tacchino|burger di tacchino;;;165,18,2,9.5,0.5,0.5,1;hamburger:100
+Arrosticini|spiedini di pecora;;;230,18,0,17,0,0,0.8;pezzo:25
+Spiedini di carne|spiedino;;;200,18,2,13,0.3,0.5,0.8;pezzo:100
+Carne salada|carne salata trentina;;;110,23,0.5,2,0,0,4;porzione:80
+# ---- salumi
+Coppa|capocollo,coppa piacentina;;;400,24,0.5,33,0,0.5,4.5;fetta:15
+Salame piccante|salamino piccante,spianata calabra;;;430,22,1.5,37,0,1,4;fetta:7
+Finocchiona|salame al finocchio;;;400,23,1,34,0,1,3.8;fetta:10
+Soppressata|sopressa,soppressa veneta;;;420,22,1,36,0,0.5,3.8;fetta:10
+Lonzino|lonza stagionata;;;210,30,0.5,10,0,0.5,4.5;fetta:10
+Prosciutto di Praga|prosciutto affumicato cotto;;;160,19,1,9,0,1,2;fetta:25
+Prosciutto cotto sgrassato|cotto magro;;;115,20,1,3.5,0,1,1.9;fetta:20
+!Zampone|zampone di modena;;;320,22,0.5,26,0,0,3;fetta:50
+Salsiccia secca|salsiccia stagionata;;;430,24,1,37,0,0.5,4;porzione:50
+Ciccioli|sfrizzoli,cicoli;;;560,35,0,47,0,0,2.5;porzione:30
+# ---- formaggi
+!Emmental|emmenthal,formaggio coi buchi;;;380,28,0.1,30,0,0,0.5;fetta:25
+!Asiago|asiago dop;;;360,24,0.5,29,0,0.5,1.7;porzione:50
+Montasio|frico base;;;380,25,0.5,31,0,0.5,1.6;porzione:50
+!Provola|provola dolce,provola affumicata;;;340,25,1.5,26,0,1,1.8;porzione:50
+Caciocavallo|caciocavallo silano;;;390,28,1.5,30,0,1,2.3;porzione:50
+Pecorino sardo|fiore sardo;;;390,26,0.5,31,0,0.5,2;porzione:40
+Pecorino toscano|toscano dop;;;385,25,0.5,31,0,0.5,1.7;porzione:40
+Squacquerone|squaquerone;;;240,12,3,20,0,3,0.8;porzione:80
+Robiola|robiola fresca;;;270,12,2.5,24,0,2.5,0.8;porzione:80
+Ricotta di pecora|ricotta ovina;;;175,10,4,13,0,4,0.3;porzione:100
+Ricotta salata|ricotta stagionata;;;240,18,4,17,0,3,4;porzione:30
+Quark|formaggio quark magro;;;70,12,4,0.3,0,4,0.1;porzione:150
+Bitto|valtellina casera;;;400,26,1,32,0,0.5,1.8;porzione:40
+!Raclette|formaggio da raclette;;;355,24,0.5,28,0,0,1.8;porzione:60
+Mozzarella senza lattosio|mozzarella delattosata;;;245,18,0.5,19,0,0.5,0.6;mozzarella:125
+Stracciatella di burrata|stracciatella formaggio;;;300,10,2,28,0,2,0.6;porzione:60
+Piave|formaggio piave;;;390,26,0.5,31,0,0,1.8;porzione:40
+Halloumi|formaggio da griglia;;;320,22,2,25,0,2,2.8;porzione:80
+Paneer|formaggio indiano;;;300,19,4,23,0,3,0.1;porzione:100
+Formaggio grattugiato misto|grattugiato misto;;;400,33,1,29,0,0.5,1.8;cucchiaio:10
+# ---- latte e derivati
+Yogurt di soia|yogurt vegetale,yogurt soia bianco;;;50,4,2.5,2.3,1,2,0.1;vasetto:125
+Yogurt senza lattosio|yogurt delattosato;;;62,3.8,5,3.2,0,5,0.12;vasetto:125
+Yogurt proteico|yogurt high protein,proteico;;;65,10,4.5,0.5,0,4,0.12;vasetto:150
+Budino proteico|pudding proteico,high protein pudding;;;75,10,6,1.5,1,4,0.2;vasetto:200
+Panna acida|sour cream;;;195,2.5,4,19,0,4,0.1;cucchiaio:20
+Panna montata|panna montata zuccherata;;;340,2.2,10,32,0,10,0.05;porzione:30
+Uovo alla coque|uova alla coque;;;143,12.5,0.7,10,0,0.7,0.35;uovo:55
+# ---- pesce
+!Nasello|naselli;;;71,17,0,0.3,0,0,0.2;filetto:150
+!Platessa|passera di mare;;;83,16.5,0,1.9,0,0,0.3;filetto:150
+Cernia|cernie;;;118,17,0.5,2,0,0,0.2;porzione:150
+Dentice|dentici;;;101,16.7,0.7,3.5,0,0,0.2;porzione:150
+Sarago|saraghi;;;110,19,0,3.5,0,0,0.2;porzione:150
+Ricciola|ricciole;;;145,23,0,5,0,0,0.2;porzione:150
+Pesce San Pietro|san pietro;;;90,19,0,1.5,0,0,0.2;porzione:150
+Triglia|triglie;;;123,16,1,6.2,0,0,0.2;porzione:150
+Scorfano|scorfani;;;82,19,0,0.6,0,0,0.2;porzione:150
+Pagello|fragolino;;;105,17,1,3.5,0,0,0.2;porzione:150
+Sarde fresche|sardine fresche,sarda;;;129,20.8,1.5,4.5,0,0,0.2;porzione:150
+!Seppie|seppia;;;72,14,0.7,1.5,0,0,0.9;porzione:150
+!Totani|totano;;;70,13,1,1.5,0,0,0.4;porzione:150
+Moscardini|moscardino;;;73,14,1,1,0,0,0.5;porzione:150
+Scampi|scampo;;;85,18,1,0.8,0,0,0.5;porzione:100
+Cannocchie|canocchie;;;70,14,1,1,0,0,0.6;porzione:120
+Fasolari|fasolaro,cannolicchi;;;75,12,3,1.5,0,0,0.7;porzione:120
+Ricci di mare|polpa di riccio;;;120,13,3,6,0,0,1;porzione:30
+Baccalà ammollato|baccala,baccalà;;;95,21.6,0,1,0,0,2.5;porzione:150
+Pangasio|filetto di pangasio;;;90,15,0,3.5,0,0,0.9;filetto:150
+Anguilla|anguille,capitone;;;260,12,0.1,23,0,0,0.2;porzione:120
+Carpa|carpe;;;130,18,0,6,0,0,0.15;porzione:150
+Luccio|lucci;;;88,19,0,0.7,0,0,0.1;porzione:150
+Coregone|lavarello;;;130,19,0,6,0,0,0.15;porzione:150
+Pesce gatto|siluro;;;105,18,0,3,0,0,0.15;porzione:150
+Caviale|uova di storione;;;260,25,4,18,0,0,3.8;cucchiaino:5
+Uova di lompo|lompo;;;110,12,1.5,6.5,0,0,5;cucchiaino:5
+Bottarga|bottarga di muggine,bottarga di tonno;;;375,36,0,25,0,0,5;porzione:15
+Salmone in scatola|salmone al naturale;;;140,21,0,6,0,0,1;scatoletta:120
+Sgombro sott'olio|filetti di sgombro,sgombro in olio;;;230,23,0,15,0,0,1;scatoletta:90
+Cozze al naturale|cozze in scatola;;;80,12,3,2,0,0,0.9;porzione:100
+# ---- frutta secca e semi
+Mandorle pelate|mandorle sbucciate;;;615,22,8,52,10,4,0;porzione:30
+Semi misti|mix di semi;;;560,22,12,46,10,2,0.02;cucchiaio:10
+Crema di pistacchio|pasta di pistacchio spalmabile;;;570,12,35,42,3,32,0.15;cucchiaino:10
+Burro di anacardi|crema di anacardi;;;590,18,27,49,3,5,0.02;cucchiaino:10
+Frutta secca salata|mix aperitivo salato;;;600,20,18,50,7,4,1.2;porzione:30
+# ---- condimenti e salse
+Salsa barbecue|salsa bbq,bbq;;;170,1,40,0.6,1,33,2.2;cucchiaio:20
+Maionese leggera|maionese light;;;260,0.8,9,25,0.3,3,1.8;cucchiaio:15
+Salsa allo yogurt|salsa yogurt,salsa allo yoghurt;;;120,3,5,10,0.2,4,0.9;cucchiaio:20
+Glassa di aceto balsamico|glassa balsamica,crema di balsamico;;;225,0.5,53,0,0,48,0.1;cucchiaio:15
+Pesto rosso|pesto di pomodori secchi,pesto alla siciliana;;;350,6,9,32,3,6,2.5;porzione:40
+Sugo al basilico|sugo pronto al basilico;;;55,1.5,7,2.5,1.5,5,1;porzione:100
+Sugo all'arrabbiata|arrabbiata pronta;;;60,1.5,7,2.8,1.8,5,1.1;porzione:100
+Tabasco|salsa piccante;;;12,1,0.8,0.8,0.6,0.1,1.6;cucchiaino:5
+Wasabi|pasta di wasabi;;;290,2,40,10,6,15,6;cucchiaino:5
+Pasta di acciughe|pasta d'acciughe;;;200,18,0,14,0,0,15;cucchiaino:5
+Brodo vegetale|brodo di verdure;;;5,0.2,0.8,0.1,0,0.3,0.8;porzione:250
+Prezzemolo fresco|prezzemolo;;;36,3,2.5,0.8,3.3,0.9,0.14;porzione:5
+Salvia fresca|salvia;;;120,4,16,4,9,1,0.02;porzione:3
+Colla di pesce|gelatina in fogli;;;340,85,0,0,0,0,0.5;foglio:2
+Miele di castagno|miele scuro;;;305,0.5,76,0,0,70,0.02;cucchiaino:7
+# ---- dolci di base
+Crema pasticcera|crema pasticciera;;;165,4.5,23,6.5,0.2,17,0.1;porzione:80
+Cioccolato gianduia|gianduiotto,gianduia;;;545,7,52,34,4,47,0.1;pezzo:10
+Cioccolatini assortiti|cioccolatino,praline;;;540,6,54,33,3,48,0.15;pezzo:12
+Pan di Spagna confezionato|base per torta;;;360,7,60,10,1,35,0.5;porzione:50

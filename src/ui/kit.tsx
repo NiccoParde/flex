@@ -83,7 +83,7 @@ export function Row({
 export function Header({ title, right, sub, onBack }: { title?: ReactNode; right?: ReactNode; sub?: ReactNode; onBack?: () => void }) {
   const nav = useNav()
   return (
-    <div className="pt-safe sticky top-0 z-20 bg-black/85 backdrop-blur-xl">
+    <div className="pt-safe sticky top-0 z-20 bg-black">
       <div className="flex h-12 items-center gap-2 px-3">
         <button onClick={onBack ?? nav.pop} className="press -ml-1 flex h-10 w-10 items-center justify-center rounded-full">
           <ChevronLeft size={26} />
@@ -238,6 +238,17 @@ export function Sheet({
       return true
     })
   }, [open, onClose, nav])
+  // finché c'è un foglio aperto, sotto si fermano le animazioni continue (lo sfondo è sfocato)
+  useEffect(() => {
+    if (!open) return
+    const root = document.documentElement
+    root.dataset.sheet = String(Number(root.dataset.sheet ?? 0) + 1)
+    return () => {
+      const n = Number(root.dataset.sheet ?? 1) - 1
+      if (n > 0) root.dataset.sheet = String(n)
+      else delete root.dataset.sheet
+    }
+  }, [open])
   if (!open) return null
   return (
     <div className="fixed inset-0 z-50 flex items-end justify-center">

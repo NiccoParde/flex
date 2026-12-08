@@ -1,8 +1,8 @@
 # Flex
 
 Allenamento, alimentazione e corpo in un'unica app Android, offline-first, senza AI né account:
-ogni calcolo è deterministico e i dati restano sul telefono (SQLite). Internet serve solo per le foto delle ricette,
-le ricette di TheMealDB e i prodotti confezionati non ancora salvati.
+ogni calcolo è deterministico e i dati restano sul telefono (SQLite). Internet serve per le ricette (Giallo Zafferano)
+e per cercare i prodotti confezionati non ancora salvati.
 
 ## Avvio
 
@@ -21,14 +21,15 @@ npm run preview        # serve dist/
 | Schema PostgreSQL (server/sync) | `db/schema.postgres.sql` — pg_trgm, `search_foods()`, `e1rm()`, `detect_prs()`, `muscle_heatmap()` |
 | Database nel browser | `src/db/worker.ts` (sqlite-wasm su OPFS, fallback IndexedDB), `src/db/client.ts`, `src/db/repo.ts` |
 | Ricerca alimenti con refusi | FTS5 + trigrammi in `src/db/worker.ts`, ranking in `src/lib/rank.ts` |
+| Ricerca degli alimenti e porzioni | `src/lib/foodSearch.ts` (telefono, poi rete), `src/lib/nlp.ts` (frasi con quantità), `src/lib/portion.ts` (peso di un pezzo), `src/lib/baseFoods.ts` |
 | Open Food Facts (EAN + ricerca) | `src/lib/off.ts`, `src/lib/off-map.ts` — cache in `cached_foods` |
 | Scanner codici a barre | `src/lib/barcode.ts` (BarcodeDetector o ZXing, checksum GTIN) |
 | Pacchetto offline | `src/lib/pack.ts`, `scripts/build-pack.mjs`, `public/packs/manifest.json` |
 | 1RM, volume, record | `src/lib/training.ts` — salvataggio in `src/store.ts` → `repo.saveWorkout` |
 | Heatmap muscolare | `src/lib/heatmap.ts` (JSON) + `src/ui/heatmap/` (SVG fronte/retro) |
 | Voto dei pasti A–F | `src/lib/grade.ts`, `src/ui/Grade.tsx` |
-| Ricette | `src/lib/recipes.ts` (ricettario offline + TheMealDB), `src/lib/ingredients.ts`, `public/recipes/book.json` (generato), `src/screens/Recipes.tsx`, `Shopping.tsx` |
-| Riepiloghi (PDF, testo, CSV) | `src/lib/report.ts`, `src/lib/pdf.ts`, `src/screens/Summaries.tsx` |
+| Ricette | `src/lib/recipes.ts` (lettura di Giallo Zafferano), `src/lib/ingredients.ts` + `ingredients-it.txt`, `src/screens/Recipes.tsx`, `Shopping.tsx` |
+| Riepiloghi (PDF, PNG, testo, CSV) | `src/lib/report.ts`, `src/lib/pdf.ts`, `src/lib/reportImage.ts`, `src/screens/Summaries.tsx` |
 | Tendenze del peso e dispendio | `src/lib/trends.ts` |
 | Recupero, timer, galleria | `src/lib/recovery.ts`, `src/ui/IntervalTimer.tsx`, `src/ui/ExerciseGallery.tsx` |
 | Blocco privacy | `src/lib/lock.ts`, `src/ui/LockScreen.tsx` |
@@ -45,7 +46,7 @@ npm run preview        # serve dist/
 - **Record** (peso massimo, 1RM stimato, miglior serie, più ripetizioni): confronto con lo storico al salvataggio, riscaldamento escluso; la prima volta che si esegue un esercizio fissa la base.
 - **Heatmap**: +1 per serie al muscolo primario, +0,5 a ciascun secondario; intensità = min(1, serie a settimana ÷ 20) → 10 serie/sett. = 0,5. Periodi 7/30/90 giorni.
 - **Voto del pasto**: si parte da 62 punti e si aggiunge o toglie per proteine (rispetto alla quota del piano), frutta e verdura, fibre, zuccheri non da frutta e latte, grassi saturi, sale, dolci/snack/alcol/salumi e calorie attese per quel pasto. A ≥ 82, B ≥ 69, C ≥ 56, D ≥ 43, E ≥ 30, altrimenti F.
-- **Ricette**: le fonti non danno valori affidabili. Il tempo si ricava dai minuti scritti nel procedimento, la resa in porzioni dal peso degli ingredienti, i macro dalle quantità convertite in grammi × valori USDA. Sono stime, proporzionali alle porzioni scelte.
+- **Ricette**: porzioni, tempo e valori sono quelli pubblicati dal sito; se mancano si stimano dalle quantità convertite in grammi × valori USDA. Il peso di una porzione è sempre stimato.
 - **Dispendio reale**: calorie medie degli ultimi 28 giorni − andamento del peso × 7.700 kcal/kg; servono almeno 14 giorni di diario e 4 pesate su due settimane.
 - **Recupero muscolare**: ogni seduta lascia una fatica proporzionale alle serie (primario 1, secondari 0,5) che si esaurisce in 24–96 ore. Indicativo.
 
@@ -67,11 +68,11 @@ node scripts/build-recipe-ingredients.mjs --usda <cartella SR Legacy CSV> [--che
 # pacchetto di prova (poche centinaia di prodotti via API): è quello incluso nell'app
 node scripts/build-pack.mjs --sample 300 --out public/packs
 
-# ricettario offline → public/recipes/book.json (3.206 ricette)
-node scripts/fetch-wikibooks.mjs <cartella temporanea>
-node scripts/build-recipes.mjs <cartella temporanea> [--report]
+# alimenti di base aggiunti a mano (scripts/data/base-it.txt), senza doppioni
+node scripts/add-base-foods.mjs [--dry]
 
 # icone alternative, scorciatoie e alias nel manifest (dopo aver cambiato src/lib/appIcon.ts)
+node scripts/build-icon-paths.mjs
 python scripts/build-android-icons.py
 ```
 
@@ -91,7 +92,7 @@ cd android && ./gradlew assembleDebug   # → app/build/outputs/apk/debug/app-de
 
 Il percorso dell'SDK è in `android/local.properties`; `android.overridePathCheck=true` in
 `android/gradle.properties` serve perché il percorso del progetto contiene caratteri non ASCII.
-L'APK di debug compilato è anche in `Flex-Alpha-1.5-debug.apk` (versione in `src/lib/version.ts`, `android/app/build.gradle` e `package.json`: aggiornarle insieme a ogni modifica).
+L'APK di debug compilato è anche in `Flex-Alpha-1.6-debug.apk` (versione in `src/lib/version.ts`, `android/app/build.gradle` e `package.json`: aggiornarle insieme a ogni modifica).
 
 Configurato: tema nero, icone adattive a scelta (un `activity-alias` per combinazione), barre di sistema edge-to-edge,
 fotocamera, notifiche locali, Health Connect, passi (permesso Attività fisica), biometria, widget, scorciatoie,
@@ -113,11 +114,9 @@ Importa Hevy, Strong, Samsung Health, diari alimentari generici e misure; il for
 
 | Dati | Licenza |
 | --- | --- |
-| USDA FoodData Central, SR Legacy (nomi tradotti, porzioni italiane, valori degli ingredienti delle ricette) | CC0 / pubblico dominio |
-| Wikibooks, libri di cucina italiano e inglese (testi del ricettario incluso, adattati) | **CC BY-SA 4.0** — © autori di Wikibooks: attribuzione e stessa licenza per `book.json` |
-| Foto delle ricette di Wikibooks (Wikimedia, caricate online, non incluse) | licenza propria di ogni file |
+| USDA FoodData Central, SR Legacy (nomi tradotti, porzioni italiane, valori degli ingredienti per le stime delle ricette) | CC0 / pubblico dominio |
+| Giallo Zafferano (ricette e foto, lette quando si cercano, non incluse nell'app) | contenuti dell'editore, uso privato e non commerciale: **per distribuire l'app serve il consenso dell'editore** |
 | Icone alternative e scorciatoie: tracciati Lucide | ISC |
-| TheMealDB (ricette e foto, scaricate quando si cerca, non incluse nell'app) | chiave di prova "1": solo sviluppo e studio; **per pubblicare sull'app store serve la chiave da sostenitore** |
 | Valori nutrizionali degli alimenti curati: riferimento CREA "Tabelle di composizione degli alimenti" | compilati a mano |
 | Open Food Facts (prodotti, codici a barre, pacchetto offline) | ODbL 1.0 — © contributori Open Food Facts |
 | hasaneyldrm/exercises-dataset (testi, muscoli, istruzioni in italiano) | MIT — le GIF di Gym visual **non** sono incluse |

@@ -2,6 +2,7 @@ import { useStore, type State } from '../store'
 import { APP_VERSION } from './version'
 import { saveTextFile } from './files'
 import { exportMedia, importMedia } from './media'
+import { upgradeKitchen, upgradeTastes } from './upgrade'
 
 /** Backup completo (JSON). Accetta anche i backup della versione 1.0 (app: "forma"). */
 export async function exportBackup() {
@@ -22,5 +23,9 @@ export async function importBackup(text: string) {
   if (media && typeof media === 'object') await importMedia(media as Record<string, string>)
   const cur = useStore.getState().settings
   const settings = rest.settings ? { ...cur, ...rest.settings, notif: { ...cur.notif, ...rest.settings.notif }, macro: { ...cur.macro, ...rest.settings.macro }, vol: { ...cur.vol, ...rest.settings.vol } } : cur
-  useStore.getState().importData({ ...(rest as Partial<State>), settings, onboarded: true })
+  const data = rest as Partial<State>
+  // i backup fino alla 1.5 usano il vecchio formato di dispensa e gusti
+  if (data.kitchen) data.kitchen = upgradeKitchen(data.kitchen)
+  if (data.tastes) data.tastes = upgradeTastes(data.tastes)
+  useStore.getState().importData({ ...data, settings, onboarded: true })
 }

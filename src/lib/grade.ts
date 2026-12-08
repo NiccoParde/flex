@@ -9,11 +9,11 @@ import type { Food, Goal, Meal, Targets } from './types'
 export type GradeId = 'A' | 'B' | 'C' | 'D' | 'E' | 'F'
 
 export const GRADES: Record<GradeId, { label: string; color: string; ink: string; min: number }> = {
-  A: { label: 'Eccellente', color: '#6ee79a', ink: '#06240f', min: 82 },
-  B: { label: 'Buono', color: '#1c8a4b', ink: '#ffffff', min: 69 },
-  C: { label: 'Discreto', color: '#f5c518', ink: '#251d00', min: 56 },
-  D: { label: 'Migliorabile', color: '#ff8a1f', ink: '#2a1300', min: 43 },
-  E: { label: 'Scarso', color: '#e5383b', ink: '#ffffff', min: 30 },
+  A: { label: 'Eccellente', color: '#0b7a3e', ink: '#ffffff', min: 82 },
+  B: { label: 'Buono', color: '#4d9221', ink: '#ffffff', min: 69 },
+  C: { label: 'Discreto', color: '#b98900', ink: '#ffffff', min: 56 },
+  D: { label: 'Migliorabile', color: '#d9640a', ink: '#ffffff', min: 43 },
+  E: { label: 'Scarso', color: '#d32f33', ink: '#ffffff', min: 30 },
   F: { label: 'Pessimo', color: '#8e1538', ink: '#ffffff', min: 0 },
 }
 export const GRADE_IDS = Object.keys(GRADES) as GradeId[]

@@ -36,7 +36,7 @@ const PARTS: Part[] = [
       'In alto l’anello delle attività: passi o minuti di allenamento, alimentazione e sonno.',
       'Seguono calorie rimanenti, carboidrati, proteine e grassi.',
       'Azioni rapide: pasto, allenamento, peso e sezione Corpo.',
-      'In fondo acqua, riquadro Corpo e andamento della settimana.',
+      'In fondo acqua, riquadro Corpo, andamento della settimana, ricette e lista della spesa.',
     ],
   },
   {
@@ -75,7 +75,7 @@ const PARTS: Part[] = [
     color: '#ffa53d',
     image: 'cibo',
     points: [
-      'Un alimento si può scrivere, cercare nei database, inquadrare con il codice a barre o scegliere tra i pasti fuori casa.',
+      '«Cerca» riconosce uno o più alimenti scritti a testo e li cerca sul telefono e in rete; si può anche inquadrare il codice a barre o scegliere tra i pasti fuori casa.',
       '«Piatto composto» calcola i valori per 100 g da ingredienti crudi e peso finale cotto.',
       'Ogni pasto ha un orario; se ne possono aggiungere altri oltre ai quattro principali.',
       'Sono riportati carboidrati, proteine, grassi, fibre, zuccheri, saturi e sale.',
@@ -102,12 +102,12 @@ const PARTS: Part[] = [
     color: '#ff9f2f',
     image: 'ricette',
     points: [
-      'Le ricette sono incluse nell’app, in italiano e in inglese (Wikibooks), con altre da TheMealDB quando c’è connessione.',
+      'Le ricette si consultano su Giallo Zafferano: serve la connessione. Il procedimento si legge sul sito.',
       'Compaiono per prime quelle coerenti con i gusti indicati, modificabili dalle impostazioni.',
       'La dispensa accetta una data di scadenza e la dicitura «quasi esaurito».',
       'Si parte sempre da una porzione, fino a 12: dosi, peso e lista della spesa si adattano.',
-      'La lista della spesa riunisce gli ingredienti mancanti delle ricette pianificate e gli alimenti in esaurimento.',
-      'Quantità, tempi e valori nutrizionali sono stime.',
+      'La lista della spesa riunisce gli ingredienti mancanti delle ricette pianificate e gli alimenti in esaurimento. «Articolo» cerca e aggiunge una voce; scorrendo a sinistra si elimina.',
+      'Valori e peso sono quelli del sito oppure stime di Flex.',
     ],
   },
   {
@@ -119,7 +119,7 @@ const PARTS: Part[] = [
     points: [
       'Il modello 3D si ruota con il dito o si porta in vista frontale, laterale o posteriore; la fiamma attiva la mappa del carico muscolare.',
       '«Misurazione» registra peso, circonferenze (anche destra e sinistra), composizione e foto.',
-      '«Dove misurare» mostra il punto esatto di ogni circonferenza.',
+      'Dentro «Misurazione», «Dove misurare» mostra il punto esatto di ogni circonferenza.',
       'Il grafico del peso include le medie a 7 e 14 giorni.',
       'Con almeno due settimane di diario e di pesate Flex stima il dispendio reale, utilizzabile per gli obiettivi.',
       'Un avviso segnala un peso fermo da settimane o un calo troppo rapido.',
@@ -135,7 +135,7 @@ const PARTS: Part[] = [
       'Dati personali, obiettivo, ritmo e intolleranze.',
       'Calorie e macronutrienti sono calcolati da Flex e modificabili a mano.',
       'I profili «Viaggio» e «Infortunio», nelle impostazioni, adattano gli obiettivi senza toccare lo storico.',
-      'I riepiloghi di settimana, mese e anno si condividono in PDF, testo o CSV.',
+      'I riepiloghi di settimana, mese e anno si condividono in PDF, immagine PNG, testo o CSV; «Figura corpo» aggiunge la figura con i muscoli allenati.',
       'Gli obiettivi coprono allenamenti, forza, passi, alimentazione, cucina e corpo, con livelli crescenti.',
     ],
   },
@@ -169,7 +169,7 @@ const PARTS: Part[] = [
     color: '#338ced',
     points: [
       'I dati restano sul telefono: nessun account e nessuna intelligenza artificiale.',
-      'La connessione serve solo per i prodotti confezionati e le ricette online.',
+      'La connessione serve per le ricette e per la ricerca dei prodotti in rete.',
       'Il blocco privacy protegge l’app con PIN, impronta o volto.',
       'È consigliato esportare periodicamente un backup: disinstallando l’app i dati vengono persi.',
       'Si possono importare file CSV da Hevy, Strong, Samsung Health e altri diari.',

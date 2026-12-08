@@ -1,4 +1,5 @@
-import { BicepsFlexed, ChevronRight, Dumbbell, Flame, Footprints, Moon, Plus, Scale, User, Utensils } from 'lucide-react'
+import { useShallow } from 'zustand/react/shallow'
+import { BicepsFlexed, ChefHat, ChevronRight, Dumbbell, Flame, Footprints, Moon, Plus, Scale, ShoppingCart, User, Utensils } from 'lucide-react'
 import Avatar from '../ui/Avatar'
 import { APP_NAME } from '../lib/version'
 import { useMemo, useState } from 'react'
@@ -14,13 +15,17 @@ import { Btn, Card, cx, NumField, Ring, SectionTitle, Sheet, Tile } from '../ui/
 import { Rings } from '../ui/extras'
 import WaterCard from '../ui/WaterCard'
 import AddFood from './AddFood'
+import Recipes from './Recipes'
+import Shopping from './Shopping'
+import { shoppingList } from '../lib/recipes'
 import ActiveWorkout from './ActiveWorkout'
 import { WeightSheet } from './Body'
 import WorkoutDetail from './WorkoutDetail'
 
 export default function Today() {
   const nav = useNav()
-  const s = useStore()
+  // solo i dati usati qui: le altre modifiche non ridisegnano la Home
+  const s = useStore(useShallow((x) => ({ log: x.log, targets: x.targets, steps: x.steps, workouts: x.workouts, active: x.active, settings: x.settings, profile: x.profile, sleep: x.sleep, body: x.body, kitchen: x.kitchen, routines: x.routines, setSleep: x.setSleep, setSteps: x.setSteps })))
   const today = dayKey()
   const tot = dayTotals(s.log, today)
   const t = s.targets
@@ -66,6 +71,7 @@ export default function Today() {
   )
 
   const last = s.workouts[s.workouts.length - 1]
+  const toBuy = shoppingList(s.kitchen).filter((i) => !s.kitchen.checked.includes(i.id)).length
   const hello = new Date().getHours() < 13 ? 'Buongiorno' : new Date().getHours() < 18 ? 'Buon pomeriggio' : 'Buonasera'
 
   const quick = [
@@ -178,7 +184,7 @@ export default function Today() {
 
       {/* acqua */}
       <SectionTitle>Acqua</SectionTitle>
-      <WaterCard date={today} compact />
+      <WaterCard date={today} />
 
       {/* corpo */}
       <Card className="mt-3" onClick={() => nav.setTab('corpo')}>
@@ -262,10 +268,24 @@ export default function Today() {
 
       <button
         onClick={() => nav.push(<AddFood meal={guessMeal()} date={today} />)}
-        className="press mt-6 mb-6 flex w-full items-center justify-center gap-2 rounded-full border border-line py-3.5 text-[14px] font-semibold"
+        className="press mt-6 flex w-full items-center justify-center gap-2 rounded-full border border-line py-3.5 text-[14px] font-semibold"
       >
         <Plus size={18} /> Aggiungi cosa hai mangiato
       </button>
+
+      <SectionTitle>Accesso rapido</SectionTitle>
+      <div className="mb-6 grid grid-cols-2 gap-3">
+        <Card onClick={() => nav.push(<Recipes />)}>
+          <Tile icon={ChefHat} color="#ff9f2f" size={40} />
+          <div className="mt-3 text-[15px] font-semibold">Ricette</div>
+          <div className="text-[12.5px] text-mute">Per te e dalla dispensa</div>
+        </Card>
+        <Card onClick={() => nav.push(<Shopping />)}>
+          <Tile icon={ShoppingCart} color="#2fd27a" size={40} />
+          <div className="mt-3 text-[15px] font-semibold">Lista della spesa</div>
+          <div className="num text-[12.5px] text-mute">{toBuy === 0 ? 'Nessuna voce' : toBuy === 1 ? '1 voce' : `${toBuy} voci`}</div>
+        </Card>
+      </div>
 
       </div>
 

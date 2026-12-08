@@ -1,4 +1,5 @@
 import { catOf } from './cats'
+import { unitPortion } from './portion'
 import type { Food, Meal } from './types'
 
 /* ------------------------------------------------------------------ */
@@ -25,7 +26,7 @@ export const stem = (t: string) => (t.length > 3 ? t.replace(/[aeiou]+$/, '') : 
 
 const tokens = (s: string) =>
   norm(s)
-    .replace(/[.,]/g, ' ')
+    .replace(/(?<!\d)[.,]|[.,](?!\d)/g, ' ')
     .split(' ')
     .filter((t) => t && !STOP.has(t))
     .map(stem)
@@ -54,6 +55,11 @@ const index = () =>
 const tokMatch = (q: string, c: string) => q === c || (q.length >= 4 && c.startsWith(q)) || (c.length >= 4 && q.startsWith(c))
 
 const scoreCand = (qToks: string[], qFull: string, cand: Indexed['cands'][number]) => {
+  // una percentuale che l'alimento non riporta non deve penalizzarlo ("latte 1,5%")
+  if (qToks.some((q) => q.endsWith('%') && !cand.toks.includes(q))) {
+    qToks = qToks.filter((q) => !q.endsWith('%') || cand.toks.includes(q))
+    qFull = qFull.replace(/\s*[\d.,]+\s*%/g, '').trim()
+  }
   if (!qToks.length || !cand.toks.length) return 0
   // corrispondenza esatta: vince sempre su una semplice parola che inizia uguale ("caffè" ≠ "caffellatte")
   if (qFull === cand.full) return 110
@@ -137,7 +143,7 @@ export interface ParsedItem {
   meal?: Meal
 }
 
-const NUM_RE = /(\d+(?:[.,]\d+)?)/
+const NUM_RE = /(\d+(?:[.,]\d+)?)(?![\d.,]*\s*%)/
 
 function extractQty(chunk: string) {
   let s = ' ' + norm(chunk) + ' '
@@ -154,7 +160,7 @@ function extractQty(chunk: string) {
 
   // numero (cifre o parole)
   const nm = s.match(NUM_RE)
-  if (nm) {
+  if (nm && Number(nm[1].replace(',', '.')) > 0) {
     qty = Number(nm[1].replace(',', '.'))
     s = s.replace(nm[0], ' ')
   } else {
@@ -214,9 +220,21 @@ function resolveGrams(food: Food, q: ReturnType<typeof extractQty>) {
     const g = GENERIC[q.unit]
     if (g) return { grams: n * g * q.mult, label: `${fmtQ(n)} ${q.unitWord}` }
   }
-  const p = portions[0]
+  // senza un numero: un pezzo medio, altrimenti 100 g
+  const unit = unitPortion(food)
+  if (!unit && q.qty == null) return { grams: 100 * q.mult, label: `${Math.round(100 * q.mult)} g` }
+  const p = unit ?? portions[0]
   const sz = q.mult !== 1 ? (q.mult < 1 ? ' piccola' : ' abbondante') : ''
   return { grams: n * p.g * q.mult, label: `${fmtQ(n)} ${p.label}${sz}` }
+}
+
+/** grammi per un alimento scelto a mano, se nel testo c'era una quantità ("2 uova", "80 g di pasta") */
+export function gramsFor(text: string, food: Food) {
+  const q = extractQty(text)
+  if (q.qty == null && q.grams == null && !q.unit && q.mult === 1) return undefined
+  // un numero enorme o zero senza unità è parte del nome ("coca cola 330", "birra 0,0")
+  if (q.grams == null && q.qty != null && (q.qty <= 0 || q.qty > 30)) return undefined
+  return Math.round(resolveGrams(food, q).grams)
 }
 
 const fmtQ = (n: number) => (n === 0.5 ? '½' : String(n).replace('.', ','))
@@ -293,7 +311,9 @@ export function parseFoodText(text: string, extra: Food[] = []): ParsedItem[] {
       const onlyE = /\s(?:e|ed)\s/i.test(part) && !/\s(?:con|insieme a)\s/i.test(part)
       const newQty = sub.slice(1).every((x) => /^\s*(?:\d|(?:un|uno|una|mezzo|mezza|due|tre|quattro|cinque|qualche)\b)/i.test(x))
       const clear = items.length === sub.length && items.every((i) => i.score >= 85)
-      const split = items.length > 1 && !exact && (((newQty || clear) && onlyE) || (!!whole && whole.score < 75 && avg > whole.score) || (!whole && true))
+      // il nome intero copre solo in parte il testo, mentre i pezzi sono alimenti chiari
+      const partial = clear && !!whole && whole.score < 90 && avg > whole.score + 8
+      const split = items.length > 1 && !exact && (((newQty || clear) && onlyE) || partial || (!!whole && whole.score < 75 && avg > whole.score) || !whole)
       if (split) {
         items.forEach((i) => out.push({ ...i, meal }))
         continue

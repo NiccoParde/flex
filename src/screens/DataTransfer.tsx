@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow'
 import { CheckCircle2, ChevronRight, FileSpreadsheet, FileUp, TriangleAlert } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useStore } from '../store'
@@ -12,7 +13,7 @@ const day = () => new Date().toISOString().slice(0, 10)
 /** Esporta / importa CSV (diario, allenamenti, corpo) */
 export default function DataSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
   const [tab, setTab] = useState<'export' | 'import'>('export')
-  const { log, workouts, body, appendData } = useStore()
+  const { log, workouts, body, appendData } = useStore(useShallow((x) => ({ log: x.log, workouts: x.workouts, body: x.body, appendData: x.appendData })))
   const exs = useExDB()
   const [res, setRes] = useState<ImportResult | null>(null)
   const [err, setErr] = useState('')
@@ -93,7 +94,7 @@ export default function DataSheet({ open, onClose }: { open: boolean; onClose: (
             <Tile icon={FileUp} color="#8f7bff" size={34} />
             <div className="flex-1">
               <div className="text-[15px] font-semibold">Scegli un file CSV</div>
-              <div className="text-[12.5px] text-mute">Hevy · Strong · Samsung Health · diario cibo · misure</div>
+              <div className="text-[12.5px] text-mute">Hevy · Strong · Samsung Health · Diario cibo · Misure</div>
             </div>
           </button>
           <input ref={file} type="file" accept=".csv,text/csv,text/comma-separated-values,application/vnd.ms-excel,text/plain" hidden onChange={(e) => e.target.files?.[0] && pick(e.target.files[0])} />

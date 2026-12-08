@@ -96,7 +96,7 @@ const RULES: [CatId, RegExp][] = [
   ['dolci', /tiramis|panettone|pandoro|colomba|\btort[ae]\b|cheesecake|cannol|\bsfogliatell|\bbaba\b|pasticc|crema (pasticcera|catalana)|budino|panna cotta|\bmousse|strudel|\bcornett[oi]|croissant|brioche|krapfen|bomboloni?|ciambell|donut|muffin|brownie|pancake|waffle|frittelle|crepes|\bcrepe|castagnaccio|zeppol|\bcenci|chiacchier|torrone|panforte|\bbigne|profiterol|macaron|zabaione|zuccotto|(?<!acqua )\bdolce\b|\bdolci\b|\bdessert|pasta frolla|creme caramel|\bpie\b|pudding|danish|\bgelatina\b|\bpastiera|\bsbrisolona|\bcrostata|\bamaretti|\bbab[aà]\b|\bcake\b|\bcupcake|\bfrollin[oi] ripien|\bcobbler/],
   ['biscotti', /biscott|\bfrollin|wafer|merendin|plumcake|pan di stelle|\boreo|\bcookie|savoiardi|cantucci|\bamaretti|baci di dama|krumiri|tegolin|\bcrackers? dolc|barretta (ai |di |d')?(cereali|avena|muesli|frutta)|\bgranola bar|cereali (soffiati )?(al cioccolato|glassati)|\bcereal bar/],
   ['snack', /popcorn|\bpatatin|\bchips\b|pretzel/],
-  ['cioccolato', /cioccolat|\bcacao|nutella|crema (spalmabile|alle nocciole|gianduia)|gianduia|\bcaramell(e|a|o)\b|\bcandy|gommos|liquirizia|zucchero filato|marshmallow|\bpralin|\bbaci\b|\bconfett|chewing|gomme da masticare|mentine|bonbon|cioccolatin|\bkinder|\bferrero|\bsnickers|\bmars\b|\bbounty|\btwix|\bm&m|\bchocolate|\bsweets\b|\bcaramel|\blollipop|\blecca/],
+  ['cioccolato', /cioccolat|\bcacao|nutella|crema (spalmabile|alle nocciole|gianduia)|gianduia|\bcaramell(e|a|o)\b|\bcandy|gommos|liquirizia|zucchero filato|marshmallow|\bpralin|\bbaci\b|\bconfett|chewing|gomme da masticare|\bmentine|bonbon|cioccolatin|\bkinder|\bferrero|\bsnickers|\bmars\b|\bbounty|\btwix|\bm&m|\bchocolate|\bsweets\b|\bcaramel|\blollipop|\blecca/],
   ['integratori', /\bbarretta\b/],
   ['salumi', /affettat|prosciutt|\bsalam[ei]\b|\bsalami\b|bresaol|mortadell|\bspeck|pancett|guanciale|\bcoppa\b|\bnduja|\blardo|wurstel|wuerstel|salsicc|cotechino|zampone|\bbacon\b|soppressat|capocollo|culatello|porchetta|finocchiona|kielbasa|bratwurst|chorizo|pastrami|pepperoni|salumi|luncheon|\bpate\b|foie gras|\blardons|\bhot dog|fesa di tacchino|\bham\b|\bsausage/],
   ['formaggi', /formagg|edamer|mozzarell|parmigian|\bgrana\b|pecorin|ricott|gorgonzol|mascarpon|provol|scamorz|fontina|asiago|taleggio|stracchin|crescenza|burrata|emmental|gouda|\bbrie\b|camembert|cheddar|\bedam\b|\bfeta\b|philadelphia|caprino|robiola|stracciatell|\bcacio\b|quartirolo|montasio|\bswiss cheese|cottage|fiocchi di latte|halloumi|paneer|sottilett|galbanino|bel paese|creme fraiche|\bquark|primosale|caciocavallo|\bcheese|\bgruyere|\broquefort|\bgrana padano|\bpecorino|\bmanchego|\bparmesan|\bmonterey|\bcolby|\bprovolone|\bmuenster|\bneufchatel|\bfromage/],
@@ -142,6 +142,25 @@ setCat('salse', ['Tzatziki', 'Baba ganoush'])
 setCat('biscotti', ['Stroopwafel'])
 setCat('cereali', ["Porridge d'avena con latte"])
 
+// alimenti di base che il nome da solo non colloca (valgono anche con "crudo", "cotto"...)
+setCat('frutta', ['Pesca', 'Pesche noci', 'Mapo', 'Alchechengi', 'Kumquat', 'Lime', 'Melograno', 'Papaya', 'Platano da cuocere'])
+setCat('verdura', ['Tarassaco', 'Piattoni', 'Manioca', 'Tartufo nero', 'Alga nori', 'Alga wakame', 'Bietole', 'Finferli', 'Indivia', 'Indivia belga', 'Pak choi', 'Pastinaca', 'Rafano', 'Spugnole', 'Taccole'])
+setCat('pesce', ['Ricciola', 'Pagello', 'Sarde fresche', 'Moscardini', 'Cannocchie', 'Fasolari', 'Ricci di mare', 'Coregone', 'Bottarga', 'Totani', 'Uova di lompo', 'Lampuga', 'Molva', 'Ombrina', 'Palombo', 'Rana pescatrice', 'Rombo', 'Sashimi', 'Storione', 'Tonnetto striato'])
+setCat('carne', ['Fiorentina', 'Arrosticini', 'Arrosto', 'Rognone', 'Capra'])
+setCat('salumi', ['Lonzino', 'Ciccioli', 'Salamino piccante', 'Sanguinaccio'])
+setCat('formaggi', ['Squacquerone', 'Bitto', 'Piave', 'Caciotta', 'Groviera', 'Limburger', 'Munster', 'Raclette'])
+setCat('pane', ['Friselle', 'Chapati', 'Rosetta'])
+setCat('pasta', ['Cuscus', 'Soba', 'Somen secchi', 'Riso per risotti'])
+setCat('dolci', ['Pan di Spagna', 'Pan di Spagna confezionato'])
+setCat('salse', ['Pasta di acciughe', "Sugo all'arrabbiata", 'Salsa allo yogurt', 'Guacamole', 'Tahina', 'Miso'])
+setCat('cereali', ['Cereali al cioccolato', 'Triticale', 'Tapioca'])
+setCat('altro', ['Lievito di birra', 'Colla di pesce'])
+setCat('integratori', ['Omega 3', 'Proteine vegetali'])
+setCat('spirits', ['Bitter', 'Sakè'])
+setCat('bibite', ['Gassosa'])
+setCat('latte', ['Latticello'])
+setCat('piatti', ['Gyoza', 'Ramen'])
+
 const cache = new Map<string, CatId>()
 
 /** Classifica per nome (e sinonimi). `fallback` = etichetta/ID già noto, usato solo se il nome non basta. */
@@ -150,7 +169,7 @@ export function classify(name: string, fallback?: string | null): CatId {
   const hit = cache.get(key)
   if (hit) return hit
   const t = norm(name)
-  const forced = OVERRIDE.get(t)
+  const forced = OVERRIDE.get(t) ?? OVERRIDE.get(t.replace(/ (crud[oaie]|cott[oaie]|lessat[oaie]|arrosto|fritto|affumicato|secchi)$/, ''))
   if (forced) return forced
   let out: CatId | undefined
   for (const [id, re] of RULES) {

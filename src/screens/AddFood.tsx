@@ -1,22 +1,24 @@
-import { Camera, Check, ChevronDown, CircleHelp, Globe, Loader2, PenLine, Plus, ScanBarcode, Search, Smartphone, Sparkles, WifiOff, X } from 'lucide-react'
+import { Camera, Check, ChevronDown, CircleHelp, Globe, Loader2, PenLine, Plus, ScanBarcode, Search, Smartphone, WifiOff, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNav } from '../nav'
 import { useStore } from '../store'
-import { foodsByIds, searchFoodsLocal } from '../db/repo'
+import { foodsByIds } from '../db/repo'
 import { isValidGtin, normalizeGtin, startScanner } from '../lib/barcode'
 import { fmtN, scaleN, sumN, uid } from '../lib/calc'
-import { parseFoodText, queryTerms, type ParsedItem } from '../lib/nlp'
-import { lookupBarcode, searchOFF } from '../lib/off'
+import { dedupeFoods, localFoods, onlineFoods, type OnlineResult } from '../lib/foodSearch'
+import { gramsFor, norm, parseFoodText, queryTerms, searchLocal, stem, type ParsedItem } from '../lib/nlp'
+import { lookupBarcode } from '../lib/off'
+import { defaultGrams, unitPortion } from '../lib/portion'
 import { success } from '../lib/native'
 import type { Food, Meal } from '../lib/types'
-import { CATS, classify } from '../lib/cats'
+import { CATS, catOf, classify } from '../lib/cats'
 import { Btn, cap, cx, Header, IconDot, NumField, Segmented, Sheet } from '../ui/kit'
 import { MEAL_LABEL } from '../lib/meals'
 import Presets from './Presets'
 import { CatDot, CatPicker } from '../ui/cat-icons'
 import FoodSheet, { MEALS } from './FoodSheet'
 
-type Mode = 'scrivi' | 'cerca' | 'codice' | 'fuori'
+type Mode = 'cerca' | 'codice' | 'fuori'
 
 const EXAMPLES = [
   'cappuccino e cornetto',
@@ -27,11 +29,12 @@ const EXAMPLES = [
 ]
 
 export function FoodRow({ f, onClick, right, badge }: { f: Food; onClick: () => void; right?: React.ReactNode; badge?: React.ReactNode }) {
-  const p = f.portions[0]
+  const p = unitPortion(f)
+  const g = p?.g ?? 100
   return (
     <button onClick={onClick} className="press flex w-full items-center gap-3 py-2.5 text-left">
       {f.image ? (
-        <img src={f.image} alt="" loading="lazy" className="h-10 w-10 shrink-0 rounded-full bg-[#fff] object-contain" />
+        <img src={f.image} alt="" loading="lazy" decoding="async" className="h-10 w-10 shrink-0 rounded-full bg-[#fff] object-contain" />
       ) : (
         <CatDot food={f} />
       )}
@@ -40,7 +43,7 @@ export function FoodRow({ f, onClick, right, badge }: { f: Food; onClick: () => 
         <div className="flex items-center gap-1.5 truncate text-[12.5px] text-mute">
           {badge}
           {f.brand ? `${f.brand} · ` : ''}
-          {p ? `${cap(p.label)} ${p.g} g · ${fmtN(scaleN(f.per100, p.g).kcal)} kcal` : `${fmtN(f.per100.kcal)} kcal/100 g`}
+          {p ? `${cap(p.label)} ${g} g` : `${g} g`} · {fmtN(scaleN(f.per100, g).kcal)} kcal
         </div>
       </div>
       {right ?? <Plus size={20} className="text-mute" />}
@@ -49,18 +52,18 @@ export function FoodRow({ f, onClick, right, badge }: { f: Food; onClick: () => 
 }
 
 /** `slot`: id del pasto (uno dei predefiniti o uno aggiunto) a cui assegnare le voci */
-export default function AddFood({ meal: meal0, date, slot: slot0, start = 'scrivi' }: { meal: Meal; date: string; slot?: string; start?: Mode }) {
+export default function AddFood({ meal: meal0, date, slot: slot0, start = 'cerca' }: { meal: Meal; date: string; slot?: string; start?: Mode }) {
   const nav = useNav()
-  const { addFood, recents, favorites } = useStore()
+  const addFood = useStore((s) => s.addFood)
+  const recents = useStore((s) => s.recents)
+  const favorites = useStore((s) => s.favorites)
   const [mode, setMode] = useState<Mode>(start)
   const [meal, setMeal] = useState<Meal>(meal0)
   // il pasto aggiunto a mano vale solo finché il tipo scelto è quello da cui si è partiti
   const slot = meal === meal0 ? slot0 : undefined
-  const [sel, setSel] = useState<Food | null>(null)
-  const [selGrams, setSelGrams] = useState<number | undefined>()
+  const [sel, setSel] = useState<{ food: Food; grams?: number; meal?: Meal } | null>(null)
   const [added, setAdded] = useState(0)
   const [customOpen, setCustomOpen] = useState(false)
-  const [query, setQuery] = useState('')
 
   const add = (f: Food, g: number, m: Meal) => {
     addFood(f, g, m, date, m === meal ? slot : undefined)
@@ -102,203 +105,366 @@ export default function AddFood({ meal: meal0, date, slot: slot0, start = 'scriv
           value={mode}
           onChange={setMode}
           options={[
-            { v: 'scrivi', label: 'Scrivi' },
             { v: 'cerca', label: 'Cerca' },
             { v: 'codice', label: 'Codice' },
             { v: 'fuori', label: 'Fuori casa' },
           ]}
         />
 
-        {mode === 'scrivi' && (
-          <TextMode
-            meal={meal}
-            slot={slot}
-            date={date}
-            onDone={() => nav.pop()}
-            onSearch={(term) => {
-              setQuery(term)
-              setMode('cerca')
-            }}
-            onPick={(f, g) => {
-              setSelGrams(g)
-              setSel(f)
-            }}
-          />
-        )}
         {mode === 'cerca' && (
           <SearchMode
-            initial={query}
             recents={recents}
             favorites={favorites}
-            onPick={(f) => {
-              setSelGrams(undefined)
-              setSel(f)
-            }}
+            multi={{ meal, slot, date, onDone: () => nav.pop() }}
+            onPick={(food, grams, m) => setSel({ food, grams, meal: m })}
             onCustom={() => setCustomOpen(true)}
           />
         )}
-        {mode === 'codice' && (
-          <BarcodeMode
-            onFound={(f) => {
-              setSelGrams(undefined)
-              setSel(f)
-            }}
-          />
-        )}
+        {mode === 'codice' && <BarcodeMode onFound={(food) => setSel({ food })} />}
         {mode === 'fuori' && <Presets meal={meal} slot={slot} date={date} onDone={() => nav.pop()} />}
       </div>
 
       <FoodSheet
-        food={sel}
+        food={sel?.food ?? null}
         open={!!sel}
         onClose={() => setSel(null)}
-        meal={meal}
-        initialGrams={selGrams}
-        onAdd={(g, m) => sel && add(sel, g, m)}
+        meal={sel?.meal ?? meal}
+        initialGrams={sel?.grams}
+        onAdd={(g, m) => sel && add(sel.food, g, m)}
         cta="Aggiungi"
       />
       <CustomFood
         open={customOpen}
         onClose={() => setCustomOpen(false)}
-        onSave={(f) => {
+        onSave={(food) => {
           setCustomOpen(false)
-          setSel(f)
+          setSel({ food })
         }}
       />
     </div>
   )
 }
 
-/* ------------------------------ SCRIVI ------------------------------ */
+/* ------------------------------ CERCA ------------------------------ */
 
-function TextMode({ meal, slot, date, onDone, onPick, onSearch }: { meal: Meal; slot?: string; date: string; onDone: () => void; onPick: (f: Food, grams: number) => void; onSearch: (term: string) => void }) {
-  const { addFood, recents, log } = useStore()
+const SRC_BADGE: Partial<Record<Food['source'], { label: string; color: string }>> = {
+  crea: { label: 'IT', color: '#2fd27a' },
+  usda: { label: 'USDA', color: '#8c8c8c' },
+  custom: { label: 'Mio', color: '#4f8cff' },
+}
+
+/** i prodotti confezionati non hanno etichetta: hanno già marca e foto */
+function Badge({ s }: { s: Food['source'] }) {
+  const b = SRC_BADGE[s]
+  if (!b) return null
+  return (
+    <span className="rounded px-1 text-[9.5px] font-bold tracking-wide" style={{ color: b.color, background: b.color + '1f' }}>
+      {b.label}
+    </span>
+  )
+}
+
+const useOnline = () => {
+  const [on, setOn] = useState(() => navigator.onLine)
+  useEffect(() => {
+    const a = () => setOn(true)
+    const b = () => setOn(false)
+    window.addEventListener('online', a)
+    window.addEventListener('offline', b)
+    return () => {
+      window.removeEventListener('online', a)
+      window.removeEventListener('offline', b)
+    }
+  }, [])
+  return on
+}
+
+const Label = ({ children }: { children: React.ReactNode }) => (
+  <div className="mt-5 mb-1 flex items-center gap-2 text-[12px] font-semibold text-dim uppercase">{children}</div>
+)
+
+interface Found {
+  q: string
+  /** il testo contiene più alimenti: si mostrano le voci riconosciute, non un elenco di risultati */
+  many: boolean
+  local: Food[]
+  online: Food[]
+  loading: boolean
+  problem?: OnlineResult['problem']
+}
+
+/** parole da cercare per un alimento, senza quantità e articoli */
+const termOf = (text: string) => queryTerms(text)[0] ?? text.trim()
+
+/**
+ * Ricerca unica, avviata con il pulsante "Cerca": alimenti sul telefono e prodotti in rete.
+ * Con `multi` si possono scrivere più alimenti insieme e aggiungerli in un colpo solo.
+ */
+export function SearchMode({
+  recents,
+  favorites,
+  onPick,
+  onCustom,
+  initial = '',
+  multi,
+}: {
+  recents: Food[]
+  favorites: string[]
+  onPick: (f: Food, grams?: number, meal?: Meal) => void
+  onCustom?: () => void
+  initial?: string
+  multi?: { meal: Meal; slot?: string; date: string; onDone: () => void }
+}) {
+  const online = useOnline()
+  const addFood = useStore((s) => s.addFood)
+  const log = useStore((s) => s.log)
+  const [text, setText] = useState(initial)
+  const [found, setFound] = useState<Found | null>(null)
+  const [items, setItems] = useState<ParsedItem[]>([])
+  const [edit, setEdit] = useState<number | null>(null)
+  const [missing, setMissing] = useState<number | null>(null)
+  const [favFoods, setFavFoods] = useState<Food[]>([])
+  const [ph] = useState(() => (multi ? `Es. ${EXAMPLES[Math.floor(Math.random() * EXAMPLES.length)]}` : 'Pasta, mozzarella, biscotti…'))
+  const run = useRef<AbortController | null>(null)
+  /** l'utente ha corretto una voce: i risultati in arrivo dalla rete non la sovrascrivono */
+  const touched = useRef(false)
+  const mine = () => recents.filter((r) => r.source !== 'crea')
+
+  useEffect(() => {
+    let live = true
+    void foodsByIds(favorites).then((f) => live && setFavFoods(f))
+    return () => {
+      live = false
+    }
+  }, [favorites])
+
+  const search = async (raw: string, asOne = !multi) => {
+    const q = raw.trim()
+    run.current?.abort()
+    if (!q) return setFound(null)
+    const ac = (run.current = new AbortController())
+    touched.current = false
+    setEdit(null)
+
+    const draft = asOne ? [] : parseFoodText(q, mine())
+    const terms = [...new Set((draft.length > 1 ? draft.map((i) => i.raw) : [q]).map(termOf))].slice(0, 5)
+    setItems([])
+    setFound({ q, many: false, local: [], online: [], loading: true })
+
+    // 1) il telefono risponde subito
+    const local = (await Promise.all(terms.map((t) => localFoods(t)))).flat()
+    if (ac.signal.aborted) return
+    const parse = (extra: Food[]) => (asOne ? [] : parseFoodText(q, [...mine(), ...extra]))
+    const first = parse(local)
+    setItems(first)
+    setFound({ q, many: first.length > 1, local, online: [], loading: true })
+
+    // 2) poi si aggiungono i prodotti trovati in rete
+    const res = await Promise.all(terms.map((t) => onlineFoods(t, local, ac.signal))).catch(() => null)
+    if (!res || ac.signal.aborted) return
+    const net = res.flatMap((r) => r.foods)
+    const next = parse([...local, ...net])
+    if (!touched.current) setItems(next)
+    setFound({
+      q,
+      many: touched.current ? first.length > 1 : next.length > 1,
+      local,
+      online: net,
+      loading: false,
+      problem: res.find((r) => r.problem)?.problem,
+    })
+  }
+
+  useEffect(() => {
+    if (initial) void search(initial)
+    return () => run.current?.abort()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const submit = () => {
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    void search(text)
+  }
+
+  // elenco per un solo alimento: prima le corrispondenze migliori, divise tra alimenti e prodotti
+  const [base, products, productsFirst] = useMemo(() => {
+    if (!found || found.many) return [[], [], false] as [Food[], Food[], boolean]
+    const all = [...found.local, ...found.online]
+    const best = searchLocal(termOf(found.q), 12, [...recents.filter((r) => r.source !== 'crea'), ...all]).map((r) => r.food)
+    const ranked = dedupeFoods([...best, ...all])
+    const foods = ranked.filter((f) => f.source !== 'off')
+    // prima gli alimenti dello stesso genere del più simile ("uova": le uova prima del caviale)
+    const kind = foods[0] && catOf(foods[0])
+    foods.sort((a, b) => Number(catOf(b) === kind) - Number(catOf(a) === kind))
+    const packaged = ranked.filter((f) => f.source === 'off').slice(0, 30)
+    // se nessun alimento generico ha tutte le parole cercate (es. una marca), prima i prodotti
+    const words = norm(termOf(found.q)).split(' ').map(stem)
+    const covers = (f: Food) => {
+      const text = norm(`${f.name} ${f.aliases ?? ''}`)
+      return words.every((w) => text.includes(w))
+    }
+    return [foods.slice(0, 20), packaged, packaged.length > 0 && !foods.some(covers)]
+  }, [found, recents])
+
   // aggiunti di recente, con l'ultima quantità usata
   const recentRows = useMemo(
     () =>
-      recents.slice(0, 8).map((f) => ({
+      recents.slice(0, multi ? 8 : 15).map((f) => ({
         food: f,
-        grams: [...log].reverse().find((e) => e.food.id === f.id)?.grams ?? f.portions[0]?.g ?? 100,
+        grams: [...log].reverse().find((e) => e.food.id === f.id)?.grams ?? defaultGrams(f),
       })),
-    [recents, log],
+    [recents, log, multi],
   )
-  const [text, setText] = useState('')
-  const [items, setItems] = useState<ParsedItem[]>([])
-  const [edit, setEdit] = useState<number | null>(null)
-  const [ph] = useState(() => EXAMPLES[Math.floor(Math.random() * EXAMPLES.length)])
-  const ta = useRef<HTMLTextAreaElement>(null)
 
-  const [searching, setSearching] = useState(false)
-  const local = useRef(new Map<string, Food[]>())
-  const remote = useRef(new Map<string, Food[]>())
-  /** l'utente ha corretto una voce: i risultati in arrivo dalla rete non la sovrascrivono */
-  const touched = useRef(false)
-
-  // il testo si confronta con tutti i database: personali, generici, prodotti italiani offline e, se serve, Open Food Facts
-  useEffect(() => {
-    let live = true
-    const ac = new AbortController()
-    const t = setTimeout(async () => {
-      touched.current = false
-      setSearching(false)
-      if (!text.trim()) return setItems([])
-      const terms = queryTerms(text)
-      await Promise.all(
-        terms.map(async (term) => {
-          if (local.current.has(term)) return
-          const hits = await searchFoodsLocal(term, 15).catch(() => [])
-          local.current.set(term, hits.map((h) => h.food))
-        }),
-      )
-      if (!live) return
-      const parse = () =>
-        parseFoodText(text, [...recents.filter((r) => r.source !== 'crea'), ...terms.flatMap((x) => [...(local.current.get(x) ?? []), ...(remote.current.get(x) ?? [])])])
-      const first = parse()
-      setItems(first)
-      const weak = [...new Set(first.filter((i) => !i.food || i.score < 70).flatMap((i) => queryTerms(i.raw).slice(0, 1)))].filter((x) => x.length >= 3 && !remote.current.has(x))
-      if (!weak.length || !navigator.onLine) return
-      setSearching(true)
-      await Promise.all(
-        weak.slice(0, 3).map(async (term) => {
-          const r = await searchOFF(term, ac.signal).catch(() => null)
-          if (r) remote.current.set(term, r)
-        }),
-      )
-      if (!live) return
-      setSearching(false)
-      if (!touched.current) setItems(parse())
-    }, 350)
-    return () => {
-      live = false
-      ac.abort()
-      clearTimeout(t)
-    }
-  }, [text, recents])
-
-  const valid = items.filter((i) => i.food)
+  const shown = text.trim() ? found : null
+  const many = !!shown?.many
+  const valid = many ? items.filter((i) => i.food) : []
   const tot = sumN(valid.map((i) => scaleN(i.food!.per100, i.grams)))
+  const editing = edit != null ? items[edit] : null
 
-  const save = () => {
-    valid.forEach((i) => addFood(i.food!, i.grams, i.meal ?? meal, date, !i.meal || i.meal === meal ? slot : undefined))
-    success()
-    onDone()
+  const patch = (i: number, p: Partial<ParsedItem>) => {
+    touched.current = true
+    setItems((x) => x.map((it, j) => (j === i ? { ...it, ...p } : it)))
   }
 
-  const editing = edit != null ? items[edit] : null
+  const save = () => {
+    if (!multi) return
+    valid.forEach((i) => addFood(i.food!, i.grams, i.meal ?? multi.meal, multi.date, !i.meal || i.meal === multi.meal ? multi.slot : undefined))
+    success()
+    multi.onDone()
+  }
+
+  const pick = (f: Food) => onPick(f, gramsFor(found?.q ?? '', f), parseFoodText(found?.q ?? '')[0]?.meal)
+
+  const field = {
+    value: text,
+    placeholder: ph,
+    enterKeyHint: 'search' as const,
+    autoFocus: !initial,
+    onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => setText(e.target.value),
+    onKeyDown: (e: React.KeyboardEvent) => {
+      if (e.key !== 'Enter' || e.shiftKey) return
+      e.preventDefault()
+      submit()
+    },
+  }
 
   return (
     <div className="mt-4">
-      <div className="rounded-3xl bg-s2 p-4">
-        <div className="mb-2 flex items-center gap-2 text-[12px] font-semibold text-mute">
-          <Sparkles size={14} className="text-[#ffd23d]" /> Inserimento testuale
-          {searching && <Loader2 size={13} className="ml-auto animate-spin" />}
-        </div>
-        <textarea
-          ref={ta}
-          autoFocus
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-          placeholder={`Es. ${ph}`}
-          rows={3}
-          className="w-full resize-none bg-transparent text-[18px] leading-snug font-medium outline-none placeholder:text-dim"
-        />
+      <div className={cx('flex gap-2 bg-s2 px-4', multi ? 'items-start rounded-3xl py-4' : 'items-center rounded-2xl')}>
+        {multi ? (
+          <textarea {...field} rows={3} className="min-w-0 flex-1 resize-none bg-transparent text-[18px] leading-snug font-medium outline-none placeholder:text-dim" />
+        ) : (
+          <input {...field} className="h-12 min-w-0 flex-1 bg-transparent text-[15px] outline-none placeholder:text-dim" />
+        )}
+        {text && (
+          <button
+            aria-label="Cancella"
+            onClick={() => {
+              run.current?.abort()
+              setText('')
+              setFound(null)
+              setItems([])
+            }}
+            className="press text-mute"
+          >
+            <X size={16} />
+          </button>
+        )}
       </div>
-      {!text && recentRows.length > 0 && (
-        <div className="mt-5">
-          <div className="mb-1 text-[12px] font-semibold text-dim uppercase">Aggiunti di recente</div>
-          {recentRows.map(({ food, grams }) => (
-            <button key={food.id} onClick={() => onPick(food, grams)} className="press flex w-full items-center gap-3 py-2.5 text-left">
-              <CatDot food={food} />
-              <div className="min-w-0 flex-1">
-                <div className="truncate text-[15px] font-medium">{food.name}</div>
-                <div className="num truncate text-[12.5px] text-mute">
-                  {fmtN(grams)} g · {fmtN(scaleN(food.per100, grams).kcal)} kcal
-                </div>
-              </div>
-              <Plus size={20} className="text-mute" />
-            </button>
-          ))}
+      <Btn className="mt-2 w-full" icon={Search} onClick={submit} disabled={!text.trim()}>
+        Cerca
+      </Btn>
+      {!online && (
+        <div className="mt-2 flex items-center gap-1.5 text-[12px] text-mute">
+          <WifiOff size={13} /> Senza rete: risultati solo dal dispositivo
+        </div>
+      )}
+      {shown && online && shown.problem === 'errore' && (
+        <button onClick={() => void search(shown.q, !shown.many)} className="mt-2 text-[12.5px] text-mute">
+          La ricerca in rete non ha risposto · <span className="font-semibold text-white">Riprova</span>
+        </button>
+      )}
+
+      {!shown && (
+        <>
+          {favFoods.length > 0 && (
+            <>
+              <Label>Preferiti</Label>
+              {favFoods.map((f) => (
+                <FoodRow key={f.id} f={f} onClick={() => onPick(f)} />
+              ))}
+            </>
+          )}
+          {recentRows.length > 0 && (
+            <>
+              <Label>Aggiunti di recente</Label>
+              {recentRows.map(({ food, grams }) => (
+                <button key={food.id} onClick={() => onPick(food, grams)} className="press flex w-full items-center gap-3 py-2.5 text-left">
+                  <CatDot food={food} />
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate text-[15px] font-medium">{food.name}</div>
+                    <div className="num truncate text-[12.5px] text-mute">
+                      {fmtN(grams)} g · {fmtN(scaleN(food.per100, grams).kcal)} kcal
+                    </div>
+                  </div>
+                  <Plus size={20} className="text-mute" />
+                </button>
+              ))}
+            </>
+          )}
+        </>
+      )}
+
+      {shown && !many && (
+        <div className="flex flex-col">
+          {base.length > 0 && (
+            <div className={productsFirst ? 'order-2' : undefined}>
+              <Label>
+                <Smartphone size={13} /> Alimenti
+              </Label>
+              {base.map((f) => (
+                <FoodRow key={f.id} f={f} onClick={() => pick(f)} badge={<Badge s={f.source} />} />
+              ))}
+            </div>
+          )}
+          {(products.length > 0 || shown.loading) && (
+            <div className="order-1">
+              <Label>
+                <Globe size={13} /> Prodotti
+                {shown.loading && <Loader2 size={13} className="animate-spin" />}
+              </Label>
+              {products.map((f) => (
+                <FoodRow key={f.id} f={f} onClick={() => pick(f)} />
+              ))}
+            </div>
+          )}
+          {!shown.loading && !base.length && !products.length && <div className="mt-5 text-[13px] text-mute">Nessun risultato</div>}
         </div>
       )}
 
-      {items.length > 0 && (
+      {shown && many && (
         <div className="mt-4">
+          {shown.loading && (
+            <div className="flex items-center gap-2 text-[12px] text-mute">
+              <Loader2 size={13} className="animate-spin" /> Ricerca in rete…
+            </div>
+          )}
           {items.map((it, i) => (
             <div key={i} className="anim-fade flex items-center gap-3 py-2.5">
               {it.food ? <CatDot food={it.food} /> : <IconDot icon={CircleHelp} />}
-              <button onClick={() => (it.food ? setEdit(i) : onSearch(queryTerms(it.raw)[0] ?? it.raw))} className="min-w-0 flex-1 text-left">
+              <button onClick={() => (it.food ? setEdit(i) : setMissing(i))} className="min-w-0 flex-1 text-left">
                 <div className={cx('truncate text-[15px] font-medium', !it.food && 'text-mute')}>{it.food ? it.food.name : `“${it.raw}” non trovato`}</div>
                 <div className="flex items-center gap-1.5 truncate text-[12.5px] text-mute">
                   {it.food ? (
                     <>
                       <Badge s={it.food.source} />
-                      {it.qtyLabel} · {it.grams} g
-                      {it.meal && it.meal !== meal ? ` · ${MEAL_LABEL[it.meal]}` : ''}
+                      {it.food.brand ? `${it.food.brand} · ` : ''}
+                      {it.qtyLabel.endsWith(' g') ? it.qtyLabel : `${it.qtyLabel} · ${it.grams} g`}
+                      {multi && it.meal && it.meal !== multi.meal ? ` · ${MEAL_LABEL[it.meal]}` : ''}
                     </>
-                  ) : searching ? (
-                    'Ricerca in tutti i database…'
                   ) : (
-                    'Tocca per cercarlo o crearlo'
+                    'Tocca per cercarlo'
                   )}
                 </div>
               </button>
@@ -315,7 +481,16 @@ function TextMode({ meal, slot, date, onDone, onPick, onSearch }: { meal: Meal; 
               </button>
             </div>
           ))}
+          <button onClick={() => void search(shown.q, true)} className="mt-2 text-[12.5px] text-mute">
+            Era un solo alimento? <span className="font-semibold text-white">Mostra i risultati</span>
+          </button>
         </div>
+      )}
+
+      {onCustom && (
+        <button onClick={onCustom} className="press mt-6 flex w-full items-center justify-center gap-2 rounded-full border border-line py-3 text-[14px] font-semibold">
+          <PenLine size={16} /> Crea alimento
+        </button>
       )}
 
       {valid.length > 0 && (
@@ -339,32 +514,21 @@ function TextMode({ meal, slot, date, onDone, onPick, onSearch }: { meal: Meal; 
 
       {/* modifica voce */}
       <Sheet open={!!editing} onClose={() => setEdit(null)} title={editing?.food?.name}>
-        {editing?.food && (
+        {editing?.food && edit != null && (
           <>
             <div className="text-[13px] text-mute">Quantità</div>
             <div className="no-scrollbar -mx-5 mt-2 flex gap-2 overflow-x-auto px-5">
               {editing.food.portions.map((p) => (
                 <button
                   key={p.label}
-                  onClick={() => {
-                    touched.current = true
-                    setItems((x) => x.map((it, j) => (j === edit ? { ...it, grams: p.g, qtyLabel: `1 ${p.label}` } : it)))
-                  }}
+                  onClick={() => patch(edit, { grams: p.g, qtyLabel: `1 ${p.label}` })}
                   className={cx('shrink-0 rounded-full px-3.5 py-2 text-[13px] font-medium', editing.grams === p.g ? 'bg-accent text-on-accent' : 'bg-s2')}
                 >
                   {cap(p.label)} <span className="opacity-60">{p.g} g</span>
                 </button>
               ))}
             </div>
-            <NumField
-              className="mt-3"
-              value={editing.grams}
-              suffix="g"
-              onChange={(g) => {
-                touched.current = true
-                setItems((x) => x.map((it, j) => (j === edit ? { ...it, grams: g ?? 0, qtyLabel: `${g ?? 0} g` } : it)))
-              }}
-            />
+            <NumField className="mt-3" value={editing.grams} suffix="g" onChange={(g) => patch(edit, { grams: g ?? 0, qtyLabel: `${g ?? 0} g` })} />
             {editing.alts.length > 0 && (
               <>
                 <div className="mt-5 text-[13px] text-mute">Alternative</div>
@@ -375,12 +539,8 @@ function TextMode({ meal, slot, date, onDone, onPick, onSearch }: { meal: Meal; 
                     badge={<Badge s={f.source} />}
                     right={<span className="text-[12px] text-mute">Sostituisci</span>}
                     onClick={() => {
-                      touched.current = true
-                      setItems((x) =>
-                        x.map((it, j) =>
-                          j === edit ? { ...it, food: f, alts: [it.food!, ...it.alts.filter((a) => a.id !== f.id)], grams: f.portions[0]?.g ?? it.grams } : it,
-                        ),
-                      )
+                      const g = gramsFor(editing.raw, f) ?? defaultGrams(f)
+                      patch(edit, { food: f, alts: [editing.food!, ...editing.alts.filter((a) => a.id !== f.id)], grams: g, qtyLabel: `${g} g` })
                     }}
                   />
                 ))}
@@ -392,216 +552,20 @@ function TextMode({ meal, slot, date, onDone, onPick, onSearch }: { meal: Meal; 
           </>
         )}
       </Sheet>
-    </div>
-  )
-}
 
-/* ------------------------------ CERCA ------------------------------ */
-
-const MIN_LOCAL = 8
-
-const SRC_BADGE: Record<Food['source'], { label: string; color: string }> = {
-  crea: { label: 'IT', color: '#2fd27a' },
-  usda: { label: 'USDA', color: '#8c8c8c' },
-  off: { label: 'OFF', color: '#ffa53d' },
-  custom: { label: 'Mio', color: '#4f8cff' },
-}
-
-function Badge({ s }: { s: Food['source'] }) {
-  const b = SRC_BADGE[s]
-  return (
-    <span className="rounded px-1 text-[9.5px] font-bold tracking-wide" style={{ color: b.color, background: b.color + '1f' }}>
-      {b.label}
-    </span>
-  )
-}
-
-const useOnline = () => {
-  const [on, setOn] = useState(() => navigator.onLine)
-  useEffect(() => {
-    const a = () => setOn(true)
-    const b = () => setOn(false)
-    window.addEventListener('online', a)
-    window.addEventListener('offline', b)
-    return () => {
-      window.removeEventListener('online', a)
-      window.removeEventListener('offline', b)
-    }
-  }, [])
-  return on
-}
-
-export function SearchMode({
-  recents,
-  favorites,
-  onPick,
-  onCustom,
-  initial = '',
-}: {
-  recents: Food[]
-  favorites: string[]
-  onPick: (f: Food) => void
-  onCustom?: () => void
-  initial?: string
-}) {
-  const online = useOnline()
-  const [q, setQ] = useState(initial)
-  const [local, setLocal] = useState<Food[]>([])
-  const [localDone, setLocalDone] = useState('')
-  const [off, setOff] = useState<Food[]>([])
-  const [loading, setLoading] = useState(false)
-  const [err, setErr] = useState(false)
-  const [forceOnline, setForceOnline] = useState(0)
-  const [favFoods, setFavFoods] = useState<Food[]>([])
-
-  useEffect(() => {
-    let live = true
-    void foodsByIds(favorites).then((f) => live && setFavFoods(f))
-    return () => {
-      live = false
-    }
-  }, [favorites])
-
-  // 1) database locale (alimenti generici + cache OFF + pacchetto offline): FTS5 + trigrammi
-  useEffect(() => {
-    const t = q.trim()
-    if (!t) {
-      setLocal([])
-      setLocalDone('')
-      return
-    }
-    let live = true
-    const h = setTimeout(() => {
-      searchFoodsLocal(t, 30)
-        .then((r) => {
-          if (!live) return
-          setLocal(r.map((x) => x.food))
-          setLocalDone(t)
-        })
-        .catch(() => live && setLocalDone(t))
-    }, 90)
-    return () => {
-      live = false
-      clearTimeout(h)
-    }
-  }, [q])
-
-  // 2) fallback Open Food Facts: automatico se i risultati locali sono < N, o su richiesta
-  useEffect(() => {
-    setOff([])
-    setErr(false)
-    const t = q.trim()
-    if (t.length < 3 || localDone !== t || !online) return
-    if (local.length >= MIN_LOCAL && !forceOnline) return
-    const ac = new AbortController()
-    const h = setTimeout(() => {
-      setLoading(true)
-      searchOFF(t, ac.signal)
-        .then((r) => {
-          const have = new Set(local.map((f) => f.id))
-          setOff(r.filter((f) => !have.has(f.id)))
-        })
-        .catch((e) => e.name !== 'AbortError' && setErr(true))
-        .finally(() => setLoading(false))
-    }, 350)
-    return () => {
-      clearTimeout(h)
-      ac.abort()
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [localDone, forceOnline, online])
-
-  const askedOnline = local.length < MIN_LOCAL || forceOnline > 0
-
-  return (
-    <div className="mt-4">
-      <div className="flex items-center gap-2 rounded-2xl bg-s2 px-4">
-        <Search size={18} className="text-mute" />
-        <input
-          autoFocus
-          value={q}
-          onChange={(e) => {
-            setQ(e.target.value)
-            setForceOnline(0)
+      {multi && (
+        <FoodPicker
+          open={missing != null}
+          onClose={() => setMissing(null)}
+          initial={missing != null && items[missing] ? termOf(items[missing].raw) : undefined}
+          onPick={(f) => {
+            if (missing != null) {
+              const g = gramsFor(items[missing]?.raw ?? '', f) ?? defaultGrams(f)
+              patch(missing, { food: f, grams: g, qtyLabel: `${g} g`, alts: [], score: 100 })
+            }
+            setMissing(null)
           }}
-          placeholder="Pasta, Mulino Bianco, mozzarella…"
-          className="h-12 flex-1 bg-transparent text-[15px] outline-none placeholder:text-dim"
         />
-        {q && (
-          <button onClick={() => setQ('')} className="text-mute">
-            <X size={16} />
-          </button>
-        )}
-      </div>
-      {!online && (
-        <div className="mt-2 flex items-center gap-1.5 text-[12px] text-mute">
-          <WifiOff size={13} /> Offline · risultati dal dispositivo
-        </div>
-      )}
-
-      {!q && (
-        <>
-          {favFoods.length > 0 && (
-            <>
-              <div className="mt-5 mb-1 text-[12px] font-semibold text-dim uppercase">Preferiti</div>
-              {favFoods.map((f) => (
-                <FoodRow key={f.id} f={f} onClick={() => onPick(f)} />
-              ))}
-            </>
-          )}
-          <div className="mt-5 mb-1 text-[12px] font-semibold text-dim uppercase">Recenti</div>
-          {recents.length ? (
-            recents.slice(0, 15).map((f) => <FoodRow key={f.id} f={f} onClick={() => onPick(f)} />)
-          ) : (
-            <div className="py-4 text-[14px] text-mute">Nessun alimento recente</div>
-          )}
-        </>
-      )}
-
-      {q && (
-        <>
-          {local.length > 0 && (
-            <div className="mt-5 mb-1 flex items-center gap-2 text-[12px] font-semibold text-dim uppercase">
-              <Smartphone size={13} /> Sul dispositivo
-            </div>
-          )}
-          {local.map((f) => (
-            <FoodRow key={f.id} f={f} onClick={() => onPick(f)} badge={<Badge s={f.source} />} />
-          ))}
-          {localDone === q.trim() && !local.length && <div className="mt-4 text-[13px] text-mute">Nessun risultato sul dispositivo</div>}
-
-          {online && askedOnline && q.trim().length >= 3 && (
-            <>
-              <div className="mt-5 mb-1 flex items-center gap-2 text-[12px] font-semibold text-dim uppercase">
-                <Globe size={13} /> Open Food Facts
-                {loading && <Loader2 size={13} className="animate-spin" />}
-              </div>
-              {err && (
-                <button onClick={() => setForceOnline((n) => n + 1)} className="py-3 text-[13px] text-mute">
-                  Open Food Facts non risponde · <span className="font-semibold text-white">Riprova</span>
-                </button>
-              )}
-              {!loading && !err && !off.length && <div className="py-3 text-[13px] text-mute">Nessun prodotto</div>}
-              {off.map((f) => (
-                <FoodRow key={f.id} f={f} onClick={() => onPick(f)} badge={<Badge s="off" />} />
-              ))}
-            </>
-          )}
-          {online && !askedOnline && (
-            <button
-              onClick={() => setForceOnline((n) => n + 1)}
-              className="press mt-4 flex w-full items-center justify-center gap-2 rounded-full bg-s2 py-3 text-[13.5px] font-semibold"
-            >
-              <Globe size={15} /> Cerca prodotti confezionati
-            </button>
-          )}
-        </>
-      )}
-
-      {onCustom && (
-        <button onClick={onCustom} className="press mt-6 flex w-full items-center justify-center gap-2 rounded-full border border-line py-3 text-[14px] font-semibold">
-          <PenLine size={16} /> Crea alimento
-        </button>
       )}
     </div>
   )
@@ -811,7 +775,7 @@ function CustomFood({ open, onClose, onSave }: { open: boolean; onClose: () => v
 /* ------------------------------ SELETTORE ------------------------------ */
 
 /** Foglio per scegliere un alimento dai database o dal codice a barre (confronto, piatto composto) */
-export function FoodPicker({ open, onClose, onPick, title = 'Scegli un alimento' }: { open: boolean; onClose: () => void; onPick: (f: Food) => void; title?: string }) {
+export function FoodPicker({ open, onClose, onPick, title = 'Scegli un alimento', initial }: { open: boolean; onClose: () => void; onPick: (f: Food) => void; title?: string; initial?: string }) {
   const recents = useStore((s) => s.recents)
   const favorites = useStore((s) => s.favorites)
   const [mode, setMode] = useState<'cerca' | 'codice'>('cerca')
@@ -825,7 +789,7 @@ export function FoodPicker({ open, onClose, onPick, title = 'Scegli un alimento'
           { v: 'codice', label: 'Codice a barre' },
         ]}
       />
-      {mode === 'cerca' ? <SearchMode recents={recents} favorites={favorites} onPick={onPick} /> : <BarcodeMode onFound={onPick} />}
+      {mode === 'cerca' ? <SearchMode recents={recents} favorites={favorites} onPick={onPick} initial={initial} /> : <BarcodeMode onFound={onPick} />}
     </Sheet>
   )
 }

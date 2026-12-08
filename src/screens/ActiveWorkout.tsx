@@ -1,5 +1,5 @@
 import { Flag, Check, ChevronDown, MoreHorizontal, Pause, Play, Plus, Sun, Timer, Trash2, Trophy, X } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNav } from '../nav'
 import { lastSetsFor, makeSet, useStore } from '../store'
 import { exName, MUSCLE_IT, useExDB } from '../lib/exercises'
@@ -22,6 +22,19 @@ const TYPE_LABEL = SET_TYPE_UI
 
 const RPE = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10]
 
+/** secondi che mancano alla fine del recupero */
+const left = (end: number) => Math.max(0, Math.ceil((end - Date.now()) / 1000))
+
+/** ridisegna solo ciò che dipende dall'orologio, non tutto l'allenamento */
+function Live({ children }: { children: () => ReactNode }) {
+  const [, tick] = useState(0)
+  useEffect(() => {
+    const t = setInterval(() => tick((x) => x + 1), 500)
+    return () => clearInterval(t)
+  }, [])
+  return <>{children()}</>
+}
+
 export default function ActiveWorkout() {
   const nav = useNav()
   const active = useStore((s) => s.active)
@@ -29,7 +42,6 @@ export default function ActiveWorkout() {
   const restSec = useStore((s) => s.restSec)
   const { updateActive, finishWorkout, discardWorkout, setRest } = useStore.getState()
   const byId = useExDB((s) => s.byId)
-  const [, tick] = useState(0)
   const [restEnd, setRestEnd] = useState<number | null>(null)
   const [restTotal, setRestTotal] = useState(restSec)
   const [finishOpen, setFinishOpen] = useState(false)
@@ -41,32 +53,27 @@ export default function ActiveWorkout() {
   /** una mano / sole diretto: pulsanti grandi e contrasto massimo */
   const big = useStore((s) => s.settings.bigMode)
   const setSettings = useStore((s) => s.setSettings)
-  const beeped = useRef(false)
   const soundRef = useRef<'set' | null>(null)
   const announced = useRef<Set<string> | null>(null)
   const frozenRest = useRef<number | null>(null)
   const paused = !!active?.pausedAt
 
-  useEffect(() => {
-    const t = setInterval(() => tick((x) => x + 1), 500)
-    return () => clearInterval(t)
-  }, [])
-
-  const restLeft = restEnd ? Math.ceil((restEnd - Date.now()) / 1000) : null
   const notifRest = useStore((s) => s.settings.notif.rest)
   // avviso di fine recupero anche con l'app in background (+1 s: in primo piano ci pensa il timer)
   useEffect(() => {
     if (restEnd && notifRest) void scheduleRestEnd(Math.max(1, Math.round((restEnd - Date.now()) / 1000)) + 1)
     else void cancelRestEnd()
   }, [restEnd, notifRest])
+  // fine del recupero con l'app aperta
   useEffect(() => {
-    if (restLeft != null && restLeft <= 0 && !beeped.current) {
-      beeped.current = true
+    if (!restEnd) return
+    const t = setTimeout(() => {
       success()
       playSound('rest')
       setRestEnd(null)
-    }
-  })
+    }, Math.max(0, restEnd - Date.now()))
+    return () => clearTimeout(t)
+  }, [restEnd])
 
   // in pausa il recupero si ferma e riparte da dove era
   useEffect(() => {
@@ -151,7 +158,6 @@ export default function ActiveWorkout() {
       upSet(e.id, s.id, { done: true, kg, reps, at: Date.now() })
       soundRef.current = 'set'
       thud()
-      beeped.current = false
       setRestTotal(restSec)
       setRestEnd(Date.now() + restSec * 1000)
     } else {
@@ -183,7 +189,6 @@ export default function ActiveWorkout() {
     }
   }
 
-  const elapsed = activeMs(active)
   const doneSets = active.exercises.reduce((a, e) => a + e.sets.filter((s) => s.done).length, 0)
 
   // la prossima serie da completare, per il pulsante grande in basso
@@ -200,13 +205,15 @@ export default function ActiveWorkout() {
   return (
     <div className={cx('min-h-full pb-40', big && 'big-mode')}>
       {/* header */}
-      <div className="pt-safe sticky top-0 z-20 bg-black/90 backdrop-blur-xl">
+      <div className="pt-safe sticky top-0 z-20 bg-black">
         <div className="flex h-12 items-center gap-2 px-3">
           <button onClick={nav.pop} className="press flex h-10 w-10 items-center justify-center rounded-full">
             <ChevronDown size={26} />
           </button>
           <div className="flex flex-1 items-center justify-center gap-2">
-            <div className={cx('num font-semibold', big ? 'text-[22px]' : 'text-[17px]', paused && 'pause-pulse text-warn')}>{fmtDur(elapsed)}</div>
+            <div className={cx('num font-semibold', big ? 'text-[22px]' : 'text-[17px]', paused && 'pause-pulse text-warn')}>
+              <Live>{() => fmtDur(activeMs(active))}</Live>
+            </div>
             <button
               onClick={() => {
                 tap()
@@ -407,15 +414,15 @@ export default function ActiveWorkout() {
       )}
 
       {/* timer recupero */}
-      {restLeft != null && restLeft > 0 && !paused && (
+      {restEnd != null && !paused && (
         <div className="pb-safe anim-sheet fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[480px] px-4 pb-4">
           <div className="overflow-hidden rounded-3xl bg-accent text-on-accent shadow-2xl">
             <div className="h-1 bg-on-accent/10">
-              <div className="h-full bg-on-accent transition-[width] duration-500" style={{ width: `${(restLeft / restTotal) * 100}%` }} />
+              <Live>{() => <div className="h-full bg-on-accent transition-[width] duration-500" style={{ width: `${(left(restEnd) / restTotal) * 100}%` }} />}</Live>
             </div>
             <div className={cx('flex items-center gap-2 px-4', big ? 'big-actions py-4' : 'py-3')}>
               <Timer size={20} />
-              <span className={cx('num flex-1 font-bold', big ? 'text-[34px]' : 'text-[22px]')}>{fmtDur(restLeft * 1000)}</span>
+              <span className={cx('num flex-1 font-bold', big ? 'text-[34px]' : 'text-[22px]')}><Live>{() => fmtDur(left(restEnd) * 1000)}</Live></span>
               <button
                 onClick={() => {
                   setRestEnd((x) => (x ? x - 15000 : x))
@@ -442,7 +449,7 @@ export default function ActiveWorkout() {
       )}
 
       {/* una mano: la prossima serie si completa dal fondo dello schermo */}
-      {big && !paused && !(restLeft != null && restLeft > 0) && next && (
+      {big && !paused && restEnd == null && next && (
         <div className="pb-safe fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[480px] px-4 pb-4">
           <button
             disabled={nextReps == null}
@@ -564,7 +571,7 @@ export default function ActiveWorkout() {
           </span>
           <div className="mt-2 text-[20px] font-bold">Concludere?</div>
           <div className="mt-1 text-[14px] text-mute">
-            {doneSets} serie completate · {fmtDur(elapsed)}
+            {doneSets} {doneSets === 1 ? 'serie completata' : 'serie completate'} · {fmtDur(activeMs(active))}
           </div>
           {doneSets ? (
             <Btn className="mt-6 w-full" onClick={finish}>
@@ -601,7 +608,7 @@ export default function ActiveWorkout() {
           </span>
           <div className="mt-2 text-[20px] font-bold">Annullare l’allenamento?</div>
           <div className="mt-1 text-[14px] text-mute">
-            {doneSets > 0 ? `Le ${doneSets} serie completate andranno perse.` : 'Non è stato registrato alcun dato.'}
+            {doneSets === 0 ? 'Non è stato registrato alcun dato.' : doneSets === 1 ? 'La serie completata andrà persa.' : `Le ${doneSets} serie completate andranno perse.`}
           </div>
           <Btn
             variant="danger"

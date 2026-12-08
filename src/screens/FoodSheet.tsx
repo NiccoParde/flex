@@ -2,6 +2,7 @@ import { Apple, Coffee, Heart, Moon, Trash2, Utensils, type LucideIcon } from 'l
 import { useEffect, useState } from 'react'
 import { useStore } from '../store'
 import { fmtN, scaleN } from '../lib/calc'
+import { defaultGrams, unitPortion } from '../lib/portion'
 import type { Food, Meal } from '../lib/types'
 import { Btn, cap, cx, NumField, Sheet } from '../ui/kit'
 import { CatDot } from '../ui/cat-icons'
@@ -54,13 +55,15 @@ export default function FoodSheet({
   const [grams, setGrams] = useState<number | null>(100)
   const [m, setM] = useState<Meal>(meal)
   useEffect(() => {
-    if (food) setGrams(initialGrams ?? food.portions[0]?.g ?? 100)
+    if (food) setGrams(initialGrams ?? defaultGrams(food))
     setM(meal)
   }, [food, initialGrams, meal])
   if (!food) return null
   const n = scaleN(food.per100, grams ?? 0)
   const fav = favs.includes(food.id)
-  const portions = [...food.portions, ...(food.portions.some((p) => p.g === 100) ? [] : [{ label: '100 g', g: 100 }])]
+  const unit = unitPortion(food)
+  const own = unit && !food.portions.includes(unit) ? [unit, ...food.portions] : food.portions
+  const portions = [...own, ...(own.some((p) => p.g === 100) ? [] : [{ label: '100 g', g: 100 }])]
 
   return (
     <Sheet open={open} onClose={onClose}>
@@ -74,7 +77,7 @@ export default function FoodSheet({
           <div className="text-[19px] leading-tight font-semibold">{food.name}</div>
           <div className="mt-0.5 flex items-center gap-2 text-[13px] text-mute">
             {food.brand && <span className="truncate">{food.brand}</span>}
-            <span>{food.source === 'crea' ? 'Tabelle CREA' : food.source === 'off' ? 'Open Food Facts' : food.id.startsWith('mealdb:') ? 'TheMealDB' : food.id.startsWith('wb') ? 'Wikibooks' : 'Personale'}</span>
+            <span>{food.source === 'crea' ? 'Tabelle CREA' : food.source === 'off' ? 'Open Food Facts' : /^(gz:|mealdb:|wb)/.test(food.id) ? 'Ricetta' : 'Personale'}</span>
             {food.nutriscore && (
               <span
                 className="rounded px-1.5 text-[11px] font-bold text-[#000] uppercase"

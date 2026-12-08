@@ -202,6 +202,8 @@ export function demoState(): Partial<State> {
 
   const weight = body[body.length - 1].weight!
   return {
+    // gli obiettivi già raggiunti dai dati di prova si registrano senza avvisi
+    medalsSeen: null,
     onboarded: true,
     profile,
     autoTargets: true,

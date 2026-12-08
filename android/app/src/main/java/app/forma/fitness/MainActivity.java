@@ -4,12 +4,12 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.ActivityInfo;
-import android.content.pm.PackageInfo;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
 import com.getcapacitor.BridgeActivity;
+import java.util.List;
 
 public class MainActivity extends BridgeActivity {
 
@@ -42,24 +42,22 @@ public class MainActivity extends BridgeActivity {
         c.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putString(ICON, name).apply();
     }
 
-    /** attiva l'alias dell'icona scelta e disattiva gli altri */
+    /** attiva l'alias dell'icona scelta e disattiva quello in uso (le icone sono tante: si toccano solo quelle accese) */
     private void applyIcon() {
         SharedPreferences sp = getSharedPreferences(PREFS, Context.MODE_PRIVATE);
         String name = sp.getString(ICON, null);
         if (name == null) return;
         try {
             PackageManager pm = getPackageManager();
-            String prefix = getPackageName() + ".Icon_";
-            PackageInfo info = pm.getPackageInfo(getPackageName(), PackageManager.GET_ACTIVITIES | PackageManager.MATCH_DISABLED_COMPONENTS);
-            ComponentName target = null;
-            for (ActivityInfo a : info.activities) {
-                if (a.name.equals(prefix + name)) target = new ComponentName(getPackageName(), a.name);
-            }
-            if (target == null) return;
+            ComponentName target = new ComponentName(getPackageName(), getPackageName() + ".Icon_" + name);
+            pm.getActivityInfo(target, PackageManager.MATCH_DISABLED_COMPONENTS);
+            // solo le voci del launcher attive in questo momento
+            Intent main = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER).setPackage(getPackageName());
+            List<ResolveInfo> on = pm.queryIntentActivities(main, 0);
             // prima si accende quella nuova: l'app non resta mai senza icona
             set(pm, target, true);
-            for (ActivityInfo a : info.activities) {
-                if (a.name.startsWith(prefix) && !a.name.equals(target.getClassName())) set(pm, new ComponentName(getPackageName(), a.name), false);
+            for (ResolveInfo r : on) {
+                if (!r.activityInfo.name.equals(target.getClassName())) set(pm, new ComponentName(getPackageName(), r.activityInfo.name), false);
             }
             sp.edit().remove(ICON).apply();
         } catch (Exception ignored) {

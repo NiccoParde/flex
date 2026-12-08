@@ -32,11 +32,11 @@ const STEPS: Step[] = [
   { tab: 'allena', target: 'recupero', title: 'Recupero muscolare', text: 'Una stima, muscolo per muscolo, di quanto manca per allenarlo di nuovo.' },
   { tab: 'cibo', target: 'scrivi', title: 'Diario alimentare', text: 'Scrivi ciò che hai mangiato, cerca nei database, inquadra il codice a barre o scegli un pasto fuori casa.' },
   { tab: 'cibo', target: 'ricette', title: 'Ricette e spesa', text: 'Le ricette seguono i tuoi gusti e la dispensa. Le dosi e la lista della spesa si adattano alle porzioni.', demo: 'porzioni' },
-  { tab: 'cibo', target: 'acqua', title: 'Idratazione', text: 'Aggiungi l’acqua con un tocco; la capienza del bicchiere si imposta nelle impostazioni.', demo: 'acqua' },
+  { tab: 'cibo', target: 'acqua', title: 'Idratazione', text: 'Ogni tocco su + o − aggiunge o toglie 250 ml.', demo: 'acqua' },
   { tab: 'corpo', target: 'viste', title: 'Modello 3D', text: 'Vista frontale, laterale, posteriore o rotazione. La fiamma in alto mostra i muscoli allenati.' },
   { tab: 'corpo', target: 'misurazione', title: 'Misurazioni', text: 'Peso, circonferenze, composizione e foto. Ogni registrazione si può rivedere e modificare.' },
   { tab: 'corpo', target: 'tendenze', title: 'Tendenze', text: 'Le medie a 7 e 14 giorni filtrano le oscillazioni; con diario e pesate Flex stima il tuo dispendio reale.' },
-  { tab: 'profilo', target: 'riepiloghi', title: 'Riepiloghi', text: 'Settimana, mese e anno in PDF, testo o CSV, da condividere con chi ti segue.' },
+  { tab: 'profilo', target: 'riepiloghi', title: 'Riepiloghi', text: 'Settimana, mese e anno in PDF, PNG, testo o CSV, da condividere con chi ti segue.' },
   { tab: 'profilo', target: 'impostazioni', title: 'Personalizzazione', text: 'Colori, icona dell’app, widget, notifiche, gusti, profilo d’uso e blocco privacy.' },
   { tab: 'oggi', title: 'Tutorial completato', text: 'Puoi ripeterlo da Impostazioni, nella parte «Info». Buon lavoro.' },
 ]
@@ -69,20 +69,20 @@ function PortionsDemo() {
 
 function WaterDemo() {
   const [n, setN] = useState(3)
-  const ml = useStore((s) => s.settings.glassMl)
+  const ml = 250
   const goal = useStore((s) => s.targets.water)
   return (
     <div className="mt-3 rounded-2xl bg-s3 p-3">
       <div className="num flex justify-between text-[12.5px] font-semibold">
         <span>
-          {n} {n === 1 ? 'bicchiere' : 'bicchieri'}
+          {n} × {ml} ml
         </span>
         <span className="text-water">{((n * ml) / 1000).toFixed(1).replace('.', ',')} L</span>
       </div>
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-black">
         <div className="h-full rounded-full bg-water transition-[width] duration-300" style={{ width: `${Math.min(100, ((n * ml) / goal) * 100)}%` }} />
       </div>
-      <input aria-label="Prova i bicchieri" type="range" min={0} max={12} value={n} onChange={(e) => setN(Number(e.target.value))} className="mt-2 h-2 w-full accent-[var(--color-water)]" />
+      <input aria-label="Prova l’acqua" type="range" min={0} max={12} value={n} onChange={(e) => setN(Number(e.target.value))} className="mt-2 h-2 w-full accent-[var(--color-water)]" />
     </div>
   )
 }

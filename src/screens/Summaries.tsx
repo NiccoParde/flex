@@ -1,13 +1,17 @@
-/** Riepiloghi di settimana, mese e anno: si scelgono le parti, poi PDF, testo o CSV. */
-import { ChevronLeft, ChevronRight, FileSpreadsheet, FileText, Share2 } from 'lucide-react'
+/** Riepiloghi di settimana, mese e anno: si scelgono le parti, poi PDF, immagine PNG, testo o CSV. */
+import { useShallow } from 'zustand/react/shallow'
+import { ChevronLeft, ChevronRight, FileSpreadsheet, FileText, Image as ImageIcon, Share2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useStore } from '../store'
 import { exName, useExDB } from '../lib/exercises'
-import { saveBinaryFile, saveTextFile, shareText } from '../lib/files'
+import { saveBinaryFile, saveCanvasImage, saveTextFile, shareText } from '../lib/files'
+import { HEAT_GRADIENT } from '../lib/heatmap'
+import { renderReportImage } from '../lib/reportImage'
 import { success, tap } from '../lib/native'
 import { buildPdf } from '../lib/pdf'
 import { buildReport, periodRange, reportCsv, reportText, SECTIONS, type Period, type Section } from '../lib/report'
 import { APP_NAME } from '../lib/version'
+import MuscleMap from '../ui/heatmap/MuscleMap'
 import { Btn, Card, cx, Header, Segmented, SectionTitle } from '../ui/kit'
 
 const NAMES: Record<Period, string> = { week: 'Riepilogo settimanale', month: 'Riepilogo mensile', year: 'Riepilogo annuale' }
@@ -19,12 +23,13 @@ const savedSections = (): Section[] => {
     const v = JSON.parse(localStorage.getItem(STORE) ?? '') as Section[]
     return SECTIONS.map((s) => s.id).filter((id) => v.includes(id))
   } catch {
-    return SECTIONS.map((s) => s.id)
+    // la figura del corpo si aggiunge quando la si vuole
+    return SECTIONS.map((s) => s.id).filter((id) => id !== 'figura')
   }
 }
 
 export default function Summaries({ start = 'week', previous }: { start?: Period; /** apre il periodo appena concluso */ previous?: boolean }) {
-  const { profile, targets, workouts, log, body, water, steps, sleep, bump } = useStore()
+  const { profile, targets, workouts, log, body, water, steps, sleep, bump } = useStore(useShallow((x) => ({ profile: x.profile, targets: x.targets, workouts: x.workouts, log: x.log, body: x.body, water: x.water, steps: x.steps, sleep: x.sleep, bump: x.bump })))
   const byId = useExDB((s) => s.byId)
   const [period, setPeriod] = useState<Period>(start)
   const [offset, setOffset] = useState(previous ? -1 : 0)
@@ -62,16 +67,10 @@ export default function Summaries({ start = 'week', previous }: { start?: Period
     }
   }
 
-  const pdf = () =>
-    run(
-      () =>
-        saveBinaryFile(
-          `${file}.pdf`,
-          buildPdf(title, range.label, note.trim() ? [...blocks, { title: 'Note', note: note.trim() }] : blocks, `Creato con ${APP_NAME} · dati inseriti dall’utente, valori indicativi`),
-          'application/pdf',
-        ),
-      'PDF pronto',
-    )
+  const withNote = () => (note.trim() ? [...blocks, { title: 'Note', note: note.trim() }] : blocks)
+  const footer = `Creato con ${APP_NAME} · dati inseriti dall’utente, valori indicativi`
+  const pdf = () => run(() => saveBinaryFile(`${file}.pdf`, buildPdf(title, range.label, withNote(), footer), 'application/pdf'), 'PDF pronto')
+  const png = () => run(async () => saveCanvasImage(await renderReportImage(title, range.label, withNote(), footer), `${file}.png`), 'Immagine pronta')
 
   return (
     <div className="min-h-full pb-12">
@@ -117,6 +116,16 @@ export default function Summaries({ start = 'week', previous }: { start?: Period
                 <span className="text-right font-medium">{v}</span>
               </div>
             ))}
+            {b.figure && (
+              <div className="mt-2">
+                <MuscleMap fills={b.figure.fills} />
+                <div className="mt-3 h-1.5 rounded-full" style={{ background: HEAT_GRADIENT }} />
+                <div className="mt-1 flex justify-between text-[11px] text-dim">
+                  <span>Poche serie</span>
+                  <span>20 o più a settimana</span>
+                </div>
+              </div>
+            )}
           </Card>
         ))}
         {!blocks.length && <div className="py-8 text-center text-[13.5px] text-mute">Scegli almeno una parte da includere</div>}
@@ -133,11 +142,14 @@ export default function Summaries({ start = 'week', previous }: { start?: Period
         <Btn icon={FileText} className="mt-4 w-full" disabled={!blocks.length} onClick={pdf}>
           Condividi PDF
         </Btn>
-        <div className="mt-2 grid grid-cols-2 gap-2">
-          <Btn variant="dark" icon={Share2} disabled={!blocks.length} onClick={() => run(() => shareText(title, reportText(title, range.label, blocks, note)), 'Testo condiviso')}>
+        <div className="mt-2 grid grid-cols-3 gap-2">
+          <Btn variant="dark" icon={ImageIcon} className="!px-3" disabled={!blocks.length} onClick={png}>
+            PNG
+          </Btn>
+          <Btn variant="dark" icon={Share2} className="!px-3" disabled={!blocks.length} onClick={() => run(() => shareText(title, reportText(title, range.label, blocks, note)), 'Testo condiviso')}>
             Testo
           </Btn>
-          <Btn variant="dark" icon={FileSpreadsheet} disabled={!blocks.length} onClick={() => run(() => saveTextFile(`${file}.csv`, reportCsv(data, range, sections)), 'CSV pronto')}>
+          <Btn variant="dark" icon={FileSpreadsheet} className="!px-3" disabled={!blocks.length} onClick={() => run(() => saveTextFile(`${file}.csv`, reportCsv(data, range, sections)), 'CSV pronto')}>
             CSV
           </Btn>
         </div>

@@ -31,7 +31,7 @@ export default function AppIcon() {
 
         <SectionTitle>Disegno</SectionTitle>
         <Card>
-          <div className="grid grid-cols-5 gap-2">
+          <div className="grid grid-cols-6 gap-2">
             {ICON_GLYPHS.map((g) => (
               <button
                 key={g.id}
@@ -48,7 +48,7 @@ export default function AppIcon() {
 
         <SectionTitle>Colore</SectionTitle>
         <Card>
-          <div className="grid grid-cols-7 gap-2">
+          <div className="grid grid-cols-6 gap-3">
             {ICON_COLORS.map((c) => (
               <button
                 key={c.id}

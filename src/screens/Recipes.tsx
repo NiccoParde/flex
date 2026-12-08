@@ -1,7 +1,8 @@
-import { CalendarClock, Check, ChefHat, Clock, ExternalLink, Flame, Heart, Loader2, Plus, Scale, Search, Share2, ShoppingBasket, ShoppingCart, SlidersHorizontal, Trash2, TriangleAlert, Utensils, WifiOff, X } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { CalendarClock, Check, ChefHat, ChevronRight, Clock, ExternalLink, Flame, Heart, Loader2, Plus, Scale, Search, Share2, ShoppingBasket, ShoppingCart, SlidersHorizontal, Trash2, TriangleAlert, Utensils, WifiOff, X } from 'lucide-react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useNav } from '../nav'
 import { useStore } from '../store'
+import { findBaseFoods } from '../lib/baseFoods'
 import { dayKey, dayTotals, fmtN } from '../lib/calc'
 import { gradeMeal } from '../lib/grade'
 import { guessMeal } from '../lib/nlp'
@@ -9,27 +10,28 @@ import { shareText } from '../lib/files'
 import { success, tap } from '../lib/native'
 import {
   COMMON,
-  COURSE_LABEL,
-  CUISINES,
   daysLeft,
   expiringSoon,
-  findPantry,
-  fmtAmount,
-  ingredient,
+  failText,
+  loadRecipe,
+  matchIt,
   matchRecipe,
   MAX_SERVINGS,
-  perServing,
-  portionGrams,
+  pantryTest,
   recipeFood,
+  RecipeError,
+  scaleQty,
   searchByName,
-  searchRecipes,
+  searchUrl,
+  searchWithPantry,
   shoppingList,
-  sourceLabel,
-  sourceUrl,
+  SITE,
   suggestions,
   toPlanned,
+  type Hit,
   type Match,
   type Recipe,
+  type RecipeFail,
   type SearchResult,
 } from '../lib/recipes'
 import { GradeBadge, GradeSheet } from '../ui/Grade'
@@ -38,18 +40,9 @@ import { Btn, Card, cx, Empty, Header, Segmented, SectionTitle, Sheet, Stepper, 
 import FoodSheet from './FoodSheet'
 import Shopping from './Shopping'
 
-const credit = 'Ricette: Wikibooks (CC BY-SA 4.0) e TheMealDB. Tempo, porzioni, peso e valori nutrizionali sono stime di Flex.'
+const credit = `Ricette di ${SITE}, consultate online: nell’app ingredienti, porzioni, spesa e valori; il procedimento si legge sul sito.`
 
-const cuisineLabel = (v: string) => CUISINES.find((c) => c.v === v)?.label ?? ''
-
-/** voto di una porzione, con gli ingredienti della ricetta */
-function useGrade(r: Recipe) {
-  const goal = useStore((s) => s.profile.goal)
-  const targets = useStore((s) => s.targets)
-  const type = r.course === 'colazione' ? 'colazione' : r.course === 'dolce' ? 'spuntino' : 'pranzo'
-  const items = r.ingredients.flatMap((x) => (x.ing ? [{ food: { name: x.ing.name || x.text, cat: x.ing.cat, per100: x.ing.n }, grams: x.grams / r.servings }] : []))
-  return { goal, result: gradeMeal(items, type, goal, targets) }
-}
+const failOf = (e: unknown): RecipeFail => (e instanceof RecipeError ? e.kind : 'sito')
 
 /** foto della ricetta; se manca o non si carica resta un riquadro con il cappello */
 function Photo({ src, className }: { src: string; className: string }) {
@@ -60,11 +53,54 @@ function Photo({ src, className }: { src: string; className: string }) {
         <ChefHat size={30} strokeWidth={1.6} />
       </div>
     )
-  return <img src={src} alt="" loading="lazy" onError={() => setBad(true)} className={cx('bg-s3 object-cover', className)} />
+  return <img src={src} alt="" loading="lazy" decoding="async" referrerPolicy="no-referrer" onError={() => setBad(true)} className={cx('bg-s3 object-cover', className)} />
 }
 
-function Result({ recipe: r, match, onOpen }: { recipe: Recipe; match?: Match; onOpen: () => void }) {
-  const per = perServing(r)
+/** collegamento che si apre nel browser del telefono */
+function SiteLink({ href, label, strong }: { href: string; label: string; strong?: boolean }) {
+  return (
+    <a
+      href={href}
+      target="_blank"
+      rel="noreferrer"
+      className={cx('press flex w-full items-center justify-center gap-2 rounded-full text-[14.5px] font-semibold', strong ? 'h-12 bg-accent text-on-accent' : 'h-11 bg-s2')}
+    >
+      <ExternalLink size={16} /> {label}
+    </a>
+  )
+}
+
+function Fail({ kind, url, onRetry }: { kind: RecipeFail; url: string; onRetry: () => void }) {
+  return (
+    <Card className="mt-3 text-center">
+      <WifiOff size={22} className="mx-auto text-mute" />
+      <div className="mt-2 text-[13.5px] leading-snug text-mute">{failText[kind]}</div>
+      <div className="mt-3 flex flex-col gap-2">
+        <Btn variant="dark" onClick={onRetry}>
+          Riprova
+        </Btn>
+        {kind !== 'offline' && <SiteLink href={url} label="Apri sul sito" />}
+      </div>
+    </Card>
+  )
+}
+
+const Spinner = ({ text }: { text: string }) => (
+  <div className="mt-4 flex items-center justify-center gap-2 text-[13px] text-mute">
+    <Loader2 size={16} className="animate-spin" /> {text}
+  </div>
+)
+
+/** voto di una porzione, con gli ingredienti riconosciuti della ricetta */
+function useGrade(r: Recipe) {
+  const goal = useStore((s) => s.profile.goal)
+  const targets = useStore((s) => s.targets)
+  const items = r.ingredients.flatMap((x) => (x.ing ? [{ food: { name: x.ing.name || x.name, cat: x.ing.cat, per100: x.ing.n }, grams: x.grams / r.servings }] : []))
+  return { goal, result: gradeMeal(items, 'pranzo', goal, targets) }
+}
+
+function Result({ match, onOpen }: { match: Match; onOpen: () => void }) {
+  const r = match.recipe
   const { result } = useGrade(r)
   return (
     <Card className="!p-3" onClick={onOpen}>
@@ -76,51 +112,92 @@ function Result({ recipe: r, match, onOpen }: { recipe: Recipe; match?: Match; o
             {result && <GradeBadge grade={result.grade} size={26} />}
           </div>
           <div className="num mt-1 text-[12px] text-mute">
-            ~{r.minutes} min · {fmtN(per.kcal)} kcal · porzione {portionGrams(r)} g
+            {r.minutes ? `${r.minutes} min · ` : ''}
+            {fmtN(r.per.kcal)} kcal a porzione
           </div>
           <div className="num text-[12px] text-mute">
-            P {fmtN(per.p)} · C {fmtN(per.c)} · G {fmtN(per.f)}
+            P {fmtN(r.per.p)} · C {fmtN(r.per.c)} · G {fmtN(r.per.f)}
           </div>
-          {match && (
-            <div className={cx('mt-1 line-clamp-1 text-[12px]', match.missing.length ? 'text-warn' : 'text-up')}>
-              {match.missing.length ? `Da acquistare: ${match.missing.join(', ')}` : 'Ingredienti completi'}
-            </div>
-          )}
-          {!!match?.soon && <div className="text-[12px] font-semibold text-down">Usa alimenti in scadenza</div>}
+          <div className={cx('mt-1 line-clamp-1 text-[12px]', match.missing.length ? 'text-warn' : 'text-up')}>
+            {match.missing.length ? `Da acquistare: ${match.missing.join(', ')}` : 'Ingredienti completi'}
+          </div>
+          {!!match.soon && <div className="text-[12px] font-semibold text-down">Usa alimenti in scadenza</div>}
         </div>
       </div>
     </Card>
   )
 }
 
-function RecipeScreen({ recipe: r }: { recipe: Recipe }) {
+function HitRow({ hit, onOpen }: { hit: Hit; onOpen: () => void }) {
+  return (
+    <Card className="!p-3" onClick={onOpen}>
+      <div className="flex items-center gap-3">
+        <Photo src={hit.image} className="h-16 w-16 shrink-0 rounded-2xl" />
+        <div className="line-clamp-2 min-w-0 flex-1 text-[14.5px] leading-tight font-semibold">{hit.name}</div>
+        <ChevronRight size={18} className="shrink-0 text-dim" />
+      </div>
+    </Card>
+  )
+}
+
+/** apre la pagina scelta e ne legge i dati */
+export function RecipeScreen({ hit }: { hit: Hit }) {
+  const [recipe, setRecipe] = useState<Recipe | null>(null)
+  const [fail, setFail] = useState<RecipeFail | null>(null)
+  const [attempt, setAttempt] = useState(0)
+  useEffect(() => {
+    let live = true
+    setFail(null)
+    loadRecipe(hit.url)
+      .then((r) => live && setRecipe({ ...r, image: r.image || hit.image }))
+      .catch((e) => live && setFail(failOf(e)))
+    return () => {
+      live = false
+    }
+  }, [hit, attempt])
+
+  if (recipe) return <RecipeView recipe={recipe} />
+  return (
+    <div className="min-h-full pb-12">
+      <Header title="Ricetta" />
+      <div className="px-5">
+        <h1 className="mt-2 text-[22px] leading-tight font-bold tracking-tight">{hit.name}</h1>
+        {fail ? <Fail kind={fail} url={hit.url} onRetry={() => setAttempt(attempt + 1)} /> : <Spinner text={`Lettura da ${SITE}…`} />}
+      </div>
+    </div>
+  )
+}
+
+function RecipeView({ recipe: r }: { recipe: Recipe }) {
   const nav = useNav()
-  const { addFood, kitchen, setKitchen, bump } = useStore()
+  const addFood = useStore((s) => s.addFood)
+  const kitchen = useStore((s) => s.kitchen)
+  const setKitchen = useStore((s) => s.setKitchen)
+  const bump = useStore((s) => s.bump)
   // sempre una porzione all'apertura: ingredienti e lista della spesa seguono la scelta
-  const [servings, setServings] = useState(() => kitchen.planned.find((p) => p.id === r.id)?.servings ?? 1)
+  const [servings, setServings] = useState(() => kitchen.planned.find((p) => p.id === r.url)?.servings ?? 1)
   const [gradeOpen, setGradeOpen] = useState(false)
   const [adding, setAdding] = useState(false)
   const [added, setAdded] = useState(false)
   const [msg, setMsg] = useState('')
-  const per = perServing(r)
-  const grams = portionGrams(r)
   const food = useMemo(() => recipeFood(r), [r])
   const { result, goal } = useGrade(r)
   const missing = new Set(matchRecipe(r, kitchen.pantry, kitchen.basics).missing)
-  const planned = kitchen.planned.some((p) => p.id === r.id)
+  const have = pantryTest(kitchen.pantry)
+  const planned = kitchen.planned.some((p) => p.id === r.url)
   const k = servings / r.servings
 
   const change = (n: number) => {
     setServings(n)
-    if (planned) setKitchen({ planned: kitchen.planned.map((p) => (p.id === r.id ? { ...p, servings: n } : p)) })
+    if (planned) setKitchen({ planned: kitchen.planned.map((p) => (p.id === r.url ? { ...p, servings: n } : p)) })
   }
   const plan = () => {
     tap()
-    setKitchen({ planned: planned ? kitchen.planned.filter((p) => p.id !== r.id) : [...kitchen.planned, toPlanned(r, servings)] })
+    setKitchen({ planned: planned ? kitchen.planned.filter((p) => p.id !== r.url) : [...kitchen.planned, toPlanned(r, servings)] })
   }
   const share = async () => {
-    const list = r.ingredients.map((x) => `• ${x.ing?.name || x.text}${x.ing && x.grams > 0 ? ` — ${fmtAmount(x.grams * k, x.ing)}` : ''}`)
-    const text = `${r.name}\n${servings === 1 ? '1 porzione' : `${servings} porzioni`} · ~${r.minutes} min · ${fmtN(per.kcal)} kcal a porzione\n\nIngredienti\n${list.join('\n')}\n\nPreparazione\n${r.steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}\n\nFonte: ${sourceLabel(r)} — ${sourceUrl(r)}`
+    const list = r.ingredients.map((x) => `• ${x.name}${x.qty ? ` — ${scaleQty(x.qty, k)}` : ''}`)
+    const text = `${r.name}\n${servings === 1 ? '1 porzione' : `${servings} porzioni`} · ${fmtN(r.per.kcal)} kcal a porzione\n\nIngredienti\n${list.join('\n')}\n\nProcedimento su ${SITE}: ${r.url}`
     if ((await shareText(r.name, text)) === 'copied') setMsg('Ricetta copiata negli appunti')
   }
 
@@ -130,13 +207,13 @@ function RecipeScreen({ recipe: r }: { recipe: Recipe }) {
       <div className="px-5">
         {r.image && <Photo src={r.image} className="mt-1 aspect-[4/3] w-full rounded-3xl" />}
         <h1 className="mt-4 text-[24px] leading-tight font-bold tracking-tight">{r.name}</h1>
-        <div className="mt-1 text-[13px] text-mute">{[cuisineLabel(r.cuisine), COURSE_LABEL[r.course]].filter(Boolean).join(' · ')}</div>
+        <div className="mt-1 text-[13px] text-mute">{SITE}</div>
 
         <div className="mt-4 grid grid-cols-3 gap-2">
           {[
-            { i: Clock, c: '#4f8cff', v: `~${r.minutes}′`, l: 'Tempo' },
-            { i: Flame, c: '#ff6b5a', v: fmtN(per.kcal), l: 'Kcal a porzione' },
-            { i: Scale, c: '#8f5cf7', v: `${grams} g`, l: 'Peso porzione' },
+            { i: Clock, c: '#4f8cff', v: r.minutes ? `${r.minutes}′` : '–', l: 'Tempo' },
+            { i: Flame, c: '#ff6b5a', v: fmtN(r.per.kcal), l: 'Kcal a porzione' },
+            { i: Scale, c: '#8f5cf7', v: `${r.grams} g`, l: 'Peso porzione' },
           ].map((x) => (
             <Card key={x.l} className="!p-3.5">
               <Tile icon={x.i} color={x.c} size={24} />
@@ -148,9 +225,9 @@ function RecipeScreen({ recipe: r }: { recipe: Recipe }) {
 
         <div className="mt-2 grid grid-cols-3 gap-2 text-center">
           {[
-            { l: 'Proteine', v: per.p, c: 'var(--color-pro)' },
-            { l: 'Carboidrati', v: per.c, c: 'var(--color-carb)' },
-            { l: 'Grassi', v: per.f, c: 'var(--color-fat)' },
+            { l: 'Proteine', v: r.per.p, c: 'var(--color-pro)' },
+            { l: 'Carboidrati', v: r.per.c, c: 'var(--color-carb)' },
+            { l: 'Grassi', v: r.per.f, c: 'var(--color-fat)' },
           ].map((x) => (
             <div key={x.l} className="rounded-2xl bg-s2 py-2.5">
               <div className="num text-[17px] font-semibold">{fmtN(x.v)} g</div>
@@ -161,6 +238,7 @@ function RecipeScreen({ recipe: r }: { recipe: Recipe }) {
             </div>
           ))}
         </div>
+        <div className="mt-1.5 px-1 text-[11.5px] text-dim">{r.fromSite ? `Valori nutrizionali di ${SITE}; peso stimato.` : 'Valori e peso stimati dagli ingredienti.'}</div>
 
         {result && (
           <Card className="mt-2 !p-3" onClick={() => setGradeOpen(true)}>
@@ -175,25 +253,21 @@ function RecipeScreen({ recipe: r }: { recipe: Recipe }) {
         <Card>
           <Stepper value={servings} step={1} min={1} max={MAX_SERVINGS} int unit={servings === 1 ? 'porzione' : 'porzioni'} onChange={change} />
           <div className="num mt-2 text-center text-[12px] text-mute">
-            Totale: {fmtN(per.kcal * servings)} kcal · {fmtN(grams * servings)} g di piatto pronto (stima)
+            Totale: {fmtN(r.per.kcal * servings)} kcal · {fmtN(r.grams * servings)} g di piatto pronto (stima)
           </div>
         </Card>
 
         <SectionTitle>Ingredienti</SectionTitle>
         <Card className="!py-1">
           {r.ingredients.map((x, i) => {
-            const name = x.ing?.name || x.text
-            const no = missing.has(name)
+            const no = missing.has(x.name) && !have(x.name, x.ing)
             return (
               <div key={i} className={cx('flex items-center gap-3 py-2.5', i > 0 && 'border-t border-line')}>
                 <span className={cx('flex h-6 w-6 shrink-0 items-center justify-center rounded-full', no ? 'bg-s3 text-warn' : 'bg-up/15 text-up')}>
                   {no ? <Plus size={13} /> : <Check size={13} />}
                 </span>
-                <div className="min-w-0 flex-1">
-                  <div className="truncate text-[14px] font-medium">{name}</div>
-                  {x.ing?.name && x.text.toLowerCase() !== x.ing.name.toLowerCase() && <div className="truncate text-[11.5px] text-dim">{x.text}</div>}
-                </div>
-                <span className="num shrink-0 text-right text-[12.5px] text-mute">{x.ing ? fmtAmount(x.grams * k, x.ing) : ''}</span>
+                <div className="min-w-0 flex-1 text-[14px] leading-snug font-medium">{x.name}</div>
+                <span className="num shrink-0 text-right text-[12.5px] text-mute">{scaleQty(x.qty, k)}</span>
               </div>
             )
           })}
@@ -208,29 +282,16 @@ function RecipeScreen({ recipe: r }: { recipe: Recipe }) {
         )}
 
         <SectionTitle>Preparazione</SectionTitle>
-        <Card>
-          <div className="flex flex-col gap-3 text-[14px] leading-relaxed" lang={r.src === 'wbi' ? 'it' : 'en'}>
-            {r.steps.map((p, i) => (
-              <div key={i} className="flex gap-3">
-                <span className="num mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-s3 text-[11px] font-semibold">{i + 1}</span>
-                <p className="min-w-0 flex-1">{p}</p>
-              </div>
-            ))}
-          </div>
-          {r.servings > 1 && <div className="mt-3 border-t border-line pt-3 text-[12px] text-dim">Le quantità citate nel testo si riferiscono alla ricetta originale ({r.servings} porzioni).</div>}
-        </Card>
+        <SiteLink strong href={r.url} label={`Procedimento su ${SITE}`} />
 
         <div className="mt-4 flex gap-2">
-          <Btn className="flex-1" icon={added ? Check : Utensils} onClick={() => setAdding(true)}>
+          <Btn className="flex-1" variant="dark" icon={added ? Check : Utensils} onClick={() => setAdding(true)}>
             {added ? 'Nel diario' : 'Aggiungi al diario'}
           </Btn>
           <Btn variant="dark" icon={Share2} className="!px-4" onClick={share} />
         </div>
         {msg && <div className="mt-2 text-center text-[12.5px] text-mute">{msg}</div>}
-        <a href={sourceUrl(r)} target="_blank" rel="noreferrer" className="press mt-3 flex items-center justify-center gap-1.5 py-1 text-[13px] font-semibold text-mute">
-          <ExternalLink size={14} /> {sourceLabel(r)}
-        </a>
-        <div className="mt-2 px-1 text-[11.5px] leading-relaxed text-dim">{credit}</div>
+        <div className="mt-4 px-1 text-[11.5px] leading-relaxed text-dim">{credit}</div>
       </div>
 
       <GradeSheet open={gradeOpen} onClose={() => setGradeOpen(false)} result={result} title="Voto della porzione" goal={goal} />
@@ -254,7 +315,8 @@ function RecipeScreen({ recipe: r }: { recipe: Recipe }) {
 
 /** scheda di un alimento della dispensa: scadenza, quasi esaurito, rimozione */
 function PantrySheet({ item, onClose, onChange }: { item: string | null; onClose: () => void; onChange: () => void }) {
-  const { kitchen, setKitchen } = useStore()
+  const kitchen = useStore((s) => s.kitchen)
+  const setKitchen = useStore((s) => s.setKitchen)
   if (!item) return null
   const date = kitchen.expiry[item] ?? ''
   const low = kitchen.low.includes(item)
@@ -265,7 +327,7 @@ function PantrySheet({ item, onClose, onChange }: { item: string | null; onClose
     setKitchen({ expiry })
   }
   return (
-    <Sheet open onClose={onClose} title={ingredient(item)?.name}>
+    <Sheet open onClose={onClose} title={item}>
       <div className="mb-1 px-1 text-[12px] text-mute">Scadenza (facoltativa)</div>
       <div className="flex gap-2">
         <input type="date" value={date} onChange={(e) => setExpiry(e.target.value)} className="h-12 min-w-0 flex-1 rounded-2xl bg-s2 px-4 text-[15px] outline-none [color-scheme:inherit]" />
@@ -303,69 +365,92 @@ const when = (d: number) => (d < 0 ? 'scaduto' : d === 0 ? 'scade oggi' : d === 
 
 export default function Recipes() {
   const nav = useNav()
-  const { kitchen, setKitchen, log, targets, profile, tastes } = useStore()
+  const kitchen = useStore((s) => s.kitchen)
+  const setKitchen = useStore((s) => s.setKitchen)
+  const log = useStore((s) => s.log)
+  const targets = useStore((s) => s.targets)
+  const profile = useStore((s) => s.profile)
+  const tastes = useStore((s) => s.tastes)
   const [name, setName] = useState('')
-  const [named, setNamed] = useState<Recipe[] | null>(null)
+  /** testo dell'ultima ricerca per nome */
+  const [asked, setAsked] = useState('')
+  const [named, setNamed] = useState<Hit[] | null>(null)
+  const [nameFail, setNameFail] = useState<RecipeFail | null>(null)
+  const [nameBusy, setNameBusy] = useState(false)
+  const [ideas, setIdeas] = useState<Hit[] | null>(null)
+  const [ideasFail, setIdeasFail] = useState<RecipeFail | null>(null)
+  const [ideasTry, setIdeasTry] = useState(0)
   const [q, setQ] = useState('')
   const [res, setRes] = useState<SearchResult | null>(null)
-  const [shown, setShown] = useState(20)
   const [busy, setBusy] = useState(false)
-  const [error, setError] = useState(false)
-  const [ideas, setIdeas] = useState<Recipe[]>([])
+  const [fail, setFail] = useState<RecipeFail | null>(null)
   const [editTastes, setEditTastes] = useState(false)
   const [item, setItem] = useState<string | null>(null)
   const { pantry } = kitchen
   const left = Math.round((targets.kcal - dayTotals(log, dayKey()).kcal) / 10) * 10
-  const canSearch = pantry.some((k) => !ingredient(k)?.base)
+  const canSearch = pantry.some((p) => !matchIt(p)?.base)
   const soon = expiringSoon(kitchen)
   const toBuy = shoppingList(kitchen).filter((i) => !kitchen.checked.includes(i.id)).length
   const missingMode = kitchen.maxMissing === 0 ? '0' : kitchen.maxMissing < 0 ? '-1' : 'n'
-  const open = (r: Recipe) => nav.push(<RecipeScreen recipe={r} />)
+  const open = (hit: Hit) => nav.push(<RecipeScreen hit={hit} />)
 
   useEffect(() => {
     let live = true
-    suggestions(profile, tastes, dayKey())
+    setIdeas(null)
+    setIdeasFail(null)
+    suggestions(tastes, dayKey())
       .then((r) => live && setIdeas(r))
-      .catch(() => {})
+      .catch((e) => live && setIdeasFail(failOf(e)))
     return () => {
       live = false
     }
-  }, [profile, tastes])
+  }, [tastes, ideasTry])
 
-  useEffect(() => {
-    let live = true
-    if (name.trim().length < 3) setNamed(null)
-    else
-      searchByName(name, profile, tastes)
-        .then((r) => live && setNamed(r))
-        .catch(() => live && setNamed([]))
-    return () => {
-      live = false
+  const find = async (e?: FormEvent) => {
+    e?.preventDefault()
+    const text = name.trim()
+    if (!text) return
+    tap()
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    setAsked(text)
+    setNamed(null)
+    setNameFail(null)
+    setNameBusy(true)
+    try {
+      setNamed(await searchByName(text, tastes))
+    } catch (err) {
+      setNameFail(failOf(err))
     }
-  }, [name, profile, tastes])
+    setNameBusy(false)
+  }
+  const clearFind = () => {
+    setName('')
+    setAsked('')
+    setNamed(null)
+    setNameFail(null)
+  }
 
   // cambiando dispensa o limiti i risultati vecchi non valgono più
   const change = (p: Parameters<typeof setKitchen>[0]) => {
     setKitchen(p)
     setRes(null)
-    setError(false)
+    setFail(null)
   }
-  const add = (k: string) => {
+  const add = (food: string) => {
     tap()
-    change({ pantry: [...pantry, k] })
+    if (!pantry.includes(food)) change({ pantry: [...pantry, food] })
     setQ('')
   }
 
   const search = async () => {
     tap()
-    setError(false)
+    setFail(null)
     setRes(null)
-    setShown(20)
     setBusy(true)
     try {
-      setRes(await searchRecipes(useStore.getState().kitchen, profile, tastes))
-    } catch {
-      setError(true)
+      setRes(await searchWithPantry(useStore.getState().kitchen, profile, tastes, setRes))
+    } catch (e) {
+      setFail(failOf(e))
     }
     setBusy(false)
   }
@@ -375,7 +460,8 @@ export default function Recipes() {
         .filter(Boolean)
         .join(', ')
     : ''
-  const found = findPantry(q, pantry)
+  const found = findBaseFoods(q, pantry, 8)
+  const typed = q.trim() ? q.trim()[0].toUpperCase() + q.trim().slice(1) : ''
 
   return (
     <div className="min-h-full pb-12">
@@ -389,42 +475,57 @@ export default function Recipes() {
         }
       />
       <div className="px-5">
-        <div className="flex items-center gap-2.5 rounded-full bg-s2 px-4 py-3">
-          <Search size={17} className="text-mute" />
-          <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Cerca una ricetta per nome…" className="min-w-0 flex-1 bg-transparent text-[15px] outline-none" />
-          {name && (
-            <button onClick={() => setName('')} aria-label="Cancella">
-              <X size={16} className="text-mute" />
-            </button>
-          )}
-        </div>
-        {named && (
+        <form onSubmit={find} className="flex gap-2">
+          <div className="flex min-w-0 flex-1 items-center gap-2.5 rounded-full bg-s2 px-4">
+            <Search size={17} className="text-mute" />
+            <input value={name} onChange={(e) => setName(e.target.value)} enterKeyHint="search" placeholder="Cerca una ricetta…" className="h-11 min-w-0 flex-1 bg-transparent text-[15px] outline-none" />
+            {name && (
+              <button type="button" onClick={clearFind} aria-label="Cancella">
+                <X size={16} className="text-mute" />
+              </button>
+            )}
+          </div>
+          <button type="submit" disabled={!name.trim() || nameBusy} className="press h-11 shrink-0 rounded-full bg-accent px-4 text-[14px] font-semibold text-on-accent disabled:opacity-40">
+            Cerca
+          </button>
+        </form>
+
+        {asked && (
           <div className="mt-3 flex flex-col gap-2">
-            {named.slice(0, 20).map((r) => (
-              <Result key={r.id} recipe={r} onOpen={() => open(r)} />
+            {nameBusy && <Spinner text={`Ricerca su ${SITE}…`} />}
+            {nameFail && <Fail kind={nameFail} url={searchUrl(asked)} onRetry={() => find()} />}
+            {named?.map((h) => (
+              <HitRow key={h.url} hit={h} onOpen={() => open(h)} />
             ))}
-            {!named.length && <div className="px-1 text-[13px] text-mute">Nessuna ricetta con questo nome.</div>}
+            {named && !named.length && (
+              <>
+                <div className="px-1 text-[13px] text-mute">Nessuna ricetta trovata per “{asked}”.</div>
+                <SiteLink href={searchUrl(asked)} label="Cerca sul sito" />
+              </>
+            )}
           </div>
         )}
 
-        {!named && ideas.length > 0 && (
+        {!asked && (
           <>
             <SectionTitle action="Gusti" onAction={() => setEditTastes(true)}>
               Consigliate per te
             </SectionTitle>
-            <div className="no-scrollbar -mx-5 flex gap-2.5 overflow-x-auto px-5">
-              {ideas.map((r) => (
-                <button key={r.id} onClick={() => open(r)} className="press w-[150px] shrink-0 overflow-hidden rounded-3xl bg-s2 text-left">
-                  <Photo src={r.image} className="h-[104px] w-full" />
-                  <div className="p-2.5">
-                    <div className="line-clamp-2 h-9 text-[13px] leading-tight font-semibold">{r.name}</div>
-                    <div className="num mt-1 text-[11.5px] text-mute">
-                      {fmtN(perServing(r).kcal)} kcal · {r.minutes}′
+            {!ideas && !ideasFail && <Spinner text={`Ricerca su ${SITE}…`} />}
+            {ideasFail && <Fail kind={ideasFail} url={searchUrl('pasta')} onRetry={() => setIdeasTry(ideasTry + 1)} />}
+            {ideas && !ideas.length && <div className="px-1 text-[13px] text-mute">Nessuna proposta: prova a cambiare i gusti.</div>}
+            {ideas && ideas.length > 0 && (
+              <div className="no-scrollbar -mx-5 flex gap-2.5 overflow-x-auto px-5">
+                {ideas.map((h) => (
+                  <button key={h.url} onClick={() => open(h)} className="press w-[150px] shrink-0 overflow-hidden rounded-3xl bg-s2 text-left">
+                    <Photo src={h.image} className="h-[104px] w-full" />
+                    <div className="p-2.5">
+                      <div className="line-clamp-2 h-9 text-[13px] leading-tight font-semibold">{h.name}</div>
                     </div>
-                  </div>
-                </button>
-              ))}
-            </div>
+                  </button>
+                ))}
+              </div>
+            )}
           </>
         )}
 
@@ -435,7 +536,7 @@ export default function Recipes() {
               <Tile icon={CalendarClock} color="#ff5a5f" size={30} />
               <div className="min-w-0 flex-1">
                 <div className="text-[14px] font-semibold">Da consumare per primi</div>
-                <div className="text-[12.5px] leading-snug text-mute">{soon.map((k) => `${ingredient(k)?.name} (${when(daysLeft(kitchen.expiry[k]))})`).join(', ')}</div>
+                <div className="text-[12.5px] leading-snug text-mute">{soon.map((p) => `${p} (${when(daysLeft(kitchen.expiry[p]))})`).join(', ')}</div>
               </div>
             </div>
           </Card>
@@ -449,27 +550,31 @@ export default function Recipes() {
             </button>
           )}
         </div>
-        {q && (
+        {typed && (
           <div className="mt-2 flex flex-wrap gap-2">
-            {found.map((i) => (
-              <button key={i.key} onClick={() => add(i.key)} className="press flex items-center gap-1 rounded-full bg-s3 px-3.5 py-2 text-[13px] font-semibold">
-                <Plus size={14} /> {i.name}
+            {found.map((f) => (
+              <button key={f} onClick={() => add(f)} className="press flex items-center gap-1 rounded-full bg-s3 px-3.5 py-2 text-[13px] font-semibold">
+                <Plus size={14} /> {f}
               </button>
             ))}
-            {!found.length && <span className="px-1 text-[13px] text-mute">Nessun alimento con questo nome.</span>}
+            {!found.some((f) => f.toLowerCase() === typed.toLowerCase()) && (
+              <button onClick={() => add(typed)} className="press flex items-center gap-1 rounded-full border border-line px-3.5 py-2 text-[13px] font-semibold">
+                <Plus size={14} /> “{typed}”
+              </button>
+            )}
           </div>
         )}
 
         {pantry.length > 0 && (
           <>
             <div className="mt-3 flex flex-wrap gap-2">
-              {pantry.map((k) => {
-                const d = kitchen.expiry[k] ? daysLeft(kitchen.expiry[k]) : null
+              {pantry.map((p) => {
+                const d = kitchen.expiry[p] ? daysLeft(kitchen.expiry[p]) : null
                 return (
-                  <button key={k} onClick={() => setItem(k)} className="press flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-2 text-[13px] font-semibold text-on-accent">
-                    {ingredient(k)?.name}
+                  <button key={p} onClick={() => setItem(p)} className="press flex items-center gap-1.5 rounded-full bg-accent px-3.5 py-2 text-[13px] font-semibold text-on-accent">
+                    {p}
                     {d != null && d <= 3 && <CalendarClock size={13} className="text-down" />}
-                    {kitchen.low.includes(k) && <TriangleAlert size={13} className="text-warn" />}
+                    {kitchen.low.includes(p) && <TriangleAlert size={13} className="text-warn" />}
                   </button>
                 )
               })}
@@ -478,9 +583,9 @@ export default function Recipes() {
           </>
         )}
         <div className="mt-3 flex flex-wrap gap-2">
-          {COMMON.filter((k) => !pantry.includes(k)).map((k) => (
-            <button key={k} onClick={() => add(k)} className="press rounded-full bg-s2 px-3.5 py-2 text-[13px] font-semibold text-mute">
-              {ingredient(k)?.name}
+          {COMMON.filter((c) => !pantry.includes(c)).map((c) => (
+            <button key={c} onClick={() => add(c)} className="press rounded-full bg-s2 px-3.5 py-2 text-[13px] font-semibold text-mute">
+              {c}
             </button>
           ))}
         </div>
@@ -546,33 +651,23 @@ export default function Recipes() {
               <Loader2 size={17} className="animate-spin" /> Ricerca in corso…
             </>
           ) : (
-            'Cerca ricette'
+            'Cerca ricette con la dispensa'
           )}
         </Btn>
         {!canSearch && <div className="mt-2 text-center text-[12.5px] text-mute">Aggiungi almeno un alimento alla dispensa.</div>}
 
-        {error && <Empty icon={ChefHat} title="Ricettario non disponibile" sub="Riavvia l’app e riprova." />}
-        {res?.offline && (
-          <div className="mt-3 flex items-center justify-center gap-2 text-[12.5px] text-mute">
-            <WifiOff size={14} /> Senza rete: solo il ricettario incluso.
-          </div>
-        )}
-        {res && !res.found.length && (
-          <Empty icon={ChefHat} title="Ricette non trovate" sub={res.seen ? `Esaminate ${res.seen}: ${why}. Prova ad ampliare i limiti.` : 'Nessuna ricetta usa questi alimenti.'} />
+        {fail && <Fail kind={fail} url={searchUrl(pantry[0] ?? 'pasta')} onRetry={search} />}
+        {res && !busy && !res.found.length && (
+          <Empty icon={ChefHat} title="Ricette non trovate" sub={res.seen ? `Esaminate ${res.seen}: ${why}. Prova ad ampliare i limiti.` : 'Nessuna ricetta compatibile con questi alimenti.'} />
         )}
         {res && res.found.length > 0 && (
           <>
             <SectionTitle>{res.found.length === 1 ? '1 ricetta' : `${res.found.length} ricette`}</SectionTitle>
-            <div className="stagger flex flex-col gap-2">
-              {res.found.slice(0, shown).map((m) => (
-                <Result key={m.recipe.id} recipe={m.recipe} match={m} onOpen={() => open(m.recipe)} />
+            <div className="flex flex-col gap-2">
+              {res.found.map((m) => (
+                <Result key={m.recipe.url} match={m} onOpen={() => open(m.recipe)} />
               ))}
             </div>
-            {res.found.length > shown && (
-              <Btn variant="dark" className="mt-3 w-full" onClick={() => setShown(shown + 20)}>
-                Mostra altre
-              </Btn>
-            )}
           </>
         )}
 

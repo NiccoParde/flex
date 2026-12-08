@@ -6,29 +6,16 @@ dell'icona e i relativi <activity-alias> nel manifest. Tracciati: Lucide (licenz
 Uso: python scripts/build-android-icons.py
 Le liste GLYPHS e COLORS devono restare uguali a quelle di src/lib/appIcon.ts.
 """
+import json
 import os
 import re
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'android', 'app', 'src', 'main')
 RES = os.path.join(ROOT, 'res')
 
-PATHS = {
-    'braccio': [
-        'M12.409 13.017A5 5 0 0 1 22 15c0 3.866-4 7-9 7-4.077 0-8.153-.82-10.371-2.462-.426-.316-.631-.832-.62-1.362C2.118 12.723 2.627 2 10 2a3 3 0 0 1 3 3 2 2 0 0 1-2 2c-1.105 0-1.64-.444-2-1',
-        'M15 14a5 5 0 0 0-7.584 2',
-        'M9.964 6.825C8.019 7.977 9.5 13 8 15',
-    ],
-    'manubrio': [
-        'M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z',
-        'M2.5 21.5l1.4-1.4',
-        'M20.1 3.9l1.4-1.4',
-        'M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z',
-        'M9.6 14.4l4.8-4.8',
-    ],
-    'fiamma': ['M12 3q1 4 4 6.5t3 5.5a1 1 0 0 1-14 0 5 5 0 0 1 1-3 1 1 0 0 0 5 0c0-2-1.5-3-1.5-5q0-2 2.5-4'],
-    'fulmine': ['M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z'],
-    'cuore': ['M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5'],
-}
+# scritti da scripts/build-icon-paths.mjs
+with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'data', 'icon-paths.json'), encoding='utf-8') as f:
+    PATHS = json.load(f)
 GLYPHS = list(PATHS)
 # colore di sfondo e colore del disegno
 COLORS = {
@@ -39,6 +26,11 @@ COLORS = {
     'verde': ('#12A150', '#FFFFFF'),
     'rosso': ('#E5484D', '#FFFFFF'),
     'arancio': ('#F08C00', '#FFFFFF'),
+    'giallo': ('#F5C518', '#000000'),
+    'rosa': ('#E64980', '#FFFFFF'),
+    'turchese': ('#0C8599', '#FFFFFF'),
+    'indaco': ('#3B3FB8', '#FFFFFF'),
+    'grigio': ('#495057', '#FFFFFF'),
 }
 DEFAULT = ('braccio', 'nero')
 

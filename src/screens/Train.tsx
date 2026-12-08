@@ -1,3 +1,4 @@
+import { useShallow } from 'zustand/react/shallow'
 import { BookOpen, ChevronDown, Flame, Pencil, Play, Plus, Timer, Trophy } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { useNav } from '../nav'
@@ -28,7 +29,7 @@ const dur = (w: Workout) => (w.end ?? w.start) - w.start
 
 export default function Train() {
   const nav = useNav()
-  const { workouts, routines, active } = useStore()
+  const { workouts, routines, active } = useStore(useShallow((x) => ({ workouts: x.workouts, routines: x.routines, active: x.active })))
   const byId = useExDB((s) => s.byId)
   const [metric, setMetric] = useState<M>('vol')
   const [chooser, setChooser] = useState(false)

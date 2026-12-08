@@ -113,7 +113,7 @@ Spätzle|spaetzle,spatzle;;;160,6,28,3,1.2,1,0.5;porzione:200
 Apfelstrudel|strudel di mele,strudel;;;230,3,36,9,1.8,18,0.2;fetta:120
 Sachertorte|torta sacher,sacher;;;420,5,52,22,2,40,0.2;fetta:100
 Brezel|pretzel morbido,bretzel;;;270,8,52,2.5,2,1.5,2.2;pezzo:100
-Fonduta di formaggio|fondue,fonduta,fondue al formaggio,raclette;;;280,16,3,22,0,2,1.4;porzione:150
+Fonduta di formaggio|fondue,fonduta,fondue al formaggio;;;280,16,3,22,0,2,1.4;porzione:150
 Rösti|rosti,rösti di patate;;;190,2.5,22,10,2,1,0.6;porzione:150
 Currywurst|wurstel al curry,bratwurst con salsa;;;230,10,10,17,1,5,1.8;porzione:200
 Crauti|crauti cotti,sauerkraut;;;24,1,4.3,0.2,2.9,1.8,1.1;porzione:100

@@ -164,6 +164,8 @@ input[type='number'] {
 @keyframes waveB { from { transform: translateX(-50%); } to { transform: translateX(0); } }
 .aurora-wave.a { animation: waveA 22s linear infinite; }
 .aurora-wave.b { animation: waveB 31s linear infinite; }
+/* coperte da una schermata o da un foglio, le animazioni di sfondo stanno ferme */
+[data-covered] .aurora-wave, [data-covered] .liquid-edge, :root[data-sheet] [data-shell] .aurora-wave, :root[data-sheet] [data-shell] .liquid-edge { animation-play-state: paused; }
 
 /* barra di liquido */
 .liquid-body {

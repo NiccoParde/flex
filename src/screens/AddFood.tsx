@@ -17,6 +17,7 @@ import { MEAL_LABEL } from '../lib/meals'
 import Presets from './Presets'
 import { CatDot, CatPicker } from '../ui/cat-icons'
 import FoodSheet, { MEALS } from './FoodSheet'
+import { confirmDelete } from '../ui/confirm'
 
 type Mode = 'cerca' | 'codice' | 'fuori'
 
@@ -471,10 +472,16 @@ export function SearchMode({
               {it.food && <span className="num text-[14px] font-semibold">{fmtN(scaleN(it.food.per100, it.grams).kcal)}</span>}
               <button
                 aria-label="Rimuovi"
-                onClick={() => {
-                  touched.current = true
-                  setItems((x) => x.filter((_, j) => j !== i))
-                }}
+                onClick={() =>
+                  confirmDelete({
+                    title: `Rimuovere «${it.food?.name ?? it.raw}»?`,
+                    action: 'Rimuovi',
+                    onOk: () => {
+                      touched.current = true
+                      setItems((x) => x.filter((_, j) => j !== i))
+                    },
+                  })
+                }
                 className="press text-dim"
               >
                 <X size={16} />

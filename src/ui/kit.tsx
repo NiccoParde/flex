@@ -191,7 +191,7 @@ export function Chips<T extends string>({
   onChange,
 }: {
   value: T | null
-  options: { v: T; label: string; color?: string }[]
+  options: { v: T; label: string; color?: string; icon?: ReactNode }[]
   onChange: (v: T | null) => void
 }) {
   return (
@@ -207,7 +207,7 @@ export function Chips<T extends string>({
               on ? 'bg-accent text-on-accent' : 'bg-s2 text-white',
             )}
           >
-            {o.color && <span className="h-2 w-2 rounded-full" style={{ background: o.color }} />}
+            {o.icon ? <span style={{ color: on ? undefined : o.color }}>{o.icon}</span> : o.color && <span className="h-2 w-2 rounded-full" style={{ background: o.color }} />}
             {o.label}
           </button>
         )

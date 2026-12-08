@@ -53,9 +53,21 @@ interface FlexNativePlugin {
   requestSteps(): Promise<StepsStatus>
   readSteps(o: { days: number }): Promise<{ days: { date: string; steps: number }[] }>
   openAppSettings(): Promise<void>
+  systemTheme(): Promise<{ dark: boolean }>
+  addListener(event: 'systemTheme', fn: (d: { dark: boolean }) => void): Promise<{ remove: () => Promise<void> }>
 }
 
 const Plugin = isNative ? registerPlugin<FlexNativePlugin>('FlexNative') : null
+
+/** dice subito se il telefono è in tema scuro e poi a ogni cambio; restituisce come smettere */
+export function onSystemTheme(fn: (dark: boolean) => void): () => void {
+  if (!Plugin) return () => {}
+  void Plugin.systemTheme()
+    .then((r) => fn(r.dark))
+    .catch(() => {})
+  const sub = Plugin.addListener('systemTheme', (r) => fn(r.dark))
+  return () => void sub.then((x) => x.remove())
+}
 
 export const isInCall = async () => (Plugin ? (await Plugin.isInCall().catch(() => ({ inCall: false }))).inCall : false)
 export const setWidgetData = (d: WidgetData) => Plugin?.setWidgetData(d).catch(() => {})

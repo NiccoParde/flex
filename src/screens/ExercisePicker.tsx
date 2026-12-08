@@ -1,35 +1,66 @@
 import { Check, Plus, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNav } from '../nav'
-import { CATEGORIES, MUSCLE_COLOR, MUSCLE_GROUPS, MUSCLE_IT, exName, searchEx, useExDB } from '../lib/exercises'
+import { CATEGORIES, EX_CATS, EX_CAT_COLOR, MUSCLE_COLOR, MUSCLE_IT, exCategory, exName, searchEx, useExDB, type ExCat } from '../lib/exercises'
 import { MUSCLES as HEAT_MUSCLES, type PrimaryMuscle } from '../lib/muscles'
 import { uid } from '../lib/calc'
 import { Btn, Chips, cx, Header, Sheet } from '../ui/kit'
 import { ExThumb } from '../ui/exercise'
+import { CAT_ICON, EQUIPMENT_ICON } from '../ui/exercise-icons'
+import type { Exercise } from '../lib/types'
 import ExerciseDetail from './ExerciseDetail'
 
 const MUSCLES: PrimaryMuscle[] = [...HEAT_MUSCLES, 'cardio']
-const GROUP_COLOR: Record<string, string> = {
-  petto: MUSCLE_COLOR.chest,
-  schiena: MUSCLE_COLOR.lats,
-  spalle: MUSCLE_COLOR['front-delt'],
-  braccia: MUSCLE_COLOR.biceps,
-  gambe: MUSCLE_COLOR.quadriceps,
-  core: MUSCLE_COLOR.abs,
-  cardio: MUSCLE_COLOR.cardio,
-}
+/** il corpo libero e il cardio sono già categorie: non si ripetono tra gli attrezzi */
+const TOOLS = CATEGORIES.filter((c) => c !== 'Corpo libero' && c !== 'Cardio')
+/** quanti esercizi mostra ogni categoria quando si sfoglia senza filtri */
+const PREVIEW = 4
 
 export default function ExercisePicker({ onPick, browse }: { onPick?: (ids: string[]) => void; browse?: boolean }) {
   const nav = useNav()
   const { list, loaded, addCustom } = useExDB()
   const [q, setQ] = useState('')
-  const [muscle, setMuscle] = useState<string | null>(null)
+  const [cat, setCat] = useState<ExCat | null>(null)
   const [equip, setEquip] = useState<string | null>(null)
   const [sel, setSel] = useState<string[]>([])
   const [limit, setLimit] = useState(60)
   const [newOpen, setNewOpen] = useState(false)
 
-  const res = useMemo(() => searchEx(list, q, muscle ?? undefined, equip ?? undefined), [list, q, muscle, equip])
+  const res = useMemo(() => searchEx(list, q, cat ?? undefined, equip ?? undefined), [list, q, cat, equip])
+  // senza ricerca né categoria scelta l'elenco è diviso per categoria
+  const groups = useMemo(() => {
+    if (q.trim() || cat) return null
+    return EX_CATS.map((c) => ({ c, items: res.filter((e) => exCategory(e) === c) })).filter((g) => g.items.length)
+  }, [res, q, cat])
+
+  const row = (e: Exercise) => {
+    const on = sel.includes(e.id)
+    const toggle = () => setSel((s) => (on ? s.filter((x) => x !== e.id) : [...s, e.id]))
+    return (
+      <div key={e.id} className="flex items-center gap-3 py-2">
+        <button aria-label={`Scheda di ${exName(e)}`} onClick={() => nav.push(<ExerciseDetail id={e.id} />)} className="press">
+          <ExThumb ex={e} size={48} />
+        </button>
+        <button className="min-w-0 flex-1 text-left" onClick={() => (browse ? nav.push(<ExerciseDetail id={e.id} />) : toggle())}>
+          <div className="truncate text-[15px] font-medium">{exName(e)}</div>
+          <div className="truncate text-[12.5px] text-mute">
+            {e.primaryMuscles.map((m) => MUSCLE_IT[m as PrimaryMuscle] ?? m).join(', ')}
+            {e.equipment ? ` · ${e.equipment}` : ''}
+          </div>
+        </button>
+        {!browse && (
+          <button
+            aria-label={`Seleziona ${exName(e)}`}
+            aria-pressed={on}
+            onClick={toggle}
+            className={cx('flex h-7 w-7 items-center justify-center rounded-full border transition-colors', on ? 'border-accent bg-accent text-on-accent' : 'border-dim')}
+          >
+            {on && <Check size={16} strokeWidth={3} />}
+          </button>
+        )}
+      </div>
+    )
+  }
 
   return (
     <div className="min-h-full pb-28">
@@ -57,50 +88,58 @@ export default function ExercisePicker({ onPick, browse }: { onPick?: (ids: stri
         </div>
         <div className="mt-3">
           <Chips
-            value={muscle}
-            onChange={setMuscle}
-            options={MUSCLE_GROUPS.map((g) => ({ v: g.id, label: g.label, color: GROUP_COLOR[g.id] }))}
+            value={cat}
+            onChange={(v) => {
+              setCat(v)
+              setLimit(60)
+            }}
+            options={EX_CATS.filter((c) => c !== 'Altro').map((c) => {
+              const Icon = CAT_ICON[c]
+              return { v: c, label: c, color: EX_CAT_COLOR[c], icon: <Icon size={15} /> }
+            })}
           />
         </div>
         <div className="mt-2">
-          <Chips value={equip} onChange={setEquip} options={CATEGORIES.map((v) => ({ v, label: v }))} />
+          <Chips
+            value={equip}
+            onChange={setEquip}
+            options={TOOLS.map((v) => {
+              const Icon = EQUIPMENT_ICON[v]
+              return { v, label: v, icon: <Icon size={14} /> }
+            })}
+          />
         </div>
 
         <div className="mt-3">
-          {res.slice(0, limit).map((e) => {
-            const on = sel.includes(e.id)
-            return (
-              <div key={e.id} className="flex items-center gap-3 py-2">
-                <button onClick={() => nav.push(<ExerciseDetail id={e.id} />)} className="press">
-                  <ExThumb ex={e} size={48} />
-                </button>
-                <button
-                  className="min-w-0 flex-1 text-left"
-                  onClick={() =>
-                    browse ? nav.push(<ExerciseDetail id={e.id} />) : setSel((s) => (on ? s.filter((x) => x !== e.id) : [...s, e.id]))
-                  }
-                >
-                  <div className="truncate text-[15px] font-medium">{exName(e)}</div>
-                  <div className="truncate text-[12.5px] text-mute">
-                    {e.primaryMuscles.map((m) => MUSCLE_IT[m as PrimaryMuscle] ?? m).join(', ')}
-                    {e.equipment ? ` · ${e.equipment}` : ''}
-                  </div>
-                </button>
-                {!browse && (
-                  <button
-                    onClick={() => setSel((s) => (on ? s.filter((x) => x !== e.id) : [...s, e.id]))}
-                    className={cx(
-                      'flex h-7 w-7 items-center justify-center rounded-full border transition-colors',
-                      on ? 'border-accent bg-accent text-on-accent' : 'border-dim',
+          {groups
+            ? groups.map(({ c, items }) => {
+                const Icon = CAT_ICON[c]
+                return (
+                  <div key={c} className="mb-3">
+                    <div className="flex items-center gap-2 pt-2 pb-1">
+                      <span style={{ color: EX_CAT_COLOR[c] }}>
+                        <Icon size={18} />
+                      </span>
+                      <h2 className="text-[17px] font-semibold">{c}</h2>
+                      <span className="num text-[12.5px] text-dim">{items.length}</span>
+                    </div>
+                    {items.slice(0, PREVIEW).map(row)}
+                    {items.length > PREVIEW && (
+                      <button
+                        onClick={() => {
+                          setCat(c)
+                          setLimit(60)
+                        }}
+                        className="press w-full rounded-2xl bg-s2 py-2.5 text-[13px] font-semibold"
+                      >
+                        Mostra tutti ({items.length})
+                      </button>
                     )}
-                  >
-                    {on && <Check size={16} strokeWidth={3} />}
-                  </button>
-                )}
-              </div>
-            )
-          })}
-          {res.length > limit && (
+                  </div>
+                )
+              })
+            : res.slice(0, limit).map(row)}
+          {!groups && res.length > limit && (
             <button onClick={() => setLimit((l) => l + 80)} className="press w-full py-4 text-[14px] font-medium text-mute">
               Mostra altri ({res.length - limit})
             </button>

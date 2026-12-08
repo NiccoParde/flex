@@ -7,6 +7,7 @@ import { demoState } from '../lib/demo'
 import { exportBackup, importBackup } from '../lib/backup'
 import { readTextFile, saveTextFile } from '../lib/files'
 import { connectHealth, healthAvailable, openHealthSettings, openHealthStore, showHealthPrivacy, syncHealth, type HealthAvail } from '../lib/health'
+import { pushHealth, requestHealthWrite } from '../lib/healthWrite'
 import { canNotify, notifStatus, requestNotif, testNotification, type NotifStatus } from '../lib/notify'
 import { canExactAlarms, openExactAlarmSettings, openNotificationSettings } from '../lib/flex'
 import { ICON_COLORS, ICON_GLYPHS } from '../lib/appIcon'
@@ -194,6 +195,29 @@ export default function Settings() {
     }
     setBusy(false)
   }
+  const toggleWrite = async (on: boolean) => {
+    if (busy) return
+    if (!on) return set({ healthWrite: false })
+    setBusy(true)
+    setHmsg('')
+    try {
+      if (!(await requestHealthWrite())) setHmsg('Permesso di scrittura non concesso')
+      else {
+        // prima si legge: ciò che arriva da altre app non va riscritto
+        if (s.health) {
+          const r = await syncHealth(30)
+          appendData({ body: r.body, steps: r.stepsByDay, sleep: r.sleepByDay })
+        }
+        set({ healthWrite: true })
+        const n = await pushHealth(useStore.getState())
+        success()
+        setHmsg(n ? `Dati inviati a Health Connect: ${n}` : 'Scrittura attiva')
+      }
+    } catch {
+      setHmsg('Scrittura non riuscita')
+    }
+    setBusy(false)
+  }
   const healthTap = () => {
     if (busy) return
     if (!hv?.ok) void refreshHealth()
@@ -239,7 +263,7 @@ export default function Settings() {
             icon={Palette}
             color="#8f7bff"
             label="Colore"
-            sub={`Sfondo ${BG_TONES[s.bg]?.label.toLowerCase() ?? 'nero'}, testi e nutrienti`}
+            sub={`${s.autoTone ? 'Tema del sistema' : `Sfondo ${BG_TONES[s.bg]?.label.toLowerCase() ?? 'nero'}`}, testi e nutrienti`}
             onClick={() => nav.push(<Colors />)}
             right={
               <span className="flex items-center gap-1">
@@ -515,6 +539,15 @@ export default function Settings() {
               </>
             )}
           </div>
+          {hv?.ok && (
+            <div className="flex items-center gap-3 border-t border-line py-3">
+              <div className="min-w-0 flex-1">
+                <div className="text-[14.5px] font-semibold">Scrivi su Health Connect</div>
+                <div className="text-[12px] text-mute">Peso, grasso, sonno, acqua, allenamenti e pasti degli ultimi 30 giorni</div>
+              </div>
+              <Toggle on={!!s.healthWrite} onChange={toggleWrite} label="Scrivi su Health Connect" />
+            </div>
+          )}
           {hmsg && <div className="pb-2 text-[12.5px] text-warn">{hmsg}</div>}
           {hv?.ok && (
             <button onClick={showHealthPrivacy} className="press pb-2 text-[12.5px] font-medium text-mute underline-offset-2">
@@ -598,7 +631,11 @@ export default function Settings() {
       <ConfirmSheet
         open={askDemo}
         onClose={() => setAskDemo(false)}
-        onConfirm={() => importData(demoState())}
+        onConfirm={() => {
+          // i dati di esempio non devono finire in Health Connect
+          set({ healthWrite: false })
+          importData(demoState())
+        }}
         icon={Sparkles}
         title="Caricare i dati demo?"
         sub="Profilo, peso, sonno e passi vengono sostituiti da dati di prova; allenamenti e pasti di prova si aggiungono ai tuoi."

@@ -1,4 +1,4 @@
-package app.forma.fitness;
+package app.flex.fitness;
 
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;

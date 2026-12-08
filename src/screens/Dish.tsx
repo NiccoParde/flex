@@ -12,6 +12,7 @@ import { Btn, Card, cx, Header, NumField, SectionTitle, Stepper } from '../ui/ki
 import { FoodPicker } from './AddFood'
 import { defaultGrams } from '../lib/portion'
 import FoodSheet from './FoodSheet'
+import { confirmDelete } from '../ui/confirm'
 
 type Row = { food: Food; grams: number | null }
 
@@ -100,10 +101,16 @@ export default function Dish() {
                 />
                 <button
                   aria-label={`Rimuovi ${r.food.name}`}
-                  onClick={() => {
-                    dirty()
-                    setRows((x) => x.filter((_, j) => j !== i))
-                  }}
+                  onClick={() =>
+                    confirmDelete({
+                      title: `Rimuovere «${r.food.name}»?`,
+                      action: 'Rimuovi',
+                      onOk: () => {
+                        dirty()
+                        setRows((x) => x.filter((_, j) => j !== i))
+                      },
+                    })
+                  }
                   className="press text-dim"
                 >
                   <X size={16} />

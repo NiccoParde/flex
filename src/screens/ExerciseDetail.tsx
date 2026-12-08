@@ -1,7 +1,8 @@
 import { Medal, Trophy, Weight, Zap } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useStore } from '../store'
-import { MUSCLE_COLOR, MUSCLE_IT, exName, useExDB } from '../lib/exercises'
+import { EX_CAT_COLOR, MUSCLE_COLOR, MUSCLE_IT, exCategory, exName, useExDB } from '../lib/exercises'
+import { CAT_ICON, EQUIPMENT_ICON } from '../ui/exercise-icons'
 import { bestSet, dayKey, e1rm, fmtN, fmtShort } from '../lib/calc'
 import { bestsOf } from '../lib/training'
 import type { MuscleId, PrimaryMuscle } from '../lib/muscles'
@@ -48,6 +49,9 @@ export default function ExerciseDetail({ id }: { id: string }) {
 
   const unit = 'kg'
   const headline = scrub?.y ?? series[series.length - 1]?.y
+  const cat = exCategory(ex)
+  const CatIcon = CAT_ICON[cat]
+  const ToolIcon = EQUIPMENT_ICON[ex.category] ?? EQUIPMENT_ICON.Altro
 
   return (
     <div className="min-h-full pb-10">
@@ -56,7 +60,22 @@ export default function ExerciseDetail({ id }: { id: string }) {
         <ExAnim ex={ex} className="aspect-[4/3] w-full" />
         <h1 className="mt-5 text-[26px] leading-tight font-bold tracking-tight">{exName(ex)}</h1>
         {ex.nameEn && <div className="text-[14px] text-mute">{ex.nameEn}</div>}
+        {/* categoria (la stessa icona delle liste) e attrezzo */}
         <div className="mt-3 flex flex-wrap gap-1.5">
+          <span className="flex items-center gap-1.5 rounded-full bg-s2 px-3 py-1.5 text-[13px] font-semibold">
+            <span style={{ color: EX_CAT_COLOR[cat] }}>
+              <CatIcon size={15} />
+            </span>
+            {cat}
+          </span>
+          {ex.category !== cat && (
+            <span className="flex items-center gap-1.5 rounded-full bg-s2 px-3 py-1.5 text-[13px] font-semibold">
+              <ToolIcon size={15} />
+              {ex.category}
+            </span>
+          )}
+        </div>
+        <div className="mt-2 flex flex-wrap gap-1.5">
           {ex.primaryMuscles.map((m) => (
             <span key={m} className="flex items-center gap-1.5 rounded-full bg-s2 px-3 py-1 text-[12.5px] font-medium">
               <span className="h-2 w-2 rounded-full" style={{ background: MUSCLE_COLOR[m as PrimaryMuscle] }} />
@@ -69,10 +88,7 @@ export default function ExerciseDetail({ id }: { id: string }) {
             </span>
           ))}
         </div>
-        <div className="mt-2 flex flex-wrap gap-x-3 text-[12.5px] text-dim">
-          <span>{ex.category}</span>
-          {ex.equipment && ex.equipment !== ex.category && <span>{ex.equipment}</span>}
-        </div>
+        {ex.equipment && ex.equipment !== ex.category && <div className="mt-2 text-[12.5px] text-dim">{ex.equipment}</div>}
 
         <Segmented
           className="mt-5"

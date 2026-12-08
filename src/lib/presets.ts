@@ -5,7 +5,7 @@
  */
 import { DEFAULT_SETTINGS, type Settings } from './theme'
 
-const KEYS = ['accent', 'bg', 'text', 'macro', 'haptics', 'weekStart', 'notif', 'charts', 'gradient', 'sounds', 'vol', 'autoPause', 'bodySpin', 'bigMode', 'introSound'] as const satisfies readonly (keyof Settings)[]
+const KEYS = ['accent', 'bg', 'autoTone', 'text', 'macro', 'haptics', 'weekStart', 'notif', 'charts', 'gradient', 'sounds', 'vol', 'autoPause', 'bodySpin', 'bigMode', 'introSound'] as const satisfies readonly (keyof Settings)[]
 
 export interface Preset {
   id: string

@@ -22,6 +22,7 @@ import Shopping from './Shopping'
 import Dish from './Dish'
 import Compare from '../ui/Compare'
 import AddFood from './AddFood'
+import { confirmDelete } from '../ui/confirm'
 import FoodSheet, { MEALS } from './FoodSheet'
 
 export default function Nutrition() {
@@ -178,7 +179,7 @@ export default function Nutrition() {
               </div>
               <div className="flex shrink-0 items-center gap-1.5">
                 {m.extra && (
-                  <button aria-label="Elimina pasto" onClick={() => removeMealSlot(date, m.id)} className="press flex h-8 w-8 items-center justify-center rounded-full bg-s2 text-mute">
+                  <button aria-label="Elimina pasto" onClick={() => confirmDelete({ title: `Eliminare «${m.label}»?`, sub: list.length ? 'Gli alimenti registrati passano al pasto principale dello stesso tipo.' : undefined, onOk: () => removeMealSlot(date, m.id) })} className="press flex h-8 w-8 items-center justify-center rounded-full bg-s2 text-mute">
                     <Trash2 size={14} />
                   </button>
                 )}
@@ -366,8 +367,16 @@ export default function Nutrition() {
           setEdit(null)
         }}
         onDelete={() => {
-          if (edit) removeEntry(edit.id)
-          setEdit(null)
+          const e = edit
+          if (!e) return
+          confirmDelete({
+            title: `Eliminare «${e.food.name}»?`,
+            sub: 'La voce viene tolta dal diario.',
+            onOk: () => {
+              removeEntry(e.id)
+              setEdit(null)
+            },
+          })
         }}
       />
     </div>

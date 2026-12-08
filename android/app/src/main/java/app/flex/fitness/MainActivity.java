@@ -1,4 +1,4 @@
-package app.forma.fitness;
+package app.flex.fitness;
 
 import android.content.ComponentName;
 import android.content.Context;
@@ -19,6 +19,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(FlexNativePlugin.class);
+        registerPlugin(FlexHealthPlugin.class);
         super.onCreate(savedInstanceState);
         FlexChannels.create(this);
         EdgeToEdge.enable(this);

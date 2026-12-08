@@ -31,16 +31,19 @@ npm run preview        # serve dist/
 | Ricette | `src/lib/recipes.ts` (lettura delle pagine), `src/lib/recipeSites.ts` (siti), `src/lib/recipeIndex.ts` (elenchi di Benedetta e Tavolartegusto), `src/lib/ingredients.ts` + `ingredients-it.txt`, `src/screens/Recipes.tsx`, `Shopping.tsx` |
 | Gusti e preset | `src/lib/tastes.ts`, `src/ui/Tastes.tsx`, `src/lib/presets.ts`, `src/ui/PresetsCard.tsx` |
 | Sonno | `src/ui/SleepSection.tsx` (registrazione e grafico in Corpo) |
+| Esercizi e categorie | `src/lib/exercises.ts`, `src/ui/exercise-icons.tsx`, `src/screens/ExercisePicker.tsx`, `ExerciseDetail.tsx` |
+| Health Connect | `src/lib/health.ts` (lettura), `src/lib/healthWrite.ts` + `FlexHealthPlugin.kt` (scrittura) |
+| Conferme di eliminazione | `src/ui/confirm.tsx` |
 | Novità nell'app | `src/screens/Changelog.tsx` (legge `CHANGELOG.md`) |
 | Primo avvio | `src/screens/Onboarding.tsx`, `src/ui/profile-options.ts` |
 | Riepiloghi (PDF, PNG, testo, CSV) | `src/lib/report.ts`, `src/lib/pdf.ts`, `src/lib/reportImage.ts`, `src/screens/Summaries.tsx` |
 | Tendenze del peso e dispendio | `src/lib/trends.ts` |
 | Recupero, timer, galleria | `src/lib/recovery.ts`, `src/ui/IntervalTimer.tsx`, `src/ui/ExerciseGallery.tsx` |
 | Blocco privacy | `src/lib/lock.ts`, `src/ui/LockScreen.tsx` |
-| Widget, icone, scorciatoie | `FlexWidgets.java`, `FlexWidgetProvider.java`, `scripts/build-android-icons.py` |
+| Widget, icone, scorciatoie | `android/app/src/main/java/app/flex/fitness/`: `FlexWidgets.java`, `FlexWidgetProvider.java`, `scripts/build-android-icons.py` |
 | Tutorial interattivo | `src/ui/Tour.tsx` |
 | Passi | `FlexNativePlugin.java` (Recording API), `src/lib/steps.ts`, `src/screens/Steps.tsx` |
-| Colori e temi | `src/lib/theme.ts`, `src/screens/Colors.tsx` |
+| Colori e temi | `src/lib/theme.ts`, `src/lib/systemTheme.ts`, `src/screens/Colors.tsx` |
 | Guida nell'app | `src/screens/Guide.tsx`, immagini in `public/guide/` |
 
 ### Regole di calcolo
@@ -97,7 +100,10 @@ cd android && ./gradlew assembleDebug   # → app/build/outputs/apk/debug/app-de
 
 Il percorso dell'SDK è in `android/local.properties`; `android.overridePathCheck=true` in
 `android/gradle.properties` serve perché il percorso del progetto contiene caratteri non ASCII.
-L'APK di debug compilato è anche in `Flex-Alpha-1.7-debug.apk` (versione in `src/lib/version.ts`, `android/app/build.gradle` e `package.json`: aggiornarle insieme a ogni modifica).
+L'APK di debug compilato è anche in `Flex-Alpha-1.8-debug.apk` (versione in `src/lib/version.ts`, `android/app/build.gradle` e `package.json`: aggiornarle insieme a ogni modifica).
+
+Il nome del pacchetto per Android resta `app.forma.fitness` (il primo nome dell'app): cambiarlo installerebbe una seconda app
+senza i dati. Il codice nativo è in `app.flex.fitness`.
 
 Configurato: tema nero, icone adattive a scelta (un `activity-alias` per combinazione), barre di sistema edge-to-edge,
 fotocamera, notifiche locali, Health Connect, passi (permesso Attività fisica), biometria, widget, scorciatoie,

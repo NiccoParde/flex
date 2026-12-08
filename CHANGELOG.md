@@ -2,6 +2,31 @@
 
 La versione si aggiorna a ogni modifica: `src/lib/version.ts`, `android/app/build.gradle` (versionName/versionCode), `package.json`.
 
+## Alpha 1.8 — Flex
+
+**Eliminazioni**
+- Prima di eliminare compare sempre una richiesta di conferma: serie, esercizi, programmi, voci del diario, pasti aggiunti, foto, dispensa, lista della spesa, ingredienti e gusti, anche con lo scorrimento a sinistra.
+
+**Grafici**
+- Il grafico del sonno si vede a barre, linea o area, con la linea dell'andamento (medie a 7 e 14 giorni), il confronto con il periodo precedente e il dettaglio toccando il grafico.
+- Il grafico del peso e delle misure si vede ad area o a linea.
+
+**Esercizi**
+- Divisi per categoria: Petto, Schiena, Spalle, Braccia, Gambe, Core, Corpo libero, Cardio e Altro.
+- L'icona indica la categoria; la scheda dell'esercizio ne riporta anche il nome, insieme all'attrezzo.
+- Nell'elenco si filtra per categoria e per attrezzo.
+
+**Health Connect**
+- Nuova opzione "Scrivi su Health Connect", disattivata all'inizio: peso, massa grassa, sonno, acqua, allenamenti e pasti degli ultimi 30 giorni. Modifiche ed eliminazioni vengono riportate.
+
+**Aspetto**
+- "Tema del sistema": sfondo chiaro o scuro come il telefono.
+
+**Altro**
+- Le versioni precedenti sono indicate come "Alpha 1.0", "Alpha 1.1" e così via.
+- Nome Flex anche nei file del progetto. Dopo l'aggiornamento i widget vanno aggiunti di nuovo alla schermata Home.
+- Corrette le preposizioni davanti ad alcune date.
+
 ## Alpha 1.7 — Flex
 
 **Primo avvio**
@@ -128,7 +153,7 @@ La versione si aggiorna a ogni modifica: `src/lib/version.ts`, `android/app/buil
 **Pulizia**
 - Tolti codice, classi CSS e risorse Android non più usati; l'anteprima di sviluppo non finisce più nell'APK.
 
-## 1.4-alpha — Flex
+## Alpha 1.4 — Flex
 
 **Home**
 - Cerchio attività in alto; le calorie rimaste subito sopra carboidrati, proteine e grassi.
@@ -162,7 +187,7 @@ La versione si aggiorna a ogni modifica: `src/lib/version.ts`, `android/app/buil
 **Guida**
 - Impostazioni > Info > Guida di Flex: sezioni, schede, schermate e funzionamento, con uscita sempre in alto.
 
-## 1.3-alpha — Flex
+## Alpha 1.3 — Flex
 
 **Corpo**
 - Modello anatomico senza pedana; tolta la vista "Sagoma" (e il confronto che ne dipendeva): resta solo l'anatomia.
@@ -187,7 +212,7 @@ La versione si aggiorna a ogni modifica: `src/lib/version.ts`, `android/app/buil
 - Il permesso viene chiesto all'avvio (dopo la presentazione); i promemoria si ripianificano appena viene concesso e a ogni ritorno nell'app. Prima, se il permesso arrivava dopo l'attivazione di un interruttore, nulla veniva pianificato.
 - Impostazioni: "Categorie di notifica" (apre quelle di Android), "Notifica di prova" con esito visibile e, se Android li nega, "Orari precisi" per consentire gli allarmi puntuali.
 
-## 1.2-alpha — Flex
+## Alpha 1.2 — Flex
 
 **Allenamento**
 - Pausa (manuale e automatica durante una chiamata): il timer si ferma, il recupero si congela; barra "In pausa".
@@ -218,7 +243,7 @@ La versione si aggiorna a ogni modifica: `src/lib/version.ts`, `android/app/buil
 - Impostazioni: volumi (Generale / Animazioni / Notifiche), pausa durante le chiamate, widget Android (calorie, allenamenti, acqua, proteine).
 - Rimosso "formato Hevy" dalle esportazioni.
 
-## 1.1.0 — Flex
+## Alpha 1.1 — Flex
 
 **Nome e aspetto**
 - L'app si chiama Flex; nuova icona (bicipite) e icona di notifica monocolore.
@@ -246,5 +271,5 @@ La versione si aggiorna a ogni modifica: `src/lib/version.ts`, `android/app/buil
 - Collegamento a Health Connect e notifiche (allenamento, recupero, pasti, acqua, pesata, allenamenti previsti), tutte attivabili a parte.
 - Pacchetto GIF opzionale per le animazioni degli esercizi (`public/anim/`).
 
-## 1.0.0 — Forma
+## Alpha 1.0 — Forma
 Prima versione: allenamenti, alimentazione offline (SQLite + Open Food Facts), corpo, heatmap muscolare.

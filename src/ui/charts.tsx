@@ -224,7 +224,10 @@ export function BarChart({
   highlight,
   fmt = (v) => fmtN(v),
   dimZero = true,
+  extra = [],
 }: {
+  /** linee sovrapposte alle barre (es. medie mobili) */
+  extra?: ExtraLine[]
   data: BarPt[]
   height?: number
   color?: string
@@ -243,7 +246,7 @@ export function BarChart({
   }, [hi])
   const padB = 20
   const padT = 18
-  const max = Math.max(1, goal ?? 0, ...data.map((d) => d.value)) * 1.08
+  const max = Math.max(1, goal ?? 0, ...data.map((d) => d.value), ...extra.flatMap((e) => e.values.filter(Number.isFinite))) * 1.08
   const n = data.length
   const gap = 2
   const slot = w / n
@@ -270,13 +273,25 @@ export function BarChart({
                 opacity={hi != null && !active ? 0.35 : highlight != null && hi == null && !active ? 0.55 : 1}
               />
               {i % step === 0 && (
-                <text x={i * slot + slot / 2} y={height - 5} fontSize="10.5" fill={active ? 'var(--color-white)' : 'var(--color-dim)'} textAnchor="middle">
+                <text x={n > 14 && i === 0 ? x : i * slot + slot / 2} y={height - 5} fontSize="10.5" fill={active ? 'var(--color-white)' : 'var(--color-dim)'} textAnchor={n > 14 && i === 0 ? 'start' : n > 14 && i === n - 1 ? 'end' : 'middle'}>
                   {d.label}
                 </text>
               )}
             </g>
           )
         })}
+        {extra.map((e) => (
+          <path
+            key={e.label}
+            d={e.values.map((v, i) => (Number.isFinite(v) ? `${i && Number.isFinite(e.values[i - 1]) ? 'L' : 'M'}${i * slot + slot / 2},${Y(v)}` : '')).join(' ')}
+            fill="none"
+            stroke={e.color}
+            strokeWidth={1.8}
+            strokeLinejoin="round"
+            strokeLinecap="round"
+            className="pointer-events-none"
+          />
+        ))}
       </svg>
       {hi != null && (
         <div
@@ -358,7 +373,7 @@ export function Chart({
   extra,
 }: {
   id: string
-  /** linee aggiuntive: compaiono solo nelle viste a linea e area */
+  /** linee aggiuntive (es. medie mobili) */
   extra?: ExtraLine[]
   data: BarPt[]
   kinds?: ChartKind[]
@@ -380,7 +395,7 @@ export function Chart({
         </div>
       )}
       {kind === 'bar' ? (
-        <BarChart data={data} height={height} goal={goal} highlight={highlight} fmt={fmt} color={color} />
+        <BarChart data={data} height={height} goal={goal} highlight={highlight} fmt={fmt} color={color} extra={extra} />
       ) : (
         <LineChart
           data={data.map((d) => ({ x: d.label, y: d.value }))}

@@ -6,17 +6,20 @@ import { bootData } from './db/boot'
 import PRToast from './ui/PRToast'
 import { activeMs, dayKey, dayTotals, fmtDur, weekStart } from './lib/calc'
 import { setBarColor, setHaptics, tap } from './lib/native'
-import { applyTheme, BG_TONES } from './lib/theme'
+import { applyTheme, BG_TONES, toneOf } from './lib/theme'
+import { useSystemDark, watchSystemTheme } from './lib/systemTheme'
 import { setWeekStartDay } from './lib/calc'
 import { App as CapApp } from '@capacitor/app'
 import { clearWorkout, notifStatus, notifyMedal, onNotifReady, onSummaryTap, requestNotif, showWorkout, syncReminders } from './lib/notify'
 import { isInCall, isNative, setWidgetData } from './lib/flex'
 import { computeMedals } from './lib/medals'
 import { healthAvailable, syncHealth } from './lib/health'
+import { pushHealth } from './lib/healthWrite'
 import { playSound, unlockAudio } from './lib/sound'
 import { enableSteps, syncSteps } from './lib/steps'
 import Splash from './ui/Splash'
 import { Btn, cx, Sheet } from './ui/kit'
+import { ConfirmHost } from './ui/confirm'
 import { Aurora } from './ui/extras'
 import { TastesSheet } from './ui/Tastes'
 import { MedalToast } from './screens/Medals'
@@ -211,7 +214,10 @@ function FirstTastes() {
 /** tema, notifiche e impostazioni globali: si aggiornano quando cambiano le impostazioni */
 function useGlobalSettings() {
   const accent = useStore((s) => s.settings.accent)
-  const bg = useStore((s) => s.settings.bg)
+  const chosen = useStore((s) => s.settings.bg)
+  const autoTone = useStore((s) => s.settings.autoTone)
+  const systemDark = useSystemDark((s) => s.dark)
+  const bg = toneOf({ bg: chosen, autoTone }, systemDark)
   const macro = useStore((s) => s.settings.macro)
   const text = useStore((s) => s.settings.text)
   const haptics = useStore((s) => s.settings.haptics)
@@ -224,6 +230,7 @@ function useGlobalSettings() {
   const [permTick, setPermTick] = useState(0)
 
   useEffect(() => unlockAudio(), [])
+  useEffect(() => watchSystemTheme(), [])
   useEffect(() => {
     onNotifReady(() => setPermTick((x) => x + 1))
     if (!isNative) return
@@ -404,6 +411,24 @@ function useHealthAutoSync() {
   }, [hydrated, on])
 }
 
+/** con la scrittura attiva, ciò che si registra arriva a Health Connect dopo qualche secondo */
+function useHealthWrite() {
+  const on = useStore((s) => s.hydrated && !!s.settings.healthWrite)
+  const body = useStore((s) => s.body)
+  const sleep = useStore((s) => s.sleep)
+  const sleepAuto = useStore((s) => s.sleepAuto)
+  const water = useStore((s) => s.water)
+  const workouts = useStore((s) => s.workouts)
+  const log = useStore((s) => s.log)
+  const mealSlots = useStore((s) => s.mealSlots)
+  useEffect(() => {
+    if (!isNative || !on) return
+    // permesso revocato o Health Connect assente: si riprova alla prossima modifica
+    const t = setTimeout(() => void pushHealth(useStore.getState()).catch(() => {}), 4000)
+    return () => clearTimeout(t)
+  }, [on, body, sleep, sleepAuto, water, workouts, log, mealSlots])
+}
+
 export default function App() {
   const onboarded = useStore((s) => s.onboarded)
   const hydrated = useStore((s) => s.hydrated)
@@ -413,6 +438,7 @@ export default function App() {
   useWidgetSync()
   useMedalWatch()
   useHealthAutoSync()
+  useHealthWrite()
   useEffect(() => {
     bootData().catch((e) => {
       console.error(e)
@@ -456,6 +482,7 @@ export default function App() {
                     {s.el}
                   </div>
                 ))}
+                <ConfirmHost />
               </>
             )}
           </NavProvider>

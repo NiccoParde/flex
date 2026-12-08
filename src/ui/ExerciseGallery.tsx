@@ -5,7 +5,7 @@
 import { Camera, ImagePlus, Play, Trash2 } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useStore, type Clip } from '../store'
-import { dayKey, fmtShort } from '../lib/calc'
+import { dayKey, fmtShort, fmtFrom } from '../lib/calc'
 import { photoToJpeg } from '../lib/files'
 import { saveMedia } from '../lib/media'
 import CameraShot from './Camera'
@@ -73,7 +73,7 @@ export default function ExerciseGallery({ exId }: { exId: string }) {
       {!clips.length && <div className="px-1 py-6 text-center text-[13px] leading-snug text-mute">Registra la tua esecuzione: dalla ripresa successiva vedrai in trasparenza la precedente, per ripetere la stessa posa e inquadratura.</div>}
       <div className="mt-3 grid grid-cols-3 gap-2">
         {[...clips].reverse().map((c) => (
-          <button key={c.id} onClick={() => setOpen(c)} aria-label={`${c.kind === 'video' ? 'Video' : 'Foto'} del ${fmtShort(c.date)}`} className="press relative aspect-[3/4] overflow-hidden rounded-2xl">
+          <button key={c.id} onClick={() => setOpen(c)} aria-label={`${c.kind === 'video' ? 'Video' : 'Foto'} ${fmtFrom('del', c.date)}`} className="press relative aspect-[3/4] overflow-hidden rounded-2xl">
             <Media id={c.media} kind={c.kind} className="h-full w-full" />
             {c.kind === 'video' && (
               <span className="absolute top-1.5 right-1.5 flex h-6 w-6 items-center justify-center rounded-full bg-[#000]/65 text-[#fff]">

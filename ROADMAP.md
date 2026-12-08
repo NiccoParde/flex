@@ -1,6 +1,6 @@
 # Roadmap — 40 idee per le prossime versioni
 
-Già fatte nella 1.2-alpha: 23 (passi, in parte), 34 (widget), 38 (scorri per eliminare una serie), 40 (medaglie, ora "obiettivi" con sottocategorie e 8 livelli nella 1.3-alpha). Nella 1.4-alpha: 23 (passi automatici dal telefono; calorie attive no), 35 (sfondi chiari). Nella Alpha 1.5: 5 (foto e video per esercizio, senza note vocali), 14 (lista della spesa), 18 (pasti fuori casa), 21 (foto a confronto), 31 (riepiloghi in PDF), 34 (nuovi widget), 39 (tasti grandi nella seduta).
+Già fatte nella Alpha 1.2: 23 (passi, in parte), 34 (widget), 38 (scorri per eliminare una serie), 40 (medaglie, ora "obiettivi" con sottocategorie e 8 livelli nella Alpha 1.3). Nella Alpha 1.4: 23 (passi automatici dal telefono; calorie attive no), 35 (sfondi chiari). Nella Alpha 1.5: 5 (foto e video per esercizio, senza note vocali), 14 (lista della spesa), 18 (pasti fuori casa), 21 (foto a confronto), 31 (riepiloghi in PDF), 34 (nuovi widget), 39 (tasti grandi nella seduta).
 
 **Allenamento**
 1. Timer a coppie per superserie e circuiti.

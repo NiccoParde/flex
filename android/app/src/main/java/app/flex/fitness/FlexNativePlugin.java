@@ -1,4 +1,4 @@
-package app.forma.fitness;
+package app.flex.fitness;
 
 import android.Manifest;
 import android.app.PendingIntent;
@@ -9,6 +9,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.content.pm.PackageManager;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
@@ -53,6 +54,24 @@ import java.util.concurrent.TimeUnit;
     permissions = { @Permission(alias = "activity", strings = { Manifest.permission.ACTIVITY_RECOGNITION }) }
 )
 public class FlexNativePlugin extends Plugin {
+
+    private JSObject themeData(Configuration config) {
+        JSObject o = new JSObject();
+        o.put("dark", (config.uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES);
+        return o;
+    }
+
+    /** tema del telefono: l'app ha un tema Android scuro fisso, quindi la WebView non lo direbbe */
+    @PluginMethod
+    public void systemTheme(PluginCall call) {
+        call.resolve(themeData(getContext().getApplicationContext().getResources().getConfiguration()));
+    }
+
+    @Override
+    protected void handleOnConfigurationChanged(Configuration newConfig) {
+        super.handleOnConfigurationChanged(newConfig);
+        notifyListeners("systemTheme", themeData(newConfig));
+    }
 
     private boolean stepsAvailable() {
         try {

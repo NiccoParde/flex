@@ -7,6 +7,7 @@ import { activeMs, fmtDur, fmtN, uid, wSets, wVolume } from '../lib/calc'
 import { bestsOf, e1rm, historyBests, isWorkSet, SET_TYPE_UI, type Bests } from '../lib/training'
 import { playSound } from '../lib/sound'
 import { SwipeRow } from '../ui/extras'
+import { confirmDelete } from '../ui/confirm'
 import type { SetType, WExercise, WSet } from '../lib/types'
 import { success, tap, thud } from '../lib/native'
 import { Btn, cx, NumInput, Sheet } from '../ui/kit'
@@ -317,7 +318,7 @@ export default function ActiveWorkout() {
                     className="mt-1"
                     onDelete={() => {
                       tap()
-                      upEx(e.id, (x) => ({ ...x, sets: x.sets.filter((y) => y.id !== s.id) }))
+                      confirmDelete({ title: 'Eliminare la serie?', onOk: () => upEx(e.id, (x) => ({ ...x, sets: x.sets.filter((y) => y.id !== s.id) })) })
                     }}
                   >
                   <div
@@ -534,8 +535,15 @@ export default function ActiveWorkout() {
           ))}
           <button
             onClick={() => {
-              if (setMenu) upEx(setMenu.ex, (x) => ({ ...x, sets: x.sets.filter((s) => s.id !== setMenu.set) }))
-              setSetMenu(null)
+              const m = setMenu
+              if (!m) return
+              confirmDelete({
+                title: 'Eliminare la serie?',
+                onOk: () => {
+                  upEx(m.ex, (x) => ({ ...x, sets: x.sets.filter((s) => s.id !== m.set) }))
+                  setSetMenu(null)
+                },
+              })
             }}
             className="press mt-2 flex items-center gap-3 rounded-2xl px-2 py-3 text-left text-down"
           >
@@ -554,8 +562,17 @@ export default function ActiveWorkout() {
         </div>
         <button
           onClick={() => {
-            if (exMenu) updateActive((w) => ({ ...w, exercises: w.exercises.filter((e) => e.id !== exMenu) }))
-            setExMenu(null)
+            const id = exMenu
+            if (!id) return
+            confirmDelete({
+              title: 'Rimuovere l’esercizio?',
+              sub: 'Le serie registrate per questo esercizio andranno perse.',
+              action: 'Rimuovi',
+              onOk: () => {
+                updateActive((w) => ({ ...w, exercises: w.exercises.filter((e) => e.id !== id) }))
+                setExMenu(null)
+              },
+            })
           }}
           className="press flex w-full items-center gap-3 rounded-2xl px-2 py-3 text-left text-down"
         >

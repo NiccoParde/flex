@@ -2,9 +2,10 @@
 import { Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { useStore } from '../store'
-import { addDays, dayKey, dow, fmtN, fmtShort, sleepGoalOf } from '../lib/calc'
+import { addDays, dayKey, dow, fmtN, fmtShort, sleepGoalOf, fmtFrom } from '../lib/calc'
 import { tap } from '../lib/native'
-import { Chart } from './charts'
+import { movingAverage } from '../lib/trends'
+import { Chart, KindSwitch, useKind } from './charts'
 import { LiquidBar } from './extras'
 import { Btn, Card, Segmented, SectionTitle, Sheet, Stepper } from './kit'
 
@@ -73,19 +74,27 @@ function Today() {
 
 type Range = '7' | '30' | '90'
 
+const KINDS = ['bar', 'line', 'area'] as const
+const h = (v: number) => `${fmtN(v, 1)} h`
+
 function Trend() {
   const sleep = useStore((s) => s.sleep)
   const sleepAuto = useStore((s) => s.sleepAuto)
   const goal = useStore((s) => sleepGoalOf(s.profile))
   const [range, setRange] = useState<Range>('7')
+  const [scrub, setScrub] = useState<{ at: number; x: string; y: number } | null>(null)
+  const kind = useKind('sleep', [...KINDS], 'bar')
   const today = dayKey()
-  const days = Array.from({ length: Number(range) }, (_, i) => addDays(today, i - Number(range) + 1))
+  const n = Number(range)
+  const days = Array.from({ length: n }, (_, i) => addDays(today, i - n + 1))
   const nights = days.filter((k) => sleep[k]).map((k) => ({ k, h: sleep[k] }))
-  const hours = nights.map((n) => n.h)
-  const autoCount = nights.filter((n) => sleepAuto[n.k]).length
+  const hours = nights.map((x) => x.h)
+  const autoCount = nights.filter((x) => sleepAuto[x.k]).length
+  const before = Array.from({ length: n }, (_, i) => sleep[addDays(today, i - 2 * n + 1)]).filter(Boolean)
+  const change = hours.length && before.length ? avg(hours) - avg(before) : null
 
-  // su 90 giorni una barra per settimana, con la media delle notti registrate
-  const data =
+  // su 90 giorni un punto per settimana, con la media delle notti registrate
+  const all =
     range === '90'
       ? Array.from({ length: 13 }, (_, i) => {
           // la prima settimana è più corta: 13 × 7 supera di un giorno i 90
@@ -93,26 +102,90 @@ function Trend() {
           const v = week.flatMap((k) => (sleep[k] ? [sleep[k]] : []))
           const value = v.length ? Math.round(avg(v) * 10) / 10 : 0
           // un'etichetta ogni quattro settimane, per non sovrapporle
-          return { label: i % 4 === 0 ? `${Number(week[0].slice(8))}/${Number(week[0].slice(5, 7))}` : '', value, tip: `${fmtN(value, 1)} h di media · dal ${fmtShort(week[0])}` }
+          return {
+            date: week[week.length - 1],
+            label: i % 4 === 0 ? `${Number(week[0].slice(8))}/${Number(week[0].slice(5, 7))}` : '',
+            when: fmtFrom('dal', week[0]),
+            value,
+            tip: `${h(value)} di media · ${fmtFrom('dal', week[0])}`,
+          }
         })
       : days.map((k) => ({
+          date: k,
           label: range === '7' ? dow(k).slice(0, 1).toUpperCase() : String(Number(k.slice(8))),
+          when: fmtShort(k),
           value: sleep[k] ?? 0,
-          tip: `${sleep[k] ? `${fmtN(sleep[k], 1)} h` : 'Nessun dato'} · ${fmtShort(k)}${sleepAuto[k] ? ' · automatico' : ''}`,
+          tip: `${sleep[k] ? h(sleep[k]) : 'Nessun dato'} · ${fmtShort(k)}${sleepAuto[k] ? ' · automatico' : ''}`,
         }))
+  // linea e area uniscono solo le notti registrate, con la data per esteso
+  const data = kind === 'bar' ? all : all.filter((p) => p.value > 0).map((p) => ({ ...p, label: fmtShort(p.date) }))
+
+  // medie mobili, come per il peso: mostrano l'andamento oltre le singole notti
+  const points = Object.entries(sleep)
+    .filter(([, v]) => v)
+    .map(([date, value]) => ({ date, value }))
+  const dates = data.map((p) => p.date)
+  const trend = [
+    { label: 'Media 7 giorni', color: '#ff9f0a', values: movingAverage(points, dates, 7) },
+    { label: 'Media 14 giorni', color: '#4f8cff', values: movingAverage(points, dates, 14) },
+  ]
+  const lastOf = (v: number[]) => [...v].reverse().find(Number.isFinite)
+  const week = scrub ? trend[0].values[scrub.at] : undefined
 
   return (
     <Card className="mt-2.5">
-      <div className="text-[12px] text-mute">Media sonno</div>
-      <div className="num mt-1 mb-3 text-[34px] leading-none font-bold tracking-tight">
-        {hours.length ? fmtN(avg(hours), 1) : '–'}
+      <div className="flex items-center justify-between">
+        <div className="text-[12px] text-mute">{scrub ? 'Sonno' : 'Media sonno'}</div>
+        <KindSwitch id="sleep" kinds={[...KINDS]} value={kind} />
+      </div>
+      <div className="num mt-1 text-[34px] leading-none font-bold tracking-tight">
+        {scrub ? fmtN(scrub.y, 1) : hours.length ? fmtN(avg(hours), 1) : '–'}
         <span className="ml-1 text-[14px] font-medium text-mute">ore a notte</span>
       </div>
-      <Chart id="sleep" data={data} goal={goal} height={150} color={SLEEP_COLOR} fmt={(v) => `${fmtN(v, 1)} h`} kinds={['bar', 'line', 'area']} floatingSwitch={false} />
+      <div className="num mt-1.5 mb-3 h-4 truncate text-[12.5px] font-medium">
+        {scrub ? (
+          <span className="text-mute">
+            {scrub.x}
+            {week != null && Number.isFinite(week) ? ` · media 7 giorni ${h(week)}` : ''}
+          </span>
+        ) : change != null ? (
+          <span className={Math.abs(change) < 0.05 ? 'text-mute' : Math.abs(avg(hours) - goal) <= Math.abs(avg(before) - goal) ? 'text-up' : 'text-down'}>
+            {Math.abs(change) < 0.05 ? '•' : change > 0 ? '▲' : '▼'} {h(Math.abs(change))} sui {range} giorni precedenti
+          </span>
+        ) : null}
+      </div>
+      <Chart
+        id="sleep"
+        data={data}
+        extra={trend}
+        goal={goal}
+        height={160}
+        color={SLEEP_COLOR}
+        fmt={h}
+        kinds={[...KINDS]}
+        onScrub={(p, i) => setScrub(p && i != null ? { at: i, x: data[i].when, y: p.y } : null)}
+        floatingSwitch={false}
+      />
+      {points.length > 1 && (
+        <div className="num mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11.5px] text-mute">
+          {trend.map((t) => {
+            const v = lastOf(t.values)
+            return (
+              <span key={t.label} className="flex items-center gap-1.5">
+                <span className="h-0.5 w-3.5 rounded-full" style={{ background: t.color }} />
+                {t.label}: {v == null ? '–' : h(v)}
+              </span>
+            )
+          })}
+        </div>
+      )}
       <Segmented
         className="mt-3"
         value={range}
-        onChange={setRange}
+        onChange={(v) => {
+          setScrub(null)
+          setRange(v)
+        }}
         options={[
           { v: '7', label: '7 giorni' },
           { v: '30', label: '30 giorni' },
@@ -122,9 +195,9 @@ function Trend() {
       <div className="mt-3 grid grid-cols-2 gap-x-3 gap-y-2.5 border-t border-line pt-3">
         {[
           { l: 'Notti registrate', v: `${hours.length} di ${range}` },
-          { l: 'Obiettivo raggiunto', v: hours.length ? `${hours.filter((h) => h >= goal).length} di ${hours.length}` : '–' },
-          { l: 'Più lunga', v: hours.length ? `${fmtN(Math.max(...hours), 1)} h` : '–' },
-          { l: 'Più breve', v: hours.length ? `${fmtN(Math.min(...hours), 1)} h` : '–' },
+          { l: 'Obiettivo raggiunto', v: hours.length ? `${hours.filter((x) => x >= goal).length} di ${hours.length}` : '–' },
+          { l: 'Più lunga', v: hours.length ? h(Math.max(...hours)) : '–' },
+          { l: 'Più breve', v: hours.length ? h(Math.min(...hours)) : '–' },
         ].map((x) => (
           <div key={x.l}>
             <div className="text-[12px] text-mute">{x.l}</div>

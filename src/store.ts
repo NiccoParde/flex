@@ -7,6 +7,7 @@ import { DEFAULT_SETTINGS, MACRO_DEFAULT, type Settings } from './lib/theme'
 import { deleteMedia } from './lib/media'
 import { upgradeKitchen, upgradeTastes } from './lib/upgrade'
 import type { Preset } from './lib/presets'
+import { forgetHealthLedger } from './lib/healthWrite'
 import type { BodyEntry, Food, LogEntry, Meal, MealSlot, PlanMode, Profile, Routine, Targets, WExercise, Workout, WSet } from './lib/types'
 
 /** scrittura su SQLite in background: un errore non blocca la UI ma resta visibile in console */
@@ -486,7 +487,9 @@ export const useStore = create<State>()(
       },
       reset: () => {
         bg(repo.resetUserData())
+        forgetHealthLedger()
         set({
+          settings: { ...get().settings, healthWrite: false },
           onboarded: false,
           profile: DEFAULT_PROFILE,
           targets: suggestTargets(DEFAULT_PROFILE),

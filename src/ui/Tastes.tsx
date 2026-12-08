@@ -6,6 +6,7 @@ import { findBaseFoods } from '../lib/baseFoods'
 import { CUISINE_GROUPS, FOOD_TASTE_GROUPS, FOOD_TASTES } from '../lib/tastes'
 import { tap } from '../lib/native'
 import { Btn, cx, Sheet } from './kit'
+import { confirmDelete } from './confirm'
 
 export const EMPTY_TASTES: Tastes = { cuisines: [], foods: [], dislikes: [] }
 
@@ -69,7 +70,7 @@ function FoodSearch({ chosen, taken, onChange, placeholder, tone }: { chosen: st
               <button
                 key={name}
                 aria-label={`Rimuovi ${name}`}
-                onClick={() => onChange(chosen.filter((x) => x !== name))}
+                onClick={() => confirmDelete({ title: `Rimuovere «${name}»?`, action: 'Rimuovi', onOk: () => onChange(chosen.filter((x) => x !== name)) })}
                 className={cx('press flex items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-semibold', tone === 'like' ? 'bg-accent text-on-accent' : 'bg-down/15 text-down')}
               >
                 {name} <X size={13} />

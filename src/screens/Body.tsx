@@ -9,10 +9,11 @@ import { useExDB } from '../lib/exercises'
 import { HEAT_GRADIENT, muscleHeatmap, type HeatPeriod } from '../lib/heatmap'
 import { MUSCLE_IT, MUSCLES, type MuscleId } from '../lib/muscles'
 import { MEASURES, type BodyComp, type MeasureKey } from '../lib/types'
-import { Chart } from '../ui/charts'
+import { Chart, KindSwitch, useKind } from '../ui/charts'
 import { BigTitle, Btn, Card, cx, NumField, Segmented, SectionTitle, Sheet, Tile } from '../ui/kit'
 import { COMP_FIELDS, M_LABEL, MeasureFields, toMeasures, type MeasureDraft, type SideDraft } from '../ui/BodyFields'
 import { AddPhoto, Media, PhotoStrip } from '../ui/Photos'
+import { confirmDelete } from '../ui/confirm'
 import { exName } from '../lib/exercises'
 import { adaptiveTdee, movingAverage, symmetry, TDEE_MIN_DAYS, weightAlert } from '../lib/trends'
 import { deleteMedia } from '../lib/media'
@@ -106,10 +107,15 @@ export function WeightSheet({ open, onClose, measures = false }: { open: boolean
       <div className="mt-4 mb-2 px-1 text-[12px] text-mute">Foto (facoltative)</div>
       <PhotoStrip
         ids={photos}
-        onRemove={(p) => {
-          void deleteMedia([p])
-          setPhotos((x) => x.filter((y) => y !== p))
-        }}
+        onRemove={(p) =>
+          confirmDelete({
+            title: 'Eliminare la foto?',
+            onOk: () => {
+              void deleteMedia([p])
+              setPhotos((x) => x.filter((y) => y !== p))
+            },
+          })
+        }
       />
       {photos.length < 6 && (
         <div className={photos.length ? 'mt-2' : ''}>
@@ -295,6 +301,7 @@ export default function Body() {
   const active = useStore((s) => !!s.active)
   const [view, setView] = useState<{ side: 'front' | 'side' | 'back'; n: number }>()
   const [scrubAt, setScrubAt] = useState<number | null>(null)
+  const kind = useKind('body', ['area', 'line'], 'area')
   // arrivando dalla Home si scorre al punto richiesto (es. il sonno)
   useEffect(() => {
     const t = setTimeout(() => {
@@ -599,6 +606,9 @@ export default function Body() {
         <div className="num text-[34px] leading-none font-bold tracking-tight">
           {head != null ? fmtN(head, 1) : '–'}
           <span className="ml-1 text-[14px] font-medium text-mute">{unit}</span>
+          <span className="float-right">
+            <KindSwitch id="body" kinds={['area', 'line']} value={kind} />
+          </span>
         </div>
         <div className="mt-1.5 mb-3 h-4 text-[12.5px] font-medium">
           {scrub ? (
@@ -616,8 +626,9 @@ export default function Body() {
           id="body"
           data={series}
           def="area"
-          kinds={['area', 'line', 'bar']}
+          kinds={['area', 'line']}
           height={170}
+          fmt={(v) => fmtN(v, 1)}
           extra={trend}
           onScrub={(p, i) => {
             setScrub(p)

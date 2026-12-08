@@ -132,7 +132,7 @@ def main():
             f'    <shortcut android:shortcutId="{sid}" android:enabled="true" android:icon="@drawable/ic_sc_{sid}"\n'
             f'        android:shortcutShortLabel="@string/sc_{sid}" android:shortcutLongLabel="@string/sc_{sid}_long">\n'
             '        <intent android:action="android.intent.action.VIEW" android:targetPackage="app.forma.fitness"\n'
-            f'            android:targetClass="app.forma.fitness.MainActivity" android:data="app.forma.fitness://open/{sid}" />\n'
+            f'            android:targetClass="app.flex.fitness.MainActivity" android:data="app.forma.fitness://open/{sid}" />\n'
             '    </shortcut>\n'
             for sid, _, _, _ in SHORTCUTS
         )
@@ -146,7 +146,7 @@ def main():
     crlf = '\r\n' in raw
     text = raw.replace('\r\n', '\n')
     aliases = ''.join(
-        f'        <activity-alias android:name=".Icon_{g}_{c}" android:targetActivity=".MainActivity" android:exported="true"\n'
+        f'        <activity-alias android:name="app.forma.fitness.Icon_{g}_{c}" android:targetActivity=".MainActivity" android:exported="true"\n'
         f'            android:enabled="{"true" if (g, c) == DEFAULT else "false"}" android:icon="@mipmap/ic_{g}_{c}" android:roundIcon="@mipmap/ic_{g}_{c}" android:label="@string/title_activity_main">\n'
         '            <intent-filter>\n'
         '                <action android:name="android.intent.action.MAIN" />\n'

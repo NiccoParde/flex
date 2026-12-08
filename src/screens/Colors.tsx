@@ -1,7 +1,8 @@
 import { Check, Plus, RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { useStore } from '../store'
-import { accentFor, ACCENTS, BG_TONES, DEFAULT_SETTINGS, inkFor, MACRO_DEFAULT, MACRO_SWATCHES, TEXT_SWATCHES, textReadable, type BgTone, type Settings } from '../lib/theme'
+import { accentFor, ACCENTS, BG_TONES, DEFAULT_SETTINGS, inkFor, MACRO_DEFAULT, MACRO_SWATCHES, TEXT_SWATCHES, textReadable, toneOf, type BgTone, type Settings } from '../lib/theme'
+import { useSystemDark } from '../lib/systemTheme'
 import { tap } from '../lib/native'
 import { Card, ConfirmSheet, cx, Header, SectionTitle, Toggle } from '../ui/kit'
 
@@ -85,10 +86,10 @@ const ASK = {
 
 const DEFAULTS: Record<keyof typeof ASK, Partial<Settings>> = {
   accent: { accent: DEFAULT_SETTINGS.accent },
-  bg: { bg: DEFAULT_SETTINGS.bg, gradient: DEFAULT_SETTINGS.gradient },
+  bg: { bg: DEFAULT_SETTINGS.bg, autoTone: DEFAULT_SETTINGS.autoTone, gradient: DEFAULT_SETTINGS.gradient },
   text: { text: DEFAULT_SETTINGS.text },
   macro: { macro: { ...MACRO_DEFAULT } },
-  all: { accent: DEFAULT_SETTINGS.accent, bg: DEFAULT_SETTINGS.bg, gradient: DEFAULT_SETTINGS.gradient, text: DEFAULT_SETTINGS.text, macro: { ...MACRO_DEFAULT } },
+  all: { accent: DEFAULT_SETTINGS.accent, bg: DEFAULT_SETTINGS.bg, autoTone: DEFAULT_SETTINGS.autoTone, gradient: DEFAULT_SETTINGS.gradient, text: DEFAULT_SETTINGS.text, macro: { ...MACRO_DEFAULT } },
 }
 
 const NUTRIENTS = [
@@ -106,10 +107,13 @@ export default function Colors() {
   const set = useStore((x) => x.setSettings)
   const [nutrient, setNutrient] = useState<(typeof NUTRIENTS)[number][0]>('fib')
   const [ask, setAsk] = useState<keyof typeof ASK | null>(null)
-  const light = BG_TONES[s.bg]?.light ?? false
-  const ink = inkFor(s.text, s.bg)
+  const systemDark = useSystemDark((x) => x.dark)
+  /** lo sfondo in uso, che seguendo il telefono può essere diverso da quello scelto */
+  const bg = toneOf(s, systemDark)
+  const light = BG_TONES[bg]?.light ?? false
+  const ink = inkFor(s.text, bg)
   const auto = s.text === 'auto'
-  const unreadable = !auto && !textReadable(s.text, s.bg)
+  const unreadable = !auto && !textReadable(s.text, bg)
 
   return (
     <div className="pb-16">
@@ -117,15 +121,23 @@ export default function Colors() {
       <div className="px-5">
         <SectionTitle>Colore</SectionTitle>
         <Card>
-          <Swatches value={s.accent} colors={ACCENTS} show={(c) => accentFor(c, ink, s.bg)} onChange={(accent) => set({ accent })} />
+          <Swatches value={s.accent} colors={ACCENTS} show={(c) => accentFor(c, ink, bg)} onChange={(accent) => set({ accent })} />
           <Reset onClick={() => setAsk('accent')} />
         </Card>
 
         <SectionTitle>Sfondo</SectionTitle>
         <Card>
-          <Tones light={false} value={s.bg} onChange={(bg) => set({ bg })} />
+          <div className="mb-3 flex items-center gap-3 border-b border-line pb-3">
+            <div className="min-w-0 flex-1">
+              <div className="text-[15px] font-medium">Tema del sistema</div>
+              <div className="text-[12.5px] text-mute">Chiaro o scuro come il telefono</div>
+            </div>
+            <Toggle on={s.autoTone} onChange={(autoTone) => set({ autoTone })} label="Tema del sistema" />
+          </div>
+          {/* scegliendo uno sfondo si smette di seguire il telefono */}
+          <Tones light={false} value={bg} onChange={(k) => set({ bg: k, autoTone: false })} />
           <div className="mt-4">
-            <Tones light value={s.bg} onChange={(bg) => set({ bg })} />
+            <Tones light value={bg} onChange={(k) => set({ bg: k, autoTone: false })} />
           </div>
           <div className="mt-3 flex items-center gap-3 border-t border-line pt-3">
             <div className="min-w-0 flex-1">
@@ -172,7 +184,7 @@ export default function Colors() {
                 }}
                 className={cx('press flex items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-semibold', nutrient === k ? 'bg-s3 ring-2 ring-white' : 'bg-s3 text-mute')}
               >
-                <span className="h-2.5 w-2.5 rounded-full border border-line" style={{ background: accentFor(s.macro[k], ink, s.bg) }} />
+                <span className="h-2.5 w-2.5 rounded-full border border-line" style={{ background: accentFor(s.macro[k], ink, bg) }} />
                 {label}
               </button>
             ))}

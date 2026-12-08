@@ -38,6 +38,7 @@ import {
 } from '../lib/recipes'
 import { GradeBadge, GradeSheet } from '../ui/Grade'
 import { TastesSheet } from '../ui/Tastes'
+import { confirmDelete } from '../ui/confirm'
 import { Btn, Card, cx, Empty, Header, Segmented, SectionTitle, Sheet, Stepper, Tile, Toggle } from '../ui/kit'
 import FoodSheet from './FoodSheet'
 import Shopping from './Shopping'
@@ -224,7 +225,13 @@ function RecipeView({ recipe: r }: { recipe: Recipe }) {
   }
   const plan = () => {
     tap()
-    setKitchen({ planned: planned ? kitchen.planned.filter((p) => p.id !== r.url) : [...kitchen.planned, toPlanned(r, servings)] })
+    if (!planned) return setKitchen({ planned: [...kitchen.planned, toPlanned(r, servings)] })
+    confirmDelete({
+      title: 'Togliere la ricetta dalla spesa?',
+      sub: 'I suoi ingredienti escono dalla lista.',
+      action: 'Togli',
+      onOk: () => setKitchen({ planned: useStore.getState().kitchen.planned.filter((p) => p.id !== r.url) }),
+    })
   }
   const share = async () => {
     const list = r.ingredients.map((x) => `• ${x.name}${x.qty ? ` — ${scaleQty(x.qty, k)}` : ''}`)
@@ -378,13 +385,19 @@ function PantrySheet({ item, onClose, onChange }: { item: string | null; onClose
         variant="danger"
         icon={Trash2}
         className="mt-4 w-full"
-        onClick={() => {
-          const expiry = { ...kitchen.expiry }
-          delete expiry[item]
-          setKitchen({ pantry: kitchen.pantry.filter((x) => x !== item), low: kitchen.low.filter((x) => x !== item), expiry })
-          onChange()
-          onClose()
-        }}
+        onClick={() =>
+          confirmDelete({
+            title: `Rimuovere «${item}» dalla dispensa?`,
+            action: 'Rimuovi',
+            onOk: () => {
+              const expiry = { ...kitchen.expiry }
+              delete expiry[item]
+              setKitchen({ pantry: kitchen.pantry.filter((x) => x !== item), low: kitchen.low.filter((x) => x !== item), expiry })
+              onChange()
+              onClose()
+            },
+          })
+        }
       >
         Rimuovi dalla dispensa
       </Btn>

@@ -11,8 +11,8 @@ interface Version {
   groups: Group[]
 }
 
-/** "1.4-alpha — Flex" → "Alpha 1.4"; "1.0.0 — Forma" → "1.0.0" */
-const versionName = (h: string) => h.split(' — ')[0].replace(/^([\d.]+)-alpha$/, 'Alpha $1')
+/** "Alpha 1.4 — Flex" → "Alpha 1.4" */
+const versionName = (h: string) => h.split(' — ')[0]
 
 /** via i riferimenti ai file, che servono solo a chi sviluppa */
 const plain = (s: string) =>

@@ -1,17 +1,66 @@
-/** Icone degli attrezzi, nello stile delle altre (24×24, solo contorno). */
-import { Dumbbell, HeartPulse, PersonStanding, Shapes } from 'lucide-react'
+/** Icone delle categorie di esercizio e degli attrezzi, nello stile delle altre (24×24, solo contorno). */
+import { BicepsFlexed, Dumbbell, HeartPulse, PersonStanding, Shapes } from 'lucide-react'
 import type { ReactNode } from 'react'
+import type { ExCat } from '../lib/exercises'
 
 type Icon = (p: { size: number }) => ReactNode
 
 const draw = (paths: ReactNode): Icon =>
-  function EquipmentIcon({ size }) {
+  function DrawnIcon({ size }) {
     return (
       <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" aria-hidden>
         {paths}
       </svg>
     )
   }
+
+const lucide = (I: typeof Dumbbell): Icon =>
+  function LucideIconAt({ size }) {
+    return <I size={size} />
+  }
+
+/* ---------- zone del corpo ---------- */
+
+const Chest = draw(
+  <>
+    <path d="M12 7C10 5.4 6.2 5.2 4 7.4 2.6 9.200 2.800 13 4.600 15c2 2.100 5.800 1.800 7.400-.5Z" />
+    <path d="M12 7c2-1.600 5.800-1.800 8 .4 1.400 1.800 1.200 5.600-.6 7.600-2 2.100-5.800 1.800-7.4-.5" />
+  </>,
+)
+const Back = draw(
+  <>
+    <path d="M4 4c2 1 4.5 1.5 8 1.5S18 4 20 4c0 5-2 8.5-4 11.5V20H8v-4.5C6 12.500 4 9 4 4Z" />
+    <path d="M12 9v8M8.500 10.500 12 13l3.500-2.500" />
+  </>,
+)
+const Shoulders = draw(
+  <>
+    <circle cx="12" cy="6" r="3" />
+    <path d="M3 20v-3.500A5.500 5.500 0 0 1 8.500 11h7a5.500 5.500 0 0 1 5.500 5.500V20" />
+    <path d="M6.500 11.700c1.600 1.800 1.800 4.800.5 7M17.500 11.700c-1.600 1.800-1.800 4.800-.5 7" />
+  </>,
+)
+const Legs = draw(<path d="M7 3h10l1 8-1.500 10H13.800L12 11l-1.800 10H7.500L6 11Z" />)
+const Core = draw(
+  <>
+    <path d="M6 3h12l-1.200 8L18 21H6l1.200-10Z" />
+    <path d="M12 6v12M9 9.500h6M9 14h6" />
+  </>,
+)
+
+export const CAT_ICON: Record<ExCat, Icon> = {
+  Petto: Chest,
+  Schiena: Back,
+  Spalle: Shoulders,
+  Braccia: lucide(BicepsFlexed),
+  Gambe: Legs,
+  Core,
+  'Corpo libero': lucide(PersonStanding),
+  Cardio: lucide(HeartPulse),
+  Altro: lucide(Shapes),
+}
+
+/* ---------- attrezzi ---------- */
 
 const Barbell = draw(<path d="M2 12h3M7 12h10M19 12h3M5 8v8M7 5v14M17 5v14M19 8v8" />)
 const Kettlebell = draw(
@@ -36,12 +85,7 @@ const Machine = draw(
 )
 const Band = draw(<path d="M3 8v8M21 8v8M3 12c3 0 3-4.500 6-4.500s3 9 6 9 3-4.500 6-4.500" />)
 
-const lucide = (I: typeof Dumbbell): Icon =>
-  function LucideEquipment({ size }) {
-    return <I size={size} />
-  }
-
-/** per famiglia di attrezzo (colonna `category` degli esercizi) */
+/** per attrezzo (colonna `category` degli esercizi) */
 export const EQUIPMENT_ICON: Record<string, Icon> = {
   Bilanciere: Barbell,
   Manubri: lucide(Dumbbell),

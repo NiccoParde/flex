@@ -8,6 +8,7 @@ import type { Routine } from '../lib/types'
 import { Btn, cx, Header, IconBtn, NumInput } from '../ui/kit'
 import { iconOfRoutine, WorkoutIconPicker } from '../ui/workout-icons'
 import { ExThumb } from '../ui/exercise'
+import { confirmDelete } from '../ui/confirm'
 import ExerciseDetail from './ExerciseDetail'
 import ExercisePicker from './ExercisePicker'
 
@@ -45,10 +46,16 @@ export default function RoutineEditor({ routine }: { routine?: Routine }) {
           routine && (
             <IconBtn
               icon={Trash2}
-              onClick={() => {
-                useStore.getState().deleteRoutine(routine.id)
-                nav.pop()
-              }}
+              onClick={() =>
+                confirmDelete({
+                  title: `Eliminare «${routine.name}»?`,
+                  sub: 'Lo storico delle sedute già svolte resta.',
+                  onOk: () => {
+                    useStore.getState().deleteRoutine(routine.id)
+                    nav.pop()
+                  },
+                })
+              }
             />
           )
         }
@@ -84,7 +91,13 @@ export default function RoutineEditor({ routine }: { routine?: Routine }) {
               <div className="min-w-0 flex-1 truncate text-[14.5px] font-semibold">{exName(byId[e.exId])}</div>
               <Mini value={e.sets} label="serie" onChange={(v) => up(i, { sets: v })} />
               <Mini value={e.reps} label="rip" onChange={(v) => up(i, { reps: v })} />
-              <button onClick={() => setR({ ...r, exercises: r.exercises.filter((_, j) => j !== i) })} className="press text-dim">
+              <button
+                aria-label="Rimuovi esercizio"
+                onClick={() =>
+                  confirmDelete({ title: 'Rimuovere l’esercizio?', sub: exName(byId[e.exId]), action: 'Rimuovi', onOk: () => setR((x) => ({ ...x, exercises: x.exercises.filter((_, j) => j !== i) })) })
+                }
+                className="press text-dim"
+              >
                 <X size={18} />
               </button>
             </div>

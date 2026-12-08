@@ -32,6 +32,12 @@ export const fmtShort = (k: string) => {
   const d = fromKey(k)
   return `${d.getDate()} ${MONTHS[d.getMonth()]}`
 }
+/** «dal 5 dic», «dall’8 dic», «del 1° dic»: la preposizione segue il numero del giorno */
+export const fmtFrom = (art: 'dal' | 'del', k: string) => {
+  const day = fromKey(k).getDate()
+  if (day === 8 || day === 11) return `${art}l’${fmtShort(k)}`
+  return `${art} ${day === 1 ? fmtShort(k).replace(/^1 /, '1° ') : fmtShort(k)}`
+}
 export const dow = (k: string) => DAYS[fromKey(k).getDay()]
 
 export const fmtDur = (ms: number) => {

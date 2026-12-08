@@ -55,6 +55,8 @@ export interface MacroColors {
 export interface Settings {
   accent: string
   bg: BgTone
+  /** sfondo chiaro o scuro come il telefono */
+  autoTone: boolean
   /** colore dei testi: 'auto' segue lo sfondo (bianco sugli scuri, nero sui chiari) */
   text: string
   macro: MacroColors
@@ -66,6 +68,8 @@ export interface Settings {
   charts: Record<string, ChartKind>
   /** Health Connect attivo */
   health: boolean
+  /** scrive su Health Connect ciò che si registra in Flex */
+  healthWrite: boolean
   /** sfumatura del colore principale dal basso */
   gradient: boolean
   /** suoni attivi */
@@ -92,6 +96,7 @@ export const MACRO_DEFAULT: MacroColors = { c: '#d28e05', p: '#e5484d', f: '#9a9
 export const DEFAULT_SETTINGS: Settings = {
   accent: '#ffffff',
   bg: 'nero',
+  autoTone: false,
   text: 'auto',
   macro: MACRO_DEFAULT,
   haptics: true,
@@ -118,6 +123,7 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   charts: {},
   health: false,
+  healthWrite: false,
   gradient: true,
   sounds: true,
   vol: { master: 0.8, fx: 0.8, notif: 1 },
@@ -163,6 +169,10 @@ export const BG_TONES: Record<BgTone, Tone> = {
   cielo: light('Cielo', '#e9f3fc', '#f3f9fe', '#ffffff', '#dcebf8', '#d1e2f1'),
   lavanda: light('Lavanda', '#f1effb', '#f8f7fd', '#ffffff', '#e7e3f6', '#ddd8f0'),
 }
+
+/** lo sfondo in uso: seguendo il telefono resta quello scelto se è del tipo giusto, altrimenti nero o bianco */
+export const toneOf = (s: Pick<Settings, 'bg' | 'autoTone'>, systemDark: boolean): BgTone =>
+  !s.autoTone || (BG_TONES[s.bg] ?? BG_TONES.nero).light !== systemDark ? s.bg : systemDark ? 'nero' : 'bianco'
 
 export const ACCENTS = ['#ffffff', '#2fd27a', '#338ced', '#a78bfa', '#e24d8b', '#ff9f0a', '#ffd60a', '#ff5a5f']
 export const MACRO_SWATCHES = ['#d28e05', '#e5484d', '#9a9aa4', '#0aac23', '#ffffff', '#ff7a45', '#a78bfa', '#338ced', '#e24d8b', '#22b8f0', '#ffd60a']

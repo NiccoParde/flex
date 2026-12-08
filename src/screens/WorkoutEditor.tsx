@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useNav } from '../nav'
 import { makeSet, useStore } from '../store'
 import { exName, useExDB } from '../lib/exercises'
-import { dayKey, fmtDay, uid, fmtShort } from '../lib/calc'
+import { dayKey, fmtDay, uid, fmtFrom } from '../lib/calc'
 import { photoToJpeg } from '../lib/files'
 import { SET_TYPE_UI } from '../lib/training'
 import { success, tap } from '../lib/native'
@@ -13,6 +13,7 @@ import ExerciseDetail from './ExerciseDetail'
 import { TimeField } from '../ui/extras'
 import { iconOfWorkout, WorkoutIconPicker } from '../ui/workout-icons'
 import { Btn, ConfirmSheet, cx, Header, NumField, NumInput, SectionTitle } from '../ui/kit'
+import { confirmDelete } from '../ui/confirm'
 import ExercisePicker from './ExercisePicker'
 
 export const MAX_PHOTOS = 5
@@ -159,7 +160,7 @@ export default function WorkoutEditor({ id }: { id: string }) {
               <img src={p} alt="" className="h-full w-full object-cover" />
               <button
                 aria-label="Rimuovi foto"
-                onClick={() => edit((x) => ({ ...x, photos: (x.photos ?? []).filter((_, j) => j !== i) }))}
+                onClick={() => confirmDelete({ title: 'Eliminare la foto?', onOk: () => edit((x) => ({ ...x, photos: (x.photos ?? []).filter((_, j) => j !== i) })) })}
                 className="press absolute top-2 right-2 flex h-9 w-9 items-center justify-center rounded-full bg-[#000]/70 text-[#fff]"
               >
                 <X size={17} />
@@ -198,7 +199,7 @@ export default function WorkoutEditor({ id }: { id: string }) {
                 <div className="min-w-0 flex-1 truncate text-[15.5px] font-semibold">{exName(byId[e.exId])}</div>
                 <button
                   aria-label="Rimuovi esercizio"
-                  onClick={() => edit((x) => ({ ...x, exercises: x.exercises.filter((y) => y.id !== e.id) }))}
+                  onClick={() => confirmDelete({ title: 'Rimuovere l’esercizio?', sub: exName(byId[e.exId]), action: 'Rimuovi', onOk: () => edit((x) => ({ ...x, exercises: x.exercises.filter((y) => y.id !== e.id) })) })}
                   className="press flex h-9 w-9 items-center justify-center rounded-full text-mute"
                 >
                   <X size={18} />
@@ -241,7 +242,7 @@ export default function WorkoutEditor({ id }: { id: string }) {
                     </button>
                     <button
                       aria-label="Elimina serie"
-                      onClick={() => upEx(e.id, (x) => ({ ...x, sets: x.sets.filter((y) => y.id !== s.id) }))}
+                      onClick={() => confirmDelete({ title: 'Eliminare la serie?', onOk: () => upEx(e.id, (x) => ({ ...x, sets: x.sets.filter((y) => y.id !== s.id) })) })}
                       className="press flex h-9 w-9 items-center justify-center rounded-lg text-dim"
                     >
                       <Trash2 size={15} />
@@ -278,7 +279,7 @@ export default function WorkoutEditor({ id }: { id: string }) {
         onConfirm={remove}
         icon={Trash2}
         title="Eliminare l’allenamento?"
-        sub={`«${w.name}» del ${fmtShort(dayKey(w.start))} verrà eliminato. L’operazione non è reversibile.`}
+        sub={`«${w.name}» ${fmtFrom('del', dayKey(w.start))} verrà eliminato. L’operazione non è reversibile.`}
         action="Elimina"
       />
       <ConfirmSheet

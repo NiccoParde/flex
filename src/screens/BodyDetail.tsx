@@ -3,12 +3,13 @@ import { Pencil, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useNav } from '../nav'
 import { useStore } from '../store'
-import { dayKey, fmtDay, fmtN, fmtShort } from '../lib/calc'
+import { dayKey, fmtDay, fmtN, fmtFrom } from '../lib/calc'
 import { success } from '../lib/native'
 import { MEASURES, SIDE_MEASURES, type BodyComp, type BodyEntry } from '../lib/types'
 import { COMP_FIELDS, M_LABEL, MeasureFields, toMeasures, type MeasureDraft, type SideDraft } from '../ui/BodyFields'
 import { Btn, Card, ConfirmSheet, Header, IconBtn, NumField, SectionTitle } from '../ui/kit'
 import { AddPhoto, Media, MediaViewer, PhotoStrip } from '../ui/Photos'
+import { confirmDelete } from '../ui/confirm'
 
 const MAX_PHOTOS = 6
 const compValue = (e: BodyEntry, k: 'bf' | keyof BodyComp) => (k === 'bf' ? e.bf : e.comp?.[k])
@@ -134,7 +135,7 @@ function BodyEditor({ id }: { id: string }) {
         <NumField optional min={30} max={300} value={weight} onChange={setWeight} suffix="kg" />
 
         <SectionTitle>Foto</SectionTitle>
-        <PhotoStrip ids={photos} onRemove={(p) => setPhotos(photos.filter((x) => x !== p))} />
+        <PhotoStrip ids={photos} onRemove={(p) => confirmDelete({ title: 'Eliminare la foto?', onOk: () => setPhotos(photos.filter((x) => x !== p)) })} />
         {photos.length < MAX_PHOTOS && (
           <div className="mt-2">
             <AddPhoto ghost={ghost} onAdd={(p) => setPhotos((x) => [...x, p])} />
@@ -170,7 +171,7 @@ function BodyEditor({ id }: { id: string }) {
         }}
         icon={Trash2}
         title="Eliminare la registrazione?"
-        sub={`Peso, misure e foto del ${fmtShort(e.date)} verranno eliminati.`}
+        sub={`Peso, misure e foto ${fmtFrom('del', e.date)} verranno eliminati.`}
         action="Elimina"
       />
     </div>

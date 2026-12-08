@@ -14,6 +14,7 @@ import DataSheet from './DataTransfer'
 import Settings from './Settings'
 import { MedalsCard } from './Medals'
 import Summaries from './Summaries'
+import { confirmDelete } from '../ui/confirm'
 
 function Item({ icon, color, label, value, onClick }: { icon: typeof User; color: string; label: string; value?: ReactNode; onClick?: () => void }) {
   return (
@@ -147,7 +148,7 @@ function ProfileSheet({ open, onClose }: { open: boolean; onClose: () => void })
             Cambia foto
           </button>
           {p.photo && (
-            <button onClick={() => setProfile({ photo: undefined })} className="press text-[13px] text-mute">
+            <button onClick={() => confirmDelete({ title: 'Rimuovere la foto del profilo?', action: 'Rimuovi', onOk: () => setProfile({ photo: undefined }) })} className="press text-[13px] text-mute">
               Rimuovi
             </button>
           )}

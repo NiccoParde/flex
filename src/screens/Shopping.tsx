@@ -9,6 +9,7 @@ import { fmtAmount, MAX_SERVINGS, removeFromList, shoppingList, type ShopItem } 
 import { shareText } from '../lib/files'
 import { success, tap } from '../lib/native'
 import { SwipeRow } from '../ui/extras'
+import { confirmDelete } from '../ui/confirm'
 import { Btn, Card, ConfirmSheet, cx, Empty, Header, SectionTitle, Sheet, Stepper } from '../ui/kit'
 
 const amount = (i: ShopItem) => (i.grams > 0 ? fmtAmount(i.grams, i.ing) : '')
@@ -196,7 +197,7 @@ export default function Shopping() {
   const row = (i: ShopItem, n: number) => {
     const on = checked.has(i.id)
     return (
-      <SwipeRow key={i.id} onDelete={() => remove(i.id)} className="!rounded-none">
+      <SwipeRow key={i.id} onDelete={() => confirmDelete({ title: `Eliminare «${i.name}»?`, sub: 'La voce viene tolta dalla lista.', onOk: () => remove(i.id) })} className="!rounded-none">
         <button onClick={() => toggle(i.id)} className={cx('press flex w-full items-center gap-3 py-2.5 text-left', n > 0 && 'border-t border-line')}>
           <span className={cx('flex h-6 w-6 shrink-0 items-center justify-center rounded-full border', on ? 'border-transparent bg-up text-[#000]' : 'border-line bg-s3')}>
             {on && <Check size={14} strokeWidth={3} />}
@@ -259,7 +260,7 @@ export default function Shopping() {
                     <span className="min-w-0 flex-1 truncate text-[14.5px] font-semibold">{p.name}</span>
                     <button
                       aria-label={`Rimuovi ${p.name}`}
-                      onClick={() => setKitchen({ planned: kitchen.planned.filter((x) => x.id !== p.id) })}
+                      onClick={() => confirmDelete({ title: `Rimuovere «${p.name}»?`, sub: 'I suoi ingredienti escono dalla lista.', action: 'Rimuovi', onOk: () => setKitchen({ planned: useStore.getState().kitchen.planned.filter((x) => x.id !== p.id) }) })}
                       className="press flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-s3 text-down"
                     >
                       <Trash2 size={15} />

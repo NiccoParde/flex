@@ -19,6 +19,28 @@ export const IMG_BASE = 'https://raw.githubusercontent.com/yuhonas/free-exercise
 /** famiglie di attrezzo (colonna `category`) */
 export const CATEGORIES = ['Bilanciere', 'Manubri', 'Macchina', 'Cavi', 'Corpo libero', 'Kettlebell', 'Elastici', 'Cardio', 'Altro']
 
+/** categorie con cui si sfogliano gli esercizi: corpo libero e cardio fanno gruppo a sé, gli altri vanno per zona del corpo */
+export const EX_CATS = ['Petto', 'Schiena', 'Spalle', 'Braccia', 'Gambe', 'Core', 'Corpo libero', 'Cardio', 'Altro'] as const
+export type ExCat = (typeof EX_CATS)[number]
+export const EX_CAT_COLOR: Record<ExCat, string> = {
+  Petto: M_COLOR.chest,
+  Schiena: M_COLOR.lats,
+  Spalle: M_COLOR['front-delt'],
+  Braccia: M_COLOR.biceps,
+  Gambe: M_COLOR.quadriceps,
+  Core: M_COLOR.abs,
+  'Corpo libero': '#22c3a6',
+  Cardio: M_COLOR.cardio,
+  Altro: '#8a8a8a',
+}
+export const exCategory = (e?: Exercise): ExCat => {
+  if (!e) return 'Altro'
+  const m = e.primaryMuscles[0]
+  if (m === 'cardio' || e.category === 'Cardio') return 'Cardio'
+  if (e.category === 'Corpo libero') return 'Corpo libero'
+  return (MUSCLE_GROUPS.find((g) => (g.muscles as string[]).includes(m))?.label as ExCat | undefined) ?? 'Altro'
+}
+
 interface ExState {
   list: Exercise[]
   byId: Record<string, Exercise>
@@ -71,12 +93,11 @@ export const exGif = (e: Exercise, gifs: Set<string>) => e.animation || (gifs.ha
 export const exImg = (e: Exercise, i = 0) => (e.images[i] ? IMG_BASE + e.images[i] : '')
 
 /** ricerca nella libreria già in memoria (1.300 voci): token su nome IT + EN + muscolo */
-export const searchEx = (list: Exercise[], q: string, group?: string, category?: string) => {
+export const searchEx = (list: Exercise[], q: string, cat?: string, equipment?: string) => {
   const toks = normText(q).split(' ').filter(Boolean)
-  const muscles = group ? MUSCLE_GROUPS.find((g) => g.id === group)?.muscles : undefined
   const out = list.filter((e) => {
-    if (muscles && !muscles.includes(e.primaryMuscles[0] as never)) return false
-    if (category && e.category !== category) return false
+    if (cat && exCategory(e) !== cat) return false
+    if (equipment && e.category !== equipment) return false
     if (!toks.length) return true
     const hay = normText(`${e.name} ${e.nameEn ?? ''} ${e.primaryMuscles.map((m) => MUSCLE_IT[m] ?? '').join(' ')} ${e.equipment ?? ''}`)
     return toks.every((t) => hay.includes(t))

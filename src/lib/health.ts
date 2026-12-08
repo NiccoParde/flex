@@ -1,16 +1,19 @@
 /**
  * Connessione salute (Health Connect su Android): lettura di peso, grasso corporeo, passi e sonno.
- * I dati restano sul dispositivo. Su web non disponibile.
+ * La scrittura è in healthWrite.ts. I dati restano sul dispositivo. Su web non disponibile.
  */
 import { Capacitor } from '@capacitor/core'
 import { Health, type HealthDataType } from '@capgo/capacitor-health'
 import { dayKey, uid } from './calc'
 import { openStore } from './flex'
+import { markHealthRead } from './healthWrite'
 import type { BodyEntry } from './types'
 
 export const HC_PACKAGE = 'com.google.android.apps.healthdata'
 
 const native = Capacitor.isNativePlatform()
+/** ciò che Flex stesso ha scritto non va riletto come dato di un'altra app */
+const mine = (s: { sourceId?: string }) => s.sourceId === 'app.forma.fitness'
 const READ: HealthDataType[] = ['weight', 'bodyFat', 'steps', 'sleep']
 
 // il plugin si usa direttamente: restituirlo da una funzione async blocca l'attesa per sempre (vedi notify.ts)
@@ -94,7 +97,7 @@ export async function syncHealth(days = 30): Promise<HealthSync> {
   try {
     const w = await h.readSamples({ dataType: 'weight', limit: 200, ascending: true, ...opt })
     for (const s of w.samples) {
-      if (s.value > 20 && s.value < 400) entry(dayKey(new Date(s.startDate))).weight = Math.round(s.value * 10) / 10
+      if (!mine(s) && s.value > 20 && s.value < 400) entry(dayKey(new Date(s.startDate))).weight = Math.round(s.value * 10) / 10
     }
     out.weights = w.samples.length
   } catch {
@@ -104,12 +107,13 @@ export async function syncHealth(days = 30): Promise<HealthSync> {
     const f = await h.readSamples({ dataType: 'bodyFat', limit: 200, ascending: true, ...opt })
     for (const s of f.samples) {
       const v = s.value <= 1 ? s.value * 100 : s.value
-      if (v > 2 && v < 70) entry(dayKey(new Date(s.startDate))).bf = Math.round(v * 10) / 10
+      if (!mine(s) && v > 2 && v < 70) entry(dayKey(new Date(s.startDate))).bf = Math.round(v * 10) / 10
     }
   } catch {
     /* permesso negato */
   }
   out.body = [...byDay.values()]
+  markHealthRead(out.body)
 
   try {
     const st = await h.queryAggregated({ dataType: 'steps', bucket: 'day', aggregation: 'sum', ...opt })
@@ -123,7 +127,7 @@ export async function syncHealth(days = 30): Promise<HealthSync> {
     const sl = await h.readSamples({ dataType: 'sleep', limit: 1000, ...opt })
     const night = new Map<string, number>()
     for (const s of sl.samples) {
-      if (s.sleepState && (s.sleepState === 'inBed' || s.sleepState === 'awake')) continue
+      if (mine(s) || (s.sleepState && (s.sleepState === 'inBed' || s.sleepState === 'awake'))) continue
       const min = (new Date(s.endDate).getTime() - new Date(s.startDate).getTime()) / 60000
       if (min <= 0 || min > 14 * 60) continue
       const k = dayKey(new Date(s.endDate))

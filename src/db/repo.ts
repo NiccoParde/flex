@@ -220,10 +220,10 @@ export function workoutStmts(w: Workout, prs: PREvent[] = []): [string, Params][
     ['DELETE FROM workout_sets WHERE workout_id = ?', [w.id]],
     ['DELETE FROM workout_exercises WHERE workout_id = ?', [w.id]],
     [
-      `INSERT INTO workouts (id, user_id, template_id, name, start_time, end_time, duration_seconds, notes, total_volume_kg, icon, photos, activity)
-       VALUES (?, 'local', (SELECT id FROM workout_templates WHERE id = ?), ?, ?, ?, ?, NULL, ?, ?, ?, ?)
+      `INSERT INTO workouts (id, user_id, template_id, name, start_time, end_time, duration_seconds, notes, total_volume_kg, icon, photos, activity, kcal)
+       VALUES (?, 'local', (SELECT id FROM workout_templates WHERE id = ?), ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET icon = excluded.icon, name = excluded.name, start_time = excluded.start_time, end_time = excluded.end_time,
-       duration_seconds = excluded.duration_seconds, total_volume_kg = excluded.total_volume_kg, photos = excluded.photos, activity = excluded.activity`,
+       duration_seconds = excluded.duration_seconds, total_volume_kg = excluded.total_volume_kg, photos = excluded.photos, activity = excluded.activity, kcal = excluded.kcal`,
       [
         w.id,
         w.routineId ?? null,
@@ -235,6 +235,7 @@ export function workoutStmts(w: Workout, prs: PREvent[] = []): [string, Params][
         w.icon ?? null,
         w.photos?.length ? JSON.stringify(w.photos) : null,
         w.activity ? JSON.stringify(w.activity) : null,
+        w.kcal ?? null,
       ],
     ],
   ]
@@ -275,9 +276,9 @@ export const deleteWorkoutDb = (id: string) => db.run('main', 'DELETE FROM worko
 export function templateStmts(r: Routine): [string, Params][] {
   return [
     [
-      `INSERT INTO workout_templates (id, user_id, title, notes, created_at, color, icon) VALUES (?, 'local', ?, NULL, ?, ?, ?)
-       ON CONFLICT(id) DO UPDATE SET title = excluded.title, color = excluded.color, icon = excluded.icon`,
-      [r.id, r.name, Date.now(), r.color, r.icon ?? null],
+      `INSERT INTO workout_templates (id, user_id, title, notes, created_at, color, icon, activity) VALUES (?, 'local', ?, NULL, ?, ?, ?, ?)
+       ON CONFLICT(id) DO UPDATE SET title = excluded.title, color = excluded.color, icon = excluded.icon, activity = excluded.activity`,
+      [r.id, r.name, Date.now(), r.color, r.icon ?? null, r.activity ? JSON.stringify(r.activity) : null],
     ],
     ['DELETE FROM template_exercises WHERE template_id = ?', [r.id]],
     ...r.exercises.map(
@@ -309,9 +310,9 @@ export async function loadUserData() {
       'SELECT id, food_id, meal_type, amount_grams, logged_at, log_date, slot FROM food_logs ORDER BY logged_at',
     ),
     db.all<FoodRow>('main', 'SELECT * FROM foods WHERE id IN (SELECT food_id FROM food_logs) OR is_custom = 1'),
-    db.all<{ id: string; template_id: string | null; name: string; start_time: number; end_time: number | null; icon: string | null; photos: string | null; activity: string | null }>(
+    db.all<{ id: string; template_id: string | null; name: string; start_time: number; end_time: number | null; icon: string | null; photos: string | null; activity: string | null; kcal: number | null }>(
       'main',
-      'SELECT id, template_id, name, start_time, end_time, icon, photos, activity FROM workouts ORDER BY start_time',
+      'SELECT id, template_id, name, start_time, end_time, icon, photos, activity, kcal FROM workouts ORDER BY start_time',
     ),
     db.all<{ workout_id: string; position: number; exercise_id: string; note: string | null }>(
       'main',
@@ -330,9 +331,9 @@ export async function loadUserData() {
       completed_at: number | null
       side: 'sx' | 'dx' | null
     }>('main', 'SELECT * FROM workout_sets ORDER BY workout_id, exercise_position, set_index'),
-    db.all<{ id: string; title: string; color: string | null; created_at: number; icon: string | null }>(
+    db.all<{ id: string; title: string; color: string | null; created_at: number; icon: string | null; activity: string | null }>(
       'main',
-      'SELECT id, title, color, created_at, icon FROM workout_templates ORDER BY created_at',
+      'SELECT id, title, color, created_at, icon, activity FROM workout_templates ORDER BY created_at',
     ),
     db.all<{ template_id: string; exercise_id: string; target_sets: number; target_reps: number }>(
       'main',
@@ -374,6 +375,7 @@ export async function loadUserData() {
     icon: w.icon ?? undefined,
     photos: safeJson<string[]>(w.photos, []).slice(0, 5),
     activity: safeJson<Workout['activity']>(w.activity, undefined),
+    kcal: w.kcal ?? undefined,
     exercises: (exBy.get(w.id) ?? []).filter(Boolean),
   }))
   const routines: Routine[] = tRows.map((t) => ({
@@ -381,6 +383,7 @@ export async function loadUserData() {
     name: t.title,
     color: t.color ?? '#4f8cff',
     icon: t.icon ?? undefined,
+    activity: safeJson<Routine['activity']>(t.activity, undefined),
     exercises: teRows.filter((e) => e.template_id === t.id).map((e) => ({ exId: e.exercise_id, sets: e.target_sets, reps: e.target_reps })),
   }))
   const custom = foodRows.filter((r) => r.is_custom).map(rowToFood)

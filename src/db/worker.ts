@@ -93,6 +93,8 @@ async function init() {
   addCol('workout_sets', 'side', 'TEXT')
   // 1.0: cardio e sport (disciplina, intensità, distanza e calorie in JSON)
   addCol('workouts', 'activity', 'TEXT')
+  addCol('workouts', 'kcal', 'INTEGER')
+  addCol('workout_templates', 'activity', 'TEXT')
   main.exec({ sql: 'INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)', bind: ['schema_version', String(SCHEMA_VERSION)] })
   return {
     mode,

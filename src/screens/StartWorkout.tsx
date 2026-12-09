@@ -8,12 +8,14 @@ import { IconDot } from '../ui/kit'
 import { WorkoutDot, iconOfRoutine } from '../ui/workout-icons'
 import ActiveWorkout from './ActiveWorkout'
 import ActivityScreen from './Activity'
+import { routineSummary } from '../lib/sports'
 import RoutineEditor from './RoutineEditor'
 
 /** Avvia un allenamento (da una routine oppure libero) e apre la schermata di registrazione */
 export function useStartWorkout() {
   const nav = useNav()
   return (r?: Routine) => {
+    if (r?.activity) return nav.push(<ActivityScreen from={r.id} />)
     const st = useStore.getState()
     if (!st.active) st.startWorkout(r, (exId) => lastSetsFor(st.workouts, exId))
     nav.push(<ActiveWorkout />)
@@ -48,7 +50,7 @@ export default function StartWorkoutSheet({ open, onClose }: { open: boolean; on
                   <div className="min-w-0 flex-1">
                     <div className="truncate text-[15.5px] font-semibold">{r.name}</div>
                     <div className="truncate text-[12.5px] text-mute">
-                      {r.exercises.length} esercizi{last ? ` · ${fmtAgo(last.start)} · ${fmtMin((last.end ?? last.start) - last.start)}` : ''}
+                      {r.activity ? routineSummary(r.activity) : `${r.exercises.length} esercizi`}{last ? ` · ${fmtAgo(last.start)} · ${fmtMin((last.end ?? last.start) - last.start)}` : ''}
                     </div>
                   </div>
                   <Play size={18} className="text-mute" />

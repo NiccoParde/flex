@@ -222,5 +222,7 @@ export function demoState(): Partial<State> {
     steps,
     sleep,
     sleepAuto: {},
+    sleepEst: {},
+    sleepSkip: {},
   }
 }

@@ -4,7 +4,8 @@
  * Per corsa e camminata con la distanza il MET si ricava dalla velocità (formule ACSM in piano).
  */
 import type { WorkoutIconId } from '../ui/workout-icons'
-import type { Activity, Workout } from './types'
+import { dayKey } from './calc'
+import type { Activity, RoutineActivity, Workout } from './types'
 
 export const SPORT_GROUPS = ['Cardio', 'Arti marziali', 'Sport di squadra', 'Racchetta', 'All’aperto e acqua', 'Corpo e mente'] as const
 export type SportGroup = (typeof SPORT_GROUPS)[number]
@@ -119,8 +120,21 @@ export function paceText(sportId: string, km: number | undefined, minutes: numbe
 
 export const minutesOf = (w: Workout) => Math.max(0, Math.round(((w.end ?? w.start) - w.start) / 60000))
 
+/** pesi: allenamento di forza generale, MET 5 */
+export const strengthKcal = (minutes: number, weightKg: number) => Math.round(5 * weightKg * (minutes / 60))
+/** stima di Flex per una sessione */
+export const estimatedKcal = (w: Workout, weightKg: number) => w.activity?.kcal ?? strengthKcal(minutesOf(w), weightKg)
+/** calorie di una sessione: quelle scritte a mano, altrimenti la stima */
+export const workoutKcal = (w: Workout, weightKg: number) => w.kcal ?? estimatedKcal(w, weightKg)
+
+/** calorie bruciate in un giorno: si aggiungono a quelle che si possono ancora mangiare */
+export const burnedOn = (workouts: Workout[], date: string, weightKg: number) => workouts.reduce((a, w) => (dayKey(w.start) === date ? a + workoutKcal(w, weightKg) : a), 0)
+
 export const fmtKm = (km: number) => `${km.toLocaleString('it-IT', { maximumFractionDigits: 2 })} km`
+
+/** "45 min · 8 km" di una routine */
+export const routineSummary = (a: RoutineActivity) => [`${a.minutes} min`, a.km ? fmtKm(a.km) : '', a.kcal != null ? `${a.kcal.toLocaleString('it-IT')} kcal` : ''].filter(Boolean).join(' · ')
 
 /** riga breve sotto il nome: "45 min · 8,2 km · 520 kcal" */
 export const activitySummary = (w: Workout) =>
-  w.activity ? [`${minutesOf(w)} min`, w.activity.km ? fmtKm(w.activity.km) : '', `${w.activity.kcal.toLocaleString('it-IT')} kcal`].filter(Boolean).join(' · ') : ''
+  w.activity ? [`${minutesOf(w)} min`, w.activity.km ? fmtKm(w.activity.km) : '', `${(w.kcal ?? w.activity.kcal).toLocaleString('it-IT')} kcal`].filter(Boolean).join(' · ') : ''

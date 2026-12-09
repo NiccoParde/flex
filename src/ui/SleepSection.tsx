@@ -1,22 +1,26 @@
 /** Sonno nella sezione Corpo: la notte scorsa (barra e + / −, come l'acqua) e l'andamento. */
-import { Sparkles } from 'lucide-react'
+import { Smartphone, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { useStore } from '../store'
 import { addDays, dayKey, dow, fmtN, fmtShort, sleepGoalOf, fmtFrom } from '../lib/calc'
+import { isNative, openAppSettings, openUsageAccess, usageGranted } from '../lib/flex'
 import { tap } from '../lib/native'
+import { syncPhoneSleep, useSleepStatus } from '../lib/sleepAuto'
 import { movingAverage } from '../lib/trends'
 import { Chart, KindSwitch, useKind } from './charts'
 import { LiquidBar } from './extras'
-import { Btn, Card, Segmented, SectionTitle, Sheet, Stepper } from './kit'
+import { Btn, Card, Segmented, SectionTitle, Sheet, Stepper, Tile } from './kit'
 
 export const SLEEP_COLOR = '#8f7bff'
 
 const avg = (v: number[]) => v.reduce((a, b) => a + b, 0) / v.length
+const clock = (t: number) => new Date(t).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })
 
 function Today() {
   const date = dayKey()
   const hours = useStore((s) => s.sleep[date] ?? 0)
   const auto = useStore((s) => !!s.sleepAuto[date])
+  const est = useStore((s) => s.sleepEst[date])
   const setSleep = useStore((s) => s.setSleep)
   const profile = useStore((s) => s.profile)
   const setProfile = useStore((s) => s.setProfile)
@@ -49,7 +53,7 @@ function Today() {
       </div>
       {auto && (
         <div className="mt-2.5 flex items-center justify-center gap-1.5 text-[12px] font-semibold" style={{ color: SLEEP_COLOR }}>
-          <Sparkles size={13} /> Registrato in automatico
+          <Sparkles size={13} /> {est ? `Stimato dal telefono · ${clock(est[0])} – ${clock(est[1])}` : 'Registrato in automatico'}
         </div>
       )}
       <button onClick={() => setEditGoal(true)} className="press mt-2 w-full text-center text-[12px] text-dim">
@@ -68,6 +72,61 @@ function Today() {
           Salva
         </Btn>
       </Sheet>
+    </Card>
+  )
+}
+
+/** accende la stima dal telefono e spiega come dare il permesso */
+function PhoneSleep() {
+  const on = useStore((s) => s.settings.sleepPhone)
+  const setSettings = useStore((s) => s.setSettings)
+  const { granted, error } = useSleepStatus()
+  const missing = isNative && on && granted === false
+  const sub = !isNative
+    ? 'Disponibile nell’app Android.'
+    : !on
+      ? 'Stima la notte da quando il telefono resta inattivo, senza conferme.'
+      : missing
+        ? 'Manca l’accesso ai dati di utilizzo.'
+        : (error ?? 'Attiva. La notte compare al mattino, aprendo Flex, e si può correggere con − e +.')
+
+  const enable = async () => {
+    setSettings({ sleepPhone: true })
+    if (!(await usageGranted())) await openUsageAccess()
+    await syncPhoneSleep()
+  }
+
+  return (
+    <Card className="mt-2.5">
+      <div className="flex items-center gap-3">
+        <Tile icon={Smartphone} color={SLEEP_COLOR} size={30} />
+        <div className="min-w-0 flex-1">
+          <div className="text-[14.5px] font-semibold">Registrazione automatica</div>
+          <div className="text-[12px] leading-snug text-mute">{sub}</div>
+        </div>
+        {isNative && (
+          <button
+            onClick={() => {
+              tap()
+              if (!on || missing) void enable()
+              else setSettings({ sleepPhone: false })
+            }}
+            className={`press shrink-0 rounded-full px-3.5 py-2 text-[12.5px] font-semibold ${!on || missing ? 'bg-accent text-on-accent' : 'bg-s3'}`}
+          >
+            {!on ? 'Attiva' : missing ? 'Consenti' : 'Disattiva'}
+          </button>
+        )}
+      </div>
+      {missing && (
+        <div className="mt-3 border-t border-line pt-3">
+          <div className="text-[12px] leading-relaxed text-mute">
+            Nella schermata che si apre si attiva Flex. Se la voce è bloccata: nelle impostazioni di Flex, menu ⋮ → «Consenti impostazioni con limitazioni», poi si riprova.
+          </div>
+          <Btn variant="dark" className="mt-2 w-full !h-10" onClick={() => void openAppSettings()}>
+            Impostazioni di Flex
+          </Btn>
+        </div>
+      )}
     </Card>
   )
 }
@@ -207,7 +266,7 @@ function Trend() {
       </div>
       {autoCount > 0 && (
         <div className="mt-2.5 text-[11.5px] text-dim">
-          {autoCount === 1 ? '1 notte registrata in automatico' : `${autoCount} notti registrate in automatico`} da Health Connect.
+          {autoCount === 1 ? '1 notte registrata in automatico' : `${autoCount} notti registrate in automatico`}.
         </div>
       )}
     </Card>
@@ -219,6 +278,7 @@ export default function SleepSection() {
     <div data-anchor="sonno" style={{ scrollMarginTop: 'calc(var(--sat, 0px) + 4px)' }}>
       <SectionTitle>Sonno</SectionTitle>
       <Today />
+      <PhoneSleep />
       <Trend />
     </div>
   )

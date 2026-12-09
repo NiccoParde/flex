@@ -2,6 +2,25 @@
 
 La versione si aggiorna a ogni modifica: `src/lib/version.ts`, `android/app/build.gradle` (versionName/versionCode), `package.json`.
 
+## Alpha 1.11 — Flex
+
+**Sonno**
+- Registrazione automatica, dalla sezione Sonno in Corpo: Flex stima la notte da quando il telefono resta inattivo, senza conferme. Richiede l'accesso ai dati di utilizzo.
+- La notte stimata si può correggere; un valore scritto a mano o letto da Health Connect ha sempre la precedenza.
+
+**Calorie degli allenamenti**
+- Anche le sedute con i pesi mostrano le calorie stimate.
+- Le calorie di ogni seduta si possono correggere a mano e riportare alla stima.
+- Nei Riepiloghi compare il totale delle calorie stimate.
+- Le calorie bruciate con gli allenamenti si aggiungono a quelle che si possono ancora mangiare nello stesso giorno: in Home, in Nutrizione, nelle ricette e nel widget.
+
+**Cardio tra i miei allenamenti**
+- Cardio e sport si salvano tra i propri allenamenti, con disciplina, durata, intensità, distanza e calorie: «Registra» apre la sessione già compilata.
+
+**Spazio sul telefono**
+- Dei file esportati o condivisi (resoconti, CSV, backup) Flex tiene una sola copia temporanea, che viene cancellata: non si accumulano più.
+- L'immagine di un allenamento con una foto sullo sfondo si salva in JPEG, molto più leggera.
+
 ## Alpha 1.10 — Flex
 
 **Cardio e sport**

@@ -1,4 +1,4 @@
-import { Minus, Plus, Trash2, X } from 'lucide-react'
+import { HeartPulse, Minus, Plus, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 import { useNav } from '../nav'
 import { useStore } from '../store'
@@ -11,6 +11,7 @@ import { ExThumb } from '../ui/exercise'
 import { confirmDelete } from '../ui/confirm'
 import ExerciseDetail from './ExerciseDetail'
 import ExercisePicker from './ExercisePicker'
+import ActivityScreen from './Activity'
 
 const COLORS = ['#ff6b5a', '#ffa53d', '#ffd23d', '#2fd27a', '#22c3a6', '#4f8cff', '#8f7bff', '#ff4fa0']
 
@@ -61,6 +62,19 @@ export default function RoutineEditor({ routine }: { routine?: Routine }) {
         }
       />
       <div className="px-5">
+        {!routine && !r.exercises.length && (
+          <Btn
+            variant="dark"
+            icon={HeartPulse}
+            className="mt-2 mb-3 w-full"
+            onClick={() => {
+              nav.pop()
+              nav.push(<ActivityScreen routine />)
+            }}
+          >
+            Cardio e sport
+          </Btn>
+        )}
         <input
           autoFocus={!routine}
           value={r.name}

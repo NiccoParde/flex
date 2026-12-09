@@ -35,6 +35,7 @@ const PARTS: Part[] = [
     points: [
       'In alto l’anello delle attività: passi o minuti di allenamento, alimentazione e sonno. Toccando «Sonno» si apre la registrazione in Corpo.',
       'Seguono calorie rimanenti, carboidrati, proteine e grassi.',
+      'Le calorie degli allenamenti del giorno si aggiungono a quelle rimanenti. Se il livello di attività del Profilo comprende già gli allenamenti, conviene sceglierne uno più basso.',
       'Azioni rapide: pasto, allenamento, peso e sezione Corpo.',
       'In fondo acqua, riquadro Corpo, andamento della settimana, ricette e lista della spesa.',
     ],
@@ -47,7 +48,8 @@ const PARTS: Part[] = [
     image: 'allena',
     points: [
       'Si avvia un allenamento libero o uno dei programmi salvati.',
-      '«Cardio e sport» registra corsa, judo, nuoto e altre discipline con durata, intensità e, dove ha senso, distanza. Le calorie sono una stima.',
+      '«Cardio e sport» registra corsa, judo, nuoto e altre discipline con durata, intensità e, dove ha senso, distanza. Si può salvare tra i propri allenamenti e registrarla di nuovo con «Registra».',
+      'Le calorie di una seduta sono una stima: toccando il riquadro «Calorie» si possono correggere.',
       'Gli esercizi sono divisi per categoria, indicata dall’icona; il pallino ha il colore del muscolo principale. La scheda mostra immagini, categoria e attrezzo.',
       'Per ogni serie si indicano chili e ripetizioni; il recupero parte automaticamente.',
       'Toccando il numero della serie si scelgono tipo, sforzo percepito (RPE) e lato, destro o sinistro.',
@@ -126,6 +128,7 @@ const PARTS: Part[] = [
       'Dentro «Misurazione», «Dove misurare» mostra il punto esatto di ogni circonferenza.',
       'Il grafico del peso e delle misure si vede ad area o a linea; quello del peso include le medie a 7 e 14 giorni.',
       '«Sonno» si registra con − e +, a passi di mezz’ora: il 100% corrisponde alle ore medie indicate. Il grafico, a barre, linea o area, mostra 7, 30 o 90 giorni con le medie mobili; i dati letti da Health Connect riportano «Registrato in automatico».',
+      '«Registrazione automatica» stima la notte da quando il telefono resta inattivo: richiede l’accesso ai dati di utilizzo. È una stima: un valore scritto a mano o letto da Health Connect ha la precedenza.',
       'Con almeno due settimane di diario e di pesate Flex stima il dispendio reale, utilizzabile per gli obiettivi.',
       'Un avviso segnala un peso fermo da settimane o un calo troppo rapido.',
       '«Prima e ora» confronta le foto affiancate o con un cursore.',

@@ -1,7 +1,8 @@
 import { BicepsFlexed, Dumbbell, GraduationCap, House, User, UtensilsCrossed, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { NavProvider, useNav, type Tab } from './nav'
-import { useStore } from './store'
+import { currentWeight, useStore } from './store'
+import { burnedOn } from './lib/sports'
 import { bootData } from './db/boot'
 import PRToast from './ui/PRToast'
 import { activeMs, dayKey, dayTotals, fmtDur, weekStart } from './lib/calc'
@@ -17,6 +18,8 @@ import { healthAvailable, syncHealth } from './lib/health'
 import { pushHealth } from './lib/healthWrite'
 import { playSound, unlockAudio } from './lib/sound'
 import { enableSteps, syncSteps } from './lib/steps'
+import { syncPhoneSleep } from './lib/sleepAuto'
+import { cleanExports } from './lib/files'
 import Splash from './ui/Splash'
 import { Btn, cx, Sheet } from './ui/kit'
 import { ConfirmHost } from './ui/confirm'
@@ -259,6 +262,13 @@ function useGlobalSettings() {
     }, 1500)
     return () => clearTimeout(t)
   }, [hydrated, onboarded])
+  // le copie dei file condivisi non si accumulano sul telefono
+  useEffect(() => void cleanExports(), [])
+  // sonno stimato dal telefono: all'apertura e a ogni ritorno nell'app
+  const sleepPhone = useStore((s) => s.settings.sleepPhone)
+  useEffect(() => {
+    if (isNative && hydrated) void syncPhoneSleep()
+  }, [hydrated, permTick, sleepPhone])
   // passi: si rileggono quando si torna nell'app
   useEffect(() => {
     if (isNative && hydrated && permTick) void syncSteps()
@@ -324,17 +334,19 @@ function useWidgetSync() {
   const macro = useStore((s) => s.settings.macro)
   const stepGoal = useStore((s) => s.settings.stepGoal)
   const locked = useStore((s) => s.lock.on)
+  const weight = useStore((s) => currentWeight(s.body, s.profile))
   useEffect(() => {
     if (!isNative || !hydrated) return
     const t = setTimeout(() => {
       const today = dayKey()
       const tot = dayTotals(log, today)
+      const budget = targets.kcal + burnedOn(workouts, today, weight)
       const ws = weekStart(today)
       void setWidgetData({
         date: today,
         locked,
-        kcalLeft: Math.round(targets.kcal - tot.kcal),
-        kcalPct: targets.kcal > 0 ? Math.round((tot.kcal / targets.kcal) * 100) : 0,
+        kcalLeft: Math.round(budget - tot.kcal),
+        kcalPct: budget > 0 ? Math.round((tot.kcal / budget) * 100) : 0,
         workouts: workouts.filter((w) => dayKey(w.start) >= ws).length,
         workoutGoal: notif.train ? notif.trainDays.length : 0,
         waterMl: water[today] ?? 0,
@@ -352,7 +364,7 @@ function useWidgetSync() {
       })
     }, 1000)
     return () => clearTimeout(t)
-  }, [hydrated, log, water, steps, workouts, targets, notif.train, notif.trainDays.length, macro, stepGoal, locked])
+  }, [hydrated, log, water, steps, workouts, targets, weight, notif.train, notif.trainDays.length, macro, stepGoal, locked])
 }
 
 /** obiettivi nuovi: avviso nell'app e notifica; la prima volta (e quando cambia l'elenco) registra solo quelli già raggiunti */
@@ -370,7 +382,7 @@ function useMedalWatch() {
     if (!hydrated) return
     const t = setTimeout(() => {
       const st = useStore.getState()
-      const medals = computeMedals({ workouts: st.workouts, log: st.log, water: st.water, body: st.body, targets: st.targets, steps: st.steps, stepGoal: st.settings.stepGoal, counters: st.counters, clips: st.clips.length })
+      const medals = computeMedals({ workouts: st.workouts, log: st.log, water: st.water, body: st.body, weight: currentWeight(st.body, st.profile), targets: st.targets, steps: st.steps, stepGoal: st.settings.stepGoal, counters: st.counters, clips: st.clips.length })
       const got = medals.filter((m) => m.unlocked).map((m) => m.id)
       if (st.medalsSeen == null) return st.setMedals(got, [])
       // nuovi livelli aggiunti da un aggiornamento: chi li ha già raggiunti non riceve una raffica di avvisi

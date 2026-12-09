@@ -2,7 +2,7 @@ import { useShallow } from 'zustand/react/shallow'
 import { BookOpen, ChevronDown, Flame, HeartPulse, Pencil, Play, Plus, Timer, Trophy } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { useNav } from '../nav'
-import { useStore } from '../store'
+import { currentWeight, useStore } from '../store'
 import { exName, useExDB } from '../lib/exercises'
 import { MUSCLE_IT } from '../lib/muscles'
 import { addDays, dayKey, fmtAgo, fmtMin, fmtN, fmtShort, fromKey, wSets, wVolume, weekStart } from '../lib/calc'
@@ -14,7 +14,7 @@ import ExerciseDetail from './ExerciseDetail'
 import { iconOfRoutine, iconOfWorkout, WorkoutDot } from '../ui/workout-icons'
 import ActiveWorkout from './ActiveWorkout'
 import ActivityScreen from './Activity'
-import { activitySummary } from '../lib/sports'
+import { activityKcal, activitySummary, EFFORT, fmtKm, routineSummary, sportOf } from '../lib/sports'
 import MuscleHeatCard from '../ui/heatmap/MuscleHeatCard'
 import RecoveryCard from '../ui/RecoveryCard'
 import IntervalTimer, { TimerChip } from '../ui/IntervalTimer'
@@ -34,6 +34,8 @@ export default function Train() {
   const nav = useNav()
   const { workouts, routines, active } = useStore(useShallow((x) => ({ workouts: x.workouts, routines: x.routines, active: x.active })))
   const byId = useExDB((s) => s.byId)
+  const weight = useStore((s) => currentWeight(s.body, s.profile))
+  const routineKcal = (a: NonNullable<Routine['activity']>) => a.kcal ?? activityKcal(a.sport, a.effort, a.minutes, weight, a.km)
   const [metric, setMetric] = useState<M>('vol')
   const [chooser, setChooser] = useState(false)
   const [preview, setPreview] = useState<Routine | null>(null)
@@ -191,9 +193,8 @@ export default function Train() {
                 <span className="mt-1 h-2 w-8 rounded-full" style={{ background: r.color }} />
               </div>
               <span className="mt-3 truncate text-[17px] font-semibold">{r.name}</span>
-              <span className="num text-[12.5px] text-mute">
-                {r.exercises.length} esercizi · {i.sets} serie
-              </span>
+              <span className="num text-[12.5px] text-mute">{r.activity ? routineSummary(r.activity) : `${r.exercises.length} esercizi · ${i.sets} serie`}</span>
+              {r.activity && <span className="mt-1 truncate text-[12px] text-dim">{sportOf(r.activity.sport).name} · {EFFORT[r.activity.effort].toLowerCase()}</span>}
               {i.muscles.length > 0 && <span className="mt-1 truncate text-[12px] text-dim">{i.muscles.join(' · ')}</span>}
               <div className="mt-3 border-t border-line pt-2.5 text-[12.5px] text-mute">
                 {i.last ? (
@@ -202,11 +203,11 @@ export default function Train() {
                       Ultima volta <b className="font-semibold text-white">{fmtMin(dur(i.last))}</b> · {fmtAgo(i.last.start)}
                     </div>
                     <div className="num text-dim">
-                      {fmtN(wVolume(i.last))} kg{i.avgMin ? ` · media ${i.avgMin} min` : ''}
+                      {r.activity ? `${fmtN(i.last.kcal ?? i.last.activity?.kcal ?? 0)} kcal` : `${fmtN(wVolume(i.last))} kg`}{i.avgMin ? ` · media ${i.avgMin} min` : ''}
                     </div>
                   </>
                 ) : (
-                  <div className="num">~{Math.max(10, Math.round(i.sets * 2.6 + r.exercises.length))} min stimati · mai eseguito</div>
+                  <div className="num">{r.activity ? `~${fmtN(routineKcal(r.activity))} kcal stimate` : `~${Math.max(10, Math.round(i.sets * 2.6 + r.exercises.length))} min stimati`} · mai eseguito</div>
                 )}
               </div>
               <span
@@ -216,7 +217,7 @@ export default function Train() {
                 }}
                 className="press mt-3 flex h-9 items-center justify-center gap-1.5 rounded-full bg-accent text-[13px] font-semibold text-on-accent"
               >
-                <Play size={14} fill="currentColor" /> Inizia
+                <Play size={14} fill="currentColor" /> {r.activity ? 'Registra' : 'Inizia'}
               </span>
             </button>
           )
@@ -304,6 +305,19 @@ export default function Train() {
         {preview && (
           <>
             <div className="flex flex-col">
+              {preview.activity &&
+                [
+                  ['Disciplina', sportOf(preview.activity.sport).name],
+                  ['Durata', `${preview.activity.minutes} min`],
+                  ...(preview.activity.km ? [['Distanza', fmtKm(preview.activity.km)]] : []),
+                  ['Intensità', EFFORT[preview.activity.effort]],
+                  [preview.activity.kcal != null ? 'Calorie' : 'Calorie stimate', `${fmtN(routineKcal(preview.activity))} kcal`],
+                ].map(([l, v]) => (
+                  <div key={l} className="flex items-center justify-between py-2 text-[15px]">
+                    <span className="text-mute">{l}</span>
+                    <span className="num font-semibold">{v}</span>
+                  </div>
+                ))}
               {preview.exercises.map((e, i) => (
                 <div key={i} className="flex items-center gap-3 py-2">
                   <button
@@ -333,7 +347,7 @@ export default function Train() {
                   start(r)
                 }}
               >
-                Inizia
+                {preview.activity ? 'Registra' : 'Inizia'}
               </Btn>
               <Btn
                 variant="dark"
@@ -341,7 +355,7 @@ export default function Train() {
                 onClick={() => {
                   const r = preview
                   setPreview(null)
-                  nav.push(<RoutineEditor routine={r} />)
+                  nav.push(r.activity ? <ActivityScreen routine={r.id} /> : <RoutineEditor routine={r} />)
                 }}
               />
             </div>

@@ -39,6 +39,11 @@ export interface State {
   sleep: Record<string, number>
   /** giorni il cui sonno è stato registrato in automatico */
   sleepAuto: Record<string, true>
+  /** notti stimate dal telefono: giorno del risveglio → [addormentato, sveglio] */
+  sleepEst: Record<string, [number, number]>
+  /** notti cancellate a mano: la stima non le ripropone */
+  sleepSkip: Record<string, true>
+  applySleepEstimates: (nights: { date: string; hours: number; from: number; to: number }[]) => void
   /** passi per giorno (telefono, Health Connect o a mano) */
   steps: Record<string, number>
   /** ricette: alimenti in casa, scadenze, ricette pianificate e limiti scelti */
@@ -213,6 +218,25 @@ export const useStore = create<State>()(
       mealSlots: {},
       sleep: {},
       sleepAuto: {},
+      sleepEst: {},
+      sleepSkip: {},
+      applySleepEstimates: (nights) =>
+        set((s) => {
+          const sleep = { ...s.sleep }
+          const sleepAuto = { ...s.sleepAuto }
+          const sleepEst = { ...s.sleepEst }
+          let changed = false
+          for (const n of nights) {
+            // ciò che è scritto a mano o arriva da Health Connect non si tocca
+            if (s.sleepSkip[n.date] || (sleep[n.date] != null && !sleepEst[n.date])) continue
+            if (sleep[n.date] === n.hours && sleepEst[n.date]?.[0] === n.from && sleepEst[n.date]?.[1] === n.to) continue
+            sleep[n.date] = n.hours
+            sleepAuto[n.date] = true
+            sleepEst[n.date] = [n.from, n.to]
+            changed = true
+          }
+          return changed ? { sleep, sleepAuto, sleepEst } : s
+        }),
       steps: {},
       medalsSeen: null,
       newMedals: [],
@@ -333,9 +357,15 @@ export const useStore = create<State>()(
           const sleepAuto = { ...s.sleepAuto }
           // modificato a mano: non è più un dato automatico
           delete sleepAuto[date]
+          const sleepEst = { ...s.sleepEst }
+          const sleepSkip = { ...s.sleepSkip }
+          delete sleepEst[date]
+          // cancellata a mano: la stima del telefono non deve rimetterla
+          if (hours == null || hours <= 0) sleepSkip[date] = true
+          else delete sleepSkip[date]
           if (hours == null || hours <= 0) delete sleep[date]
           else sleep[date] = Math.min(24, Math.round(hours * 10) / 10)
-          return { sleep, sleepAuto }
+          return { sleep, sleepAuto, sleepEst, sleepSkip }
         }),
       setSteps: (date, n) =>
         set((s) => {
@@ -472,11 +502,14 @@ export const useStore = create<State>()(
           const water = d.water ? { ...s.water, ...d.water } : s.water
           const sleep = { ...s.sleep }
           const sleepAuto = { ...s.sleepAuto }
+          const sleepEst = { ...s.sleepEst }
           for (const [k, v] of Object.entries(d.sleep ?? {})) {
             // un valore scritto a mano non viene sovrascritto; uno identico veniva già da qui
             if (sleep[k] != null && !sleepAuto[k] && Math.abs(sleep[k] - v) > 0.05) continue
             sleep[k] = v
             sleepAuto[k] = true
+            // Health Connect ha la precedenza sulla stima del telefono
+            delete sleepEst[k]
           }
           const steps = { ...s.steps }
           for (const [k, v] of Object.entries(d.steps ?? {})) steps[k] = Math.max(v, steps[k] ?? 0)
@@ -487,6 +520,7 @@ export const useStore = create<State>()(
             water,
             sleep,
             sleepAuto,
+            sleepEst,
             steps,
             targets: s.autoTargets ? suggestTargets(s.profile, currentWeight(body, s.profile), currentBF(body)) : s.targets,
           }
@@ -508,6 +542,8 @@ export const useStore = create<State>()(
           mealSlots: {},
           sleep: {},
           sleepAuto: {},
+          sleepEst: {},
+          sleepSkip: {},
           steps: {},
           medalsSeen: null,
           newMedals: [],
@@ -542,6 +578,8 @@ export const useStore = create<State>()(
         mealSlots: s.mealSlots,
         sleep: s.sleep,
         sleepAuto: s.sleepAuto,
+        sleepEst: s.sleepEst,
+        sleepSkip: s.sleepSkip,
         steps: s.steps,
         medalsSeen: s.medalsSeen,
         active: s.active,

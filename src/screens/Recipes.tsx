@@ -1,7 +1,8 @@
 import { CalendarClock, Check, ChefHat, ChevronRight, Clock, ExternalLink, Flame, Heart, Loader2, Plus, Scale, Search, Share2, ShoppingBasket, ShoppingCart, SlidersHorizontal, Trash2, TriangleAlert, Utensils, WifiOff, X } from 'lucide-react'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { useNav } from '../nav'
-import { useStore } from '../store'
+import { currentWeight, useStore } from '../store'
+import { burnedOn } from '../lib/sports'
 import { findBaseFoods } from '../lib/baseFoods'
 import { dayKey, dayTotals, fmtN } from '../lib/calc'
 import { gradeMeal } from '../lib/grade'
@@ -431,7 +432,8 @@ export default function Recipes() {
   const [editTastes, setEditTastes] = useState(false)
   const [item, setItem] = useState<string | null>(null)
   const { pantry } = kitchen
-  const left = Math.round((targets.kcal - dayTotals(log, dayKey()).kcal) / 10) * 10
+  const burned = useStore((s) => burnedOn(s.workouts, dayKey(), currentWeight(s.body, s.profile)))
+  const left = Math.round((targets.kcal + burned - dayTotals(log, dayKey()).kcal) / 10) * 10
   const canSearch = pantry.some((p) => !matchIt(p)?.base)
   const soon = expiringSoon(kitchen)
   const toBuy = shoppingList(kitchen).filter((i) => !kitchen.checked.includes(i.id)).length

@@ -5,7 +5,7 @@ import { APP_NAME } from '../lib/version'
 import { useMemo, useState } from 'react'
 import { useNav } from '../nav'
 import { currentBF, currentWeight, useStore } from '../store'
-import { fmtKm } from '../lib/sports'
+import { burnedOn, fmtKm } from '../lib/sports'
 import { activeMs, addDays, bmi, dayKey, dayTotals, dow, fmtMin, fmtN, fmtShort, latestMeasure, r1, sleepGoalOf, wVolume, weekStart } from '../lib/calc'
 import { guessMeal } from '../lib/nlp'
 import { jumpTo } from '../lib/jump'
@@ -31,7 +31,10 @@ export default function Today() {
   const today = dayKey()
   const tot = dayTotals(s.log, today)
   const t = s.targets
-  const left = Math.round(t.kcal - tot.kcal)
+  // gli allenamenti del giorno allargano le calorie disponibili
+  const burned = burnedOn(s.workouts, today, currentWeight(s.body, s.profile))
+  const budget = t.kcal + burned
+  const left = Math.round(budget - tot.kcal)
   const [wOpen, setWOpen] = useState(false)
   const [chooser, setChooser] = useState(false)
   const [manual, setManual] = useState(false)
@@ -121,14 +124,14 @@ export default function Today() {
             stroke={11}
             rings={[
               { value: act.v, max: act.max, color: '#2fd27a' },
-              { value: tot.kcal, max: t.kcal, color: '#ffa53d' },
+              { value: tot.kcal, max: budget, color: '#ffa53d' },
               { value: slept ?? 0, max: sleepGoal, color: '#8f7bff' },
             ]}
           />
           <div className="flex min-w-0 flex-1 flex-col gap-2.5">
             {[
               { icon: Footprints, color: '#2fd27a', name: 'Attività', val: act.label, sub: act.sub, on: () => { setMv(steps ?? null); setManual(true) } },
-              { icon: Utensils, color: '#ffa53d', name: 'Alimentazione', val: `${fmtN(tot.kcal)} kcal`, sub: `di ${fmtN(t.kcal)}`, on: () => nav.setTab('cibo') },
+              { icon: Utensils, color: '#ffa53d', name: 'Alimentazione', val: `${fmtN(tot.kcal)} kcal`, sub: `di ${fmtN(budget)}`, on: () => nav.setTab('cibo') },
               { icon: Moon, color: '#8f7bff', name: 'Sonno', val: slept ? `${fmtN(slept, 1)} h` : '–', sub: `di ${fmtN(sleepGoal, 1)} h`, on: () => { jumpTo('sonno'); nav.setTab('corpo') } },
             ].map((r) => (
               <button key={r.name} onClick={r.on} className="press flex items-center gap-2.5 text-left">
@@ -153,8 +156,13 @@ export default function Today() {
           <span className="ml-2 text-[18px] font-semibold tracking-normal text-mute">kcal</span>
         </div>
         <div className={cx('mt-2 text-[14px] font-medium', left >= 0 ? 'text-up' : 'text-down')}>
-          {left >= 0 ? 'rimanenti' : 'oltre l’obiettivo'} <span className="text-mute">· {fmtN(tot.kcal)} / {fmtN(t.kcal)}</span>
+          {left >= 0 ? 'rimanenti' : 'oltre l’obiettivo'} <span className="text-mute">· {fmtN(tot.kcal)} / {fmtN(budget)}</span>
         </div>
+        {burned > 0 && (
+          <div className="num mt-0.5 text-[12.5px] text-mute">
+            Obiettivo {fmtN(t.kcal)} + {fmtN(burned)} di allenamento
+          </div>
+        )}
       </button>
 
       {/* macro rings */}
@@ -254,7 +262,7 @@ export default function Today() {
               <div className="text-[15px] font-semibold">{last.name}</div>
             </div>
             <div className="num text-right text-[13px] text-mute">
-              {last.activity ? (last.activity.km ? fmtKm(last.activity.km) : `${fmtN(last.activity.kcal)} kcal`) : `${fmtN(wVolume(last))} kg`}
+              {last.activity ? (last.activity.km ? fmtKm(last.activity.km) : `${fmtN(last.kcal ?? last.activity.kcal)} kcal`) : `${fmtN(wVolume(last))} kg`}
               <br />
               {fmtMin((last.end ?? last.start) - last.start)}
             </div>

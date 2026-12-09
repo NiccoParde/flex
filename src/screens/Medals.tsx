@@ -1,7 +1,7 @@
 import { ChevronRight, Lock, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNav } from '../nav'
-import { useStore } from '../store'
+import { currentWeight, useStore } from '../store'
 import { computeMedals, medalTree, TIER_COLOR, type Medal, type MedalRow } from '../lib/medals'
 import { fmtN } from '../lib/calc'
 import { playSound } from '../lib/sound'
@@ -13,12 +13,13 @@ export function useMedals() {
   const log = useStore((s) => s.log)
   const water = useStore((s) => s.water)
   const body = useStore((s) => s.body)
+  const weight = useStore((s) => currentWeight(s.body, s.profile))
   const targets = useStore((s) => s.targets)
   const steps = useStore((s) => s.steps)
   const stepGoal = useStore((s) => s.settings.stepGoal)
   const counters = useStore((s) => s.counters)
   const clips = useStore((s) => s.clips.length)
-  return useMemo(() => computeMedals({ workouts, log, water, body, targets, steps, stepGoal, counters, clips }), [workouts, log, water, body, targets, steps, stepGoal, counters, clips])
+  return useMemo(() => computeMedals({ workouts, log, water, body, weight, targets, steps, stepGoal, counters, clips }), [workouts, log, water, body, weight, targets, steps, stepGoal, counters, clips])
 }
 
 /** Medaglia: cerchio del colore del livello (bronzo → diamante); se bloccata mostra l'avanzamento */

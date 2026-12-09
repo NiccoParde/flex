@@ -135,7 +135,8 @@ CREATE TABLE IF NOT EXISTS workout_templates (
   notes       TEXT,
   created_at  INTEGER NOT NULL,
   color       TEXT,
-  icon        TEXT
+  icon        TEXT,
+  activity    TEXT
 );
 CREATE TABLE IF NOT EXISTS template_exercises (
   template_id  TEXT NOT NULL REFERENCES workout_templates(id) ON DELETE CASCADE,
@@ -158,7 +159,8 @@ CREATE TABLE IF NOT EXISTS workouts (
   total_volume_kg   REAL NOT NULL DEFAULT 0,
   icon              TEXT,
   photos            TEXT,
-  activity          TEXT
+  activity          TEXT,
+  kcal              INTEGER
 );
 CREATE INDEX IF NOT EXISTS workouts_time ON workouts(user_id, start_time);
 

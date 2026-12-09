@@ -30,7 +30,7 @@ npm run preview        # serve dist/
 | Voto dei pasti A–F | `src/lib/grade.ts`, `src/ui/Grade.tsx` |
 | Ricette | `src/lib/recipes.ts` (lettura delle pagine), `src/lib/recipeSites.ts` (siti), `src/lib/recipeIndex.ts` (elenchi di Benedetta, Tavolartegusto, Cucchiaio d'Argento e Buonissimo), `src/lib/ingredients.ts` + `ingredients-it.txt`, `src/screens/Recipes.tsx`, `Shopping.tsx` |
 | Gusti e preset | `src/lib/tastes.ts`, `src/ui/Tastes.tsx`, `src/lib/presets.ts`, `src/ui/PresetsCard.tsx` |
-| Sonno | `src/ui/SleepSection.tsx` (registrazione e grafico in Corpo) |
+| Sonno | `src/ui/SleepSection.tsx` (registrazione e grafico in Corpo), `src/lib/sleepAuto.ts` (stima dall'inattività del telefono) |
 | Esercizi e categorie | `src/lib/exercises.ts`, `src/ui/exercise-icons.tsx`, `src/screens/ExercisePicker.tsx`, `ExerciseDetail.tsx` |
 | Health Connect | `src/lib/health.ts` (lettura), `src/lib/healthWrite.ts` + `FlexHealthPlugin.kt` (scrittura) |
 | Conferme di eliminazione | `src/ui/confirm.tsx` |
@@ -45,7 +45,7 @@ npm run preview        # serve dist/
 | Widget, icone, scorciatoie | `android/app/src/main/java/app/flex/fitness/`: `FlexWidgets.java`, `FlexWidgetProvider.java`, `scripts/build-android-icons.py` |
 | Tutorial interattivo | `src/ui/Tour.tsx` |
 | Passi | `FlexNativePlugin.java` (Recording API), `src/lib/steps.ts`, `src/lib/health.ts` (Health Connect), `src/screens/Steps.tsx` |
-| Cardio e sport | `src/lib/sports.ts` (discipline e calorie stimate), `src/screens/Activity.tsx` |
+| Cardio e sport | `src/lib/sports.ts` (discipline e calorie stimate), `src/screens/Activity.tsx` (sessioni e routine), `src/ui/KcalSheet.tsx` (calorie corrette a mano) |
 | Colori e temi | `src/lib/theme.ts`, `src/lib/systemTheme.ts`, `src/screens/Colors.tsx` |
 | Guida nell'app | `src/screens/Guide.tsx`, immagini in `public/guide/` |
 
@@ -58,6 +58,10 @@ npm run preview        # serve dist/
 - **Voto del pasto**: si parte da 62 punti e si aggiunge o toglie per proteine (rispetto alla quota del piano), frutta e verdura, fibre, zuccheri non da frutta e latte, grassi saturi, sale, dolci/snack/alcol/salumi e calorie attese per quel pasto. A ≥ 82, B ≥ 69, C ≥ 56, D ≥ 43, E ≥ 30, altrimenti F.
 - **Ricette**: porzioni, tempo e valori sono quelli pubblicati dal sito; se mancano si stimano dalle quantità convertite in grammi × valori USDA (una resa scritta a peso vale una porzione ogni 100 g). Il peso di una porzione è sempre stimato.
 - **Ricerca sui cinque siti**: Giallo Zafferano con la sua pagina di ricerca; gli altri vietano ai programmi le pagine di ricerca (o non ne hanno di leggibili), quindi l'app scarica gli elenchi pubblici delle ricette (sitemap, anche compresse .gz, qualche MB, ogni 14 giorni) e cerca per parole sul telefono. I risultati si alternano. Sono ammessi solo siti con ricette di redazione o di un autore noto, con ingredienti e porzioni nei dati strutturati (schema.org Recipe), e il cui robots.txt non vieta la lettura.
+- **Calorie degli allenamenti**: cardio e sport = MET della disciplina × peso × ore (corsa e camminata dalla velocità, se c'è la distanza); pesi = 5 MET × peso × ore. Un valore scritto a mano sostituisce la stima.
+- **Calorie disponibili**: obiettivo del giorno + calorie delle sessioni di quel giorno. I macronutrienti restano quelli dell'obiettivo.
+- **File esportati**: una sola copia temporanea in `cache/export/`, sostituita a ogni esportazione e cancellata all'avvio dopo un'ora.
+- **Sonno stimato**: la pausa più lunga nell'uso del telefono tra le 20 e le 16, che copra almeno 90 minuti tra mezzanotte e le 5, di 3–13 ore. Brevi controlli notturni non la interrompono. Non si leggono i nomi delle app usate.
 - **Dispendio reale**: calorie medie degli ultimi 28 giorni − andamento del peso × 7.700 kcal/kg; servono almeno 14 giorni di diario e 4 pesate su due settimane.
 - **Recupero muscolare**: ogni seduta lascia una fatica proporzionale alle serie (primario 1, secondari 0,5) che si esaurisce in 24–96 ore. Indicativo.
 
@@ -103,13 +107,13 @@ cd android && ./gradlew assembleDebug   # → app/build/outputs/apk/debug/app-de
 
 Il percorso dell'SDK è in `android/local.properties`; `android.overridePathCheck=true` in
 `android/gradle.properties` serve perché il percorso del progetto contiene caratteri non ASCII.
-L'APK di debug compilato è anche in `Flex-Alpha-1.10-debug.apk` (versione in `src/lib/version.ts`, `android/app/build.gradle` e `package.json`: aggiornarle insieme a ogni modifica).
+L'APK di debug compilato è anche in `Flex-Alpha-1.11-debug.apk` (versione in `src/lib/version.ts`, `android/app/build.gradle` e `package.json`: aggiornarle insieme a ogni modifica).
 
 Il nome del pacchetto per Android resta `app.forma.fitness` (il primo nome dell'app): cambiarlo installerebbe una seconda app
 senza i dati. Il codice nativo è in `app.flex.fitness`.
 
 Configurato: tema nero, icone adattive a scelta (un `activity-alias` per combinazione), barre di sistema edge-to-edge,
-fotocamera, notifiche locali, Health Connect, passi (permesso Attività fisica), biometria, widget, scorciatoie,
+fotocamera, notifiche locali, Health Connect, passi (permesso Attività fisica), sonno stimato (accesso ai dati di utilizzo), biometria, widget, scorciatoie,
 schema `https://localhost` (necessario per OPFS).
 
 ## Animazioni degli esercizi (GIF)

@@ -53,6 +53,9 @@ interface FlexNativePlugin {
   requestSteps(): Promise<StepsStatus>
   readSteps(o: { days: number }): Promise<{ days: { date: string; steps: number }[] }>
   openAppSettings(): Promise<void>
+  usageStatus(): Promise<{ granted: boolean }>
+  openUsageAccess(): Promise<void>
+  phoneUsage(o: { days: number }): Promise<{ sessions: [number, number][] }>
   systemTheme(): Promise<{ dark: boolean }>
   addListener(event: 'systemTheme', fn: (d: { dark: boolean }) => void): Promise<{ remove: () => Promise<void> }>
 }
@@ -102,6 +105,21 @@ export async function readSteps(days = 10): Promise<{ days: { date: string; step
     return { days: [], error: e instanceof Error ? e.message : String(e) }
   }
 }
+/** accesso ai dati di utilizzo (sonno stimato dal telefono) */
+export const usageGranted = async () => (Plugin ? (await Plugin.usageStatus().catch(() => ({ granted: false }))).granted : false)
+export const openUsageAccess = async () => {
+  if (Plugin) await Plugin.openUsageAccess().catch(() => {})
+}
+/** periodi di uso del telefono negli ultimi giorni; se la lettura fallisce, elenco vuoto e il motivo */
+export async function phoneSessions(days: number): Promise<{ sessions: [number, number][]; error?: string }> {
+  if (!Plugin) return { sessions: [] }
+  try {
+    return await Plugin.phoneUsage({ days })
+  } catch (e) {
+    return { sessions: [], error: e instanceof Error ? e.message : String(e) }
+  }
+}
+
 /** scheda di Flex nelle impostazioni di Android (per concedere un permesso negato) */
 export const openAppSettings = async () => {
   if (Plugin) await Plugin.openAppSettings().catch(() => {})

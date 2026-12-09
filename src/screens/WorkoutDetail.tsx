@@ -1,7 +1,7 @@
 import { Bookmark, BicepsFlexed, Camera, Check, FileText, Pencil, Repeat, Share2, Trophy, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNav } from '../nav'
-import { lastSetsFor, useStore } from '../store'
+import { currentWeight, lastSetsFor, useStore } from '../store'
 import { exName, useExDB } from '../lib/exercises'
 import { muscleHeatmap } from '../lib/heatmap'
 import { MUSCLE_IT, MUSCLES } from '../lib/muscles'
@@ -17,6 +17,8 @@ import { Btn, Card, cx, Header, IconBtn, Segmented, SectionTitle, Sheet, Toggle 
 import { ExThumb } from '../ui/exercise'
 import ActiveWorkout from './ActiveWorkout'
 import { ActivityDetail } from './Activity'
+import { workoutKcal } from '../lib/sports'
+import KcalSheet from '../ui/KcalSheet'
 import ExerciseDetail from './ExerciseDetail'
 import WorkoutEditor, { MAX_PHOTOS } from './WorkoutEditor'
 
@@ -33,6 +35,8 @@ export default function WorkoutDetail({ id, fresh }: { id: string; fresh?: boole
   const [tab, setTab] = useState<Tab>('vol')
   const [shareOpen, setShareOpen] = useState(false)
   const [view, setView] = useState<string | null>(null)
+  const [kcalOpen, setKcalOpen] = useState(false)
+  const weight = useStore((s) => currentWeight(s.body, s.profile))
   const [busy, setBusy] = useState(false)
   const file = useRef<HTMLInputElement>(null)
 
@@ -148,15 +152,17 @@ export default function WorkoutDetail({ id, fresh }: { id: string; fresh?: boole
         <div className="text-[14px] text-mute">{fmtDay(dayKey(w.start))}</div>
 
         <div className="stagger">
-          <div className="mt-5 grid grid-cols-3 gap-2">
+          <div className="mt-5 grid grid-cols-2 gap-2">
             {[
               { l: 'Durata', v: fmtMin((w.end ?? w.start) - w.start) },
               { l: 'Volume', v: `${fmtN(wVolume(w))} kg` },
               { l: 'Serie', v: String(wSets(w)) },
+              { l: w.kcal != null ? 'Calorie' : 'Calorie stimate', v: `${fmtN(workoutKcal(w, weight))} kcal`, on: () => setKcalOpen(true) },
             ].map((s) => (
-              <Card key={s.l} className="!p-3.5">
+              <Card key={s.l} className="relative !p-3.5" onClick={s.on}>
                 <div className="num text-[18px] font-semibold">{s.v}</div>
                 <div className="text-[12px] text-mute">{s.l}</div>
+                {s.on && <Pencil size={13} className="absolute top-3.5 right-3.5 text-dim" />}
               </Card>
             ))}
           </div>
@@ -321,6 +327,8 @@ export default function WorkoutDetail({ id, fresh }: { id: string; fresh?: boole
         )}
       </div>
 
+      <KcalSheet w={w} open={kcalOpen} onClose={() => setKcalOpen(false)} />
+
       {/* conferma routine */}
       <Sheet open={askRoutine} onClose={() => setAskRoutine(false)}>
         <div className="py-2 text-center">
@@ -415,7 +423,7 @@ function ShareSheet({ onClose, accent, w, prs, byId, worked }: { onClose: () => 
     if (!cv.current) return
     setBusy(true)
     try {
-      await saveCanvasImage(cv.current, `flex-${dayKey(w.start)}.png`)
+      await saveCanvasImage(cv.current, `flex-${dayKey(w.start)}.${o.bg === 'foto' ? 'jpg' : 'png'}`)
       success()
     } catch {
       /* condivisione annullata */

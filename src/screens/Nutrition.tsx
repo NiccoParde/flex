@@ -2,7 +2,8 @@ import { useShallow } from 'zustand/react/shallow'
 import { ChefHat, ChevronLeft, ChevronRight, Clock, CookingPot, Plus, ShoppingCart, Sparkles, Store, Trash2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNav } from '../nav'
-import { useStore } from '../store'
+import { currentWeight, useStore } from '../store'
+import { burnedOn } from '../lib/sports'
 import { addDays, dayKey, dayTotals, dow, entryN, fmtDay, fmtN, fmtShort, sumN } from '../lib/calc'
 import { guessMeal } from '../lib/nlp'
 import { shoppingList } from '../lib/recipes'
@@ -47,7 +48,11 @@ export default function Nutrition() {
   // una voce il cui pasto non esiste più torna al pasto predefinito del suo tipo
   const inSlot = (id: string) => entries.filter((e) => (slotIds.has(slotOf(e)) ? slotOf(e) : e.meal) === id)
   const tot = sumN(entries.map(entryN))
-  const left = t.kcal - tot.kcal
+  const workouts = useStore((s) => s.workouts)
+  const weight = useStore((s) => currentWeight(s.body, s.profile))
+  const burned = burnedOn(workouts, date, weight)
+  const budget = t.kcal + burned
+  const left = budget - tot.kcal
 
   const hist = useMemo(() => {
     const n = Number(range)
@@ -61,7 +66,7 @@ export default function Nutrition() {
   const avg = logged.length ? logged.reduce((a, h) => a + h.value, 0) / logged.length : 0
 
   const gradeSlot = slots.find((x) => x.id === gradeFor)
-  const gradeResult = gradeSlot ? gradeMeal(inSlot(gradeSlot.id), gradeSlot.type, goal, t) : null
+  const gradeResult = gradeSlot ? gradeMeal(inSlot(gradeSlot.id), gradeSlot.type, goal, t, burned) : null
 
   const nutrients = [
     { l: 'Carboidrati', v: tot.c, max: t.c, c: MC.c },
@@ -99,7 +104,8 @@ export default function Nutrition() {
         <div className="flex items-end justify-between">
           <div>
             <div className="num text-[48px] leading-none font-bold tracking-tighter">{fmtN(tot.kcal)}</div>
-            <div className="mt-1.5 text-[13px] text-mute">di {fmtN(t.kcal)} kcal</div>
+            <div className="mt-1.5 text-[13px] text-mute">di {fmtN(budget)} kcal</div>
+            {burned > 0 && <div className="num mt-0.5 text-[12px] text-dim">{fmtN(t.kcal)} + {fmtN(burned)} di allenamento</div>}
           </div>
           <div className={cx('num text-right text-[15px] font-semibold', left >= 0 ? 'text-up' : 'text-down')}>
             {left >= 0 ? fmtN(left) : '+' + fmtN(-left)}
@@ -107,7 +113,7 @@ export default function Nutrition() {
           </div>
         </div>
         <div className="mt-3">
-          <Progress value={tot.kcal} max={t.kcal} color={left >= 0 ? 'var(--color-accent)' : 'var(--color-down)'} h={8} />
+          <Progress value={tot.kcal} max={budget} color={left >= 0 ? 'var(--color-accent)' : 'var(--color-down)'} h={8} />
         </div>
       </div>
 
@@ -159,7 +165,7 @@ export default function Nutrition() {
       {slots.map((m) => {
         const list = inSlot(m.id)
         const mt = sumN(list.map(entryN))
-        const grade = gradeMeal(list, m.type, goal, t)
+        const grade = gradeMeal(list, m.type, goal, t, burned)
         const Icon = MEALS.find((x) => x.v === m.type)!.icon
         return (
           <div key={m.id} className="mt-5">

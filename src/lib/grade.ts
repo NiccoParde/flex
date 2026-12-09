@@ -40,7 +40,7 @@ export interface MealGrade {
   partial: boolean
 }
 
-export function gradeMeal(items: GradeItem[], type: Meal, goal: Goal, t: Targets): MealGrade | null {
+export function gradeMeal(items: GradeItem[], type: Meal, goal: Goal, t: Targets, burned = 0): MealGrade | null {
   const list = items.map((i) => ({ cat: catOf(i.food), n: scaleN(i.food.per100, i.grams), per100: i.food.per100, g: i.grams }))
   const kcal = list.reduce((a, x) => a + x.n.kcal, 0)
   if (kcal < 50) return null // un caffè o un bicchiere d'acqua non sono un pasto
@@ -136,8 +136,10 @@ export function gradeMeal(items: GradeItem[], type: Meal, goal: Goal, t: Targets
 
   // calorie rispetto al pasto che dovrebbe essere
   const ratio = kcal / (t.kcal * SHARE[type])
-  if (ratio > 1.6) add(goal === 'cut' ? -18 : goal === 'maintain' ? -12 : -4, 'Troppe calorie per questo pasto')
-  else if (ratio > 1.25) add(goal === 'cut' ? -10 : goal === 'maintain' ? -6 : 0, goal === 'bulk' ? undefined : 'Porzione leggermente abbondante')
+  // nei giorni di allenamento il margine in alto si allarga delle calorie bruciate, il minimo resta quello
+  const over = kcal / ((t.kcal + burned) * SHARE[type])
+  if (over > 1.6) add(goal === 'cut' ? -18 : goal === 'maintain' ? -12 : -4, 'Troppe calorie per questo pasto')
+  else if (over > 1.25) add(goal === 'cut' ? -10 : goal === 'maintain' ? -6 : 0, goal === 'bulk' ? undefined : 'Porzione leggermente abbondante')
   else if (ratio >= 0.5) add(6, 'Calorie giuste per il tuo obiettivo')
   else if (goal === 'bulk' && (type === 'pranzo' || type === 'cena')) add(-8, 'Poche calorie per mettere massa')
 

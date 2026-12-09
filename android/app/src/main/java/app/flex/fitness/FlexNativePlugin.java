@@ -3,6 +3,9 @@ package app.flex.fitness;
 import android.Manifest;
 import android.app.PendingIntent;
 import android.app.AlarmManager;
+import android.app.AppOpsManager;
+import android.app.usage.UsageEvents;
+import android.app.usage.UsageStatsManager;
 import android.appwidget.AppWidgetManager;
 import android.content.ActivityNotFoundException;
 import android.content.ComponentName;
@@ -17,6 +20,7 @@ import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.CancellationSignal;
+import android.os.Process;
 import android.provider.Settings;
 import android.view.WindowManager;
 
@@ -182,6 +186,99 @@ public class FlexNativePlugin extends Plugin {
         } catch (Exception e) {
             call.reject("Lettura dei passi non riuscita: " + e.getMessage());
         }
+    }
+
+    /** "Accesso ai dati di utilizzo": serve per stimare il sonno da quando il telefono resta inattivo */
+    private boolean usageAllowed() {
+        Context c = getContext();
+        AppOpsManager ops = (AppOpsManager) c.getSystemService(Context.APP_OPS_SERVICE);
+        if (ops == null) return false;
+        int mode = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
+            ? ops.unsafeCheckOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), c.getPackageName())
+            : ops.checkOpNoThrow(AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), c.getPackageName());
+        return mode == AppOpsManager.MODE_ALLOWED;
+    }
+
+    @PluginMethod
+    public void usageStatus(PluginCall call) {
+        call.resolve(new JSObject().put("granted", usageAllowed()));
+    }
+
+    @PluginMethod
+    public void openUsageAccess(PluginCall call) {
+        Context c = getContext();
+        Intent i = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try {
+            // dove è possibile si apre direttamente la voce di Flex, altrimenti l'elenco delle app
+            c.startActivity(new Intent(i).setData(Uri.parse("package:" + c.getPackageName())));
+            call.resolve();
+        } catch (Exception first) {
+            try {
+                c.startActivity(i);
+                call.resolve();
+            } catch (Exception e) {
+                call.reject("Impossibile aprire le impostazioni");
+            }
+        }
+    }
+
+    /**
+     * Periodi in cui il telefono è stato usato negli ultimi giorni, come coppie [inizio, fine].
+     * Un periodo comincia con uno sblocco o un'app in primo piano a schermo acceso e finisce quando lo schermo
+     * si spegne: le notifiche che accendono lo schermo da sole non contano. Si leggono solo questi istanti,
+     * non quali app sono state usate.
+     */
+    @PluginMethod
+    public void phoneUsage(PluginCall call) {
+        if (!usageAllowed()) {
+            call.reject("Accesso ai dati di utilizzo non concesso");
+            return;
+        }
+        long now = System.currentTimeMillis();
+        long since = now - Math.max(1, Math.min(14, call.getInt("days", 8))) * 86_400_000L;
+        UsageStatsManager usage = (UsageStatsManager) getContext().getSystemService(Context.USAGE_STATS_SERVICE);
+        UsageEvents events = usage.queryEvents(since, now);
+        UsageEvents.Event e = new UsageEvents.Event();
+        JSArray out = new JSArray();
+        boolean screenOn = true;
+        long start = 0;
+        long paused = 0; // solo prima di Android 9, che non registra lo spegnimento dello schermo
+        boolean hasScreen = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P;
+        while (events != null && events.hasNextEvent()) {
+            events.getNextEvent(e);
+            int type = e.getEventType();
+            long t = e.getTimeStamp();
+            // 1 app in primo piano, 2 in secondo piano, 15/16 schermo acceso/spento, 18 sblocco, 26 spegnimento
+            if (!hasScreen && start > 0 && paused > 0 && t - paused > 30_000) {
+                out.put(pair(start, paused));
+                start = 0;
+                paused = 0;
+            }
+            if (type == 15) screenOn = true;
+            else if (type == 16 || type == 26) {
+                screenOn = false;
+                if (start > 0) {
+                    out.put(pair(start, t));
+                    start = 0;
+                }
+            } else if (type == 1 || type == 18) {
+                paused = 0;
+                if (start == 0 && screenOn) start = t;
+            } else if (type == 2 && !hasScreen) {
+                paused = t;
+            }
+        }
+        // il periodo ancora aperto è quello in corso (si sta usando Flex)
+        if (start > 0) out.put(pair(start, paused > 0 ? paused : now));
+        call.resolve(new JSObject().put("sessions", out));
+    }
+
+    private static JSArray pair(long a, long b) {
+        JSArray p = new JSArray();
+        p.put(a);
+        p.put(b);
+        return p;
     }
 
     /** true se c'è una telefonata (o una chiamata VoIP) in corso o che sta squillando. */

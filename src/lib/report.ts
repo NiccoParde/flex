@@ -3,7 +3,8 @@
  * Gli stessi blocchi diventano schermata, PDF e testo; il CSV ha una riga per giorno.
  */
 import { addDays, dayKey, dayTotals, fmtN, fromKey, weekStart, wSets, wVolume } from './calc'
-import { fmtKm, sportOf } from './sports'
+import { burnedOn, fmtKm, sportOf, workoutKcal } from './sports'
+import { currentWeight } from '../store'
 import { heatColor, muscleSets, SETS_FOR_MAX } from './heatmap'
 import { MUSCLE_IT, MUSCLES, type PrimaryMuscle } from './muscles'
 import { detectPRs } from './training'
@@ -77,6 +78,7 @@ export function buildReport(d: ReportData, r: Range, sections: Section[], byId: 
   const body = d.body.filter((b) => inRange(b.date, r))
   const logged = [...new Set(d.log.filter((e) => inRange(e.date, r)).map((e) => e.date))].sort()
   const totals = logged.map((k) => ({ date: k, ...dayTotals(d.log, k) }))
+  const weight = currentWeight(d.body, d.profile)
 
   if (sections.includes('profilo')) {
     const p = d.profile
@@ -107,7 +109,7 @@ export function buildReport(d: ReportData, r: Range, sections: Section[], byId: 
     for (const w of workouts) {
       if (!w.activity) continue
       const x = bySport.get(w.activity.sport) ?? { n: 0, km: 0, kcal: 0 }
-      bySport.set(w.activity.sport, { n: x.n + 1, km: x.km + (w.activity.km ?? 0), kcal: x.kcal + w.activity.kcal })
+      bySport.set(w.activity.sport, { n: x.n + 1, km: x.km + (w.activity.km ?? 0), kcal: x.kcal + (w.kcal ?? w.activity.kcal) })
     }
     const cardio = [...bySport].map(([id, x]) => `${sportOf(id).name} ${x.n}${x.km ? ` · ${fmtKm(x.km)}` : ''} · ${fmtN(x.kcal)} kcal`)
     const top = Object.entries(muscles)
@@ -119,6 +121,7 @@ export function buildReport(d: ReportData, r: Range, sections: Section[], byId: 
         ['Sessioni', workouts.length ? `${workouts.length} (${fmtN(workouts.length / weeks, 1)} a settimana)` : 'Nessuna'],
         ['Tempo totale', `${fmtN(workouts.reduce((a, w) => a + minutes(w), 0))} min`],
         ...(cardio.length ? [['Cardio e sport', cardio.join(', ')] as [string, string]] : []),
+        ...(workouts.length ? [['Calorie stimate', `${fmtN(workouts.reduce((a, w) => a + workoutKcal(w, weight), 0))} kcal`] as [string, string]] : []),
         ['Volume sollevato', `${fmtN(vol)} kg`],
         ['Serie completate', String(workouts.reduce((a, w) => a + wSets(w), 0))],
         ...(top.length ? [['Serie per muscolo', top.map(([m, n]) => `${MUSCLE_IT[m as PrimaryMuscle]} ${n}`).join(', ')] as [string, string]] : []),
@@ -132,7 +135,7 @@ export function buildReport(d: ReportData, r: Range, sections: Section[], byId: 
   if (sections.includes('alimentazione')) {
     const t = d.targets
     const m = (k: 'kcal' | 'p' | 'c' | 'f' | 'fib' | 'sug' | 'sat' | 'salt') => avg(totals.map((x) => x[k] ?? 0))
-    const onTarget = totals.filter((x) => t.kcal > 0 && x.kcal >= t.kcal * 0.9 && x.kcal <= t.kcal * 1.05).length
+    const onTarget = totals.filter((x) => t.kcal > 0 && x.kcal >= t.kcal * 0.9 && x.kcal <= (t.kcal + burnedOn(d.workouts, x.date, weight)) * 1.05).length
     blocks.push({
       title: 'Alimentazione',
       rows: totals.length

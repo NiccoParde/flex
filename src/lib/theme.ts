@@ -77,6 +77,8 @@ export interface Settings {
   vol: Volumes
   /** mette in pausa l'allenamento durante una chiamata */
   autoPause: boolean
+  /** sonno stimato dall'inattività del telefono */
+  sleepPhone: boolean
   /** capienza di un bicchiere d'acqua (ml) */
   /** obiettivo di passi al giorno */
   stepGoal: number
@@ -128,6 +130,7 @@ export const DEFAULT_SETTINGS: Settings = {
   sounds: true,
   vol: { master: 0.8, fx: 0.8, notif: 1 },
   autoPause: true,
+  sleepPhone: false,
   stepGoal: 8000,
   icon: { glyph: 'braccio', color: 'nero' },
   bodySpin: true,

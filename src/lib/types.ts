@@ -142,6 +142,8 @@ export interface Workout {
   name: string
   /** presente per cardio e sport: la sessione non ha esercizi */
   activity?: Activity
+  /** calorie scritte a mano, al posto della stima */
+  kcal?: number
   start: number
   end?: number
   exercises: WExercise[]
@@ -158,7 +160,19 @@ export interface Workout {
   autoPaused?: boolean
 }
 
+/** routine di cardio o sport: i valori proposti quando si registra la sessione */
+export interface RoutineActivity {
+  sport: string
+  effort: Activity['effort']
+  minutes: number
+  km?: number
+  /** calorie scritte a mano; senza, si stimano */
+  kcal?: number
+}
+
 export interface Routine {
+  /** presente per cardio e sport: la routine non ha esercizi */
+  activity?: RoutineActivity
   id: string
   name: string
   color: string

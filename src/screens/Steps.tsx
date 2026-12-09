@@ -1,10 +1,11 @@
-import { ChevronRight, Flame, Footprints, MapPin, Target, Trophy } from 'lucide-react'
+import { ChevronRight, Flame, Footprints, HeartPulse, MapPin, Smartphone, Target, Trophy } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNav } from '../nav'
 import { currentWeight, useStore } from '../store'
 import { addDays, dayKey, dow, fmtN, fmtShort } from '../lib/calc'
 import { isNative, openAppSettings } from '../lib/flex'
-import { enableSteps, stepsKcal, stepsKm, stepsOn, syncSteps, useStepsStatus } from '../lib/steps'
+import { openHealthSettings } from '../lib/health'
+import { connectHealthSteps, enableSteps, stepsKcal, stepsKm, stepsOn, syncSteps, useStepsStatus } from '../lib/steps'
 import { tap } from '../lib/native'
 import { Chart } from '../ui/charts'
 import { Btn, Card, Header, NumField, Ring, Segmented, SectionTitle, Stepper, Tile } from '../ui/kit'
@@ -42,6 +43,68 @@ function StepsPermission() {
         Attiva il conteggio passi
       </Btn>
     </div>
+  )
+}
+
+/** da dove arrivano i passi e, se non arrivano, perché */
+function StepsSources() {
+  const { status, error, hc } = useStepsStatus()
+  const [msg, setMsg] = useState('')
+  const phone = !isNative
+    ? 'Disponibile nell’app Android.'
+    : !status
+      ? 'Controllo in corso.'
+      : !status.available
+        ? 'Non disponibile: aggiornare Google Play services.'
+        : status.permission !== 'granted'
+          ? 'Da attivare con il permesso «Attività fisica».'
+          : error
+            ? error
+            : 'Attivo. Conta da quando è stato attivato, con il telefono addosso.'
+  const health = !isNative
+    ? 'Disponibile nell’app Android.'
+    : hc === 'ok'
+      ? 'Collegato. Legge i passi di orologi e altre app.'
+      : hc === 'denied'
+        ? 'Permesso «Passi» non concesso.'
+        : hc === 'error'
+          ? 'Lettura non riuscita.'
+          : 'Non collegato. Serve per i passi di orologi e altre app.'
+  const action = !isNative || hc === 'ok' ? null : hc === 'error' ? 'Apri' : 'Collega'
+  const rows = [
+    { icon: Smartphone, color: '#4f8cff', label: 'Contapassi del telefono', sub: phone, action: null as string | null },
+    { icon: HeartPulse, color: '#ff5a5f', label: 'Health Connect', sub: health, action },
+  ]
+  return (
+    <>
+      <SectionTitle>Origine dei passi</SectionTitle>
+      <Card className="!py-1.5">
+        {rows.map((r, i) => (
+          <div key={r.label} className={`flex items-center gap-3 py-3 ${i ? 'border-t border-line' : ''}`}>
+            <Tile icon={r.icon} color={r.color} size={30} />
+            <div className="min-w-0 flex-1">
+              <div className="text-[14.5px] font-semibold">{r.label}</div>
+              <div className="text-[12px] leading-snug text-mute">{r.sub}</div>
+            </div>
+            {r.action && (
+              <button
+                onClick={async () => {
+                  tap()
+                  setMsg('')
+                  if (hc === 'error') return void openHealthSettings()
+                  const res = await connectHealthSteps()
+                  if (!res.ok) setMsg(res.msg)
+                }}
+                className="press shrink-0 rounded-full bg-s3 px-3.5 py-2 text-[12.5px] font-semibold"
+              >
+                {r.action}
+              </button>
+            )}
+          </div>
+        ))}
+      </Card>
+      {msg && <div className="mt-2 px-1 text-[12px] text-warn">{msg}</div>}
+    </>
   )
 }
 
@@ -191,6 +254,8 @@ export default function StepsScreen() {
           </div>
         </Card>
 
+        <StepsSources />
+
         <SectionTitle>Obiettivo giornaliero</SectionTitle>
         <Card>
           <Stepper value={goal} step={500} min={1000} max={50000} int unit="passi" onChange={(stepGoal) => setSettings({ stepGoal })} />
@@ -199,7 +264,7 @@ export default function StepsScreen() {
         <SectionTitle>Correggi oggi</SectionTitle>
         <NumField optional int value={steps[today] ?? null} onChange={(v) => setSteps(today, v)} suffix="passi" placeholder="0" />
         <div className="mt-2 px-1 text-[11.5px] leading-relaxed text-dim">
-          Il telefono conserva gli ultimi 10 giorni: Flex li salva a ogni apertura. Conta il telefono che porti con te; con Health Connect collegato si tiene il valore più alto del giorno.
+          Il telefono conserva gli ultimi 10 giorni: Flex li salva a ogni apertura. Se arrivano da due origini, si tiene il valore più alto del giorno.
         </div>
       </div>
     </div>

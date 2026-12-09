@@ -91,6 +91,8 @@ async function init() {
   addCol('workout_sets', 'completed_at', 'INTEGER')
   // 1.5: lato di una serie eseguita con un arto alla volta
   addCol('workout_sets', 'side', 'TEXT')
+  // 1.0: cardio e sport (disciplina, intensità, distanza e calorie in JSON)
+  addCol('workouts', 'activity', 'TEXT')
   main.exec({ sql: 'INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)', bind: ['schema_version', String(SCHEMA_VERSION)] })
   return {
     mode,

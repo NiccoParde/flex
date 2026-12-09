@@ -3,6 +3,7 @@
  * Gli stessi blocchi diventano schermata, PDF e testo; il CSV ha una riga per giorno.
  */
 import { addDays, dayKey, dayTotals, fmtN, fromKey, weekStart, wSets, wVolume } from './calc'
+import { fmtKm, sportOf } from './sports'
 import { heatColor, muscleSets, SETS_FOR_MAX } from './heatmap'
 import { MUSCLE_IT, MUSCLES, type PrimaryMuscle } from './muscles'
 import { detectPRs } from './training'
@@ -102,6 +103,13 @@ export function buildReport(d: ReportData, r: Range, sections: Section[], byId: 
         const m = byId[e.exId]?.primaryMuscles[0]
         if (m && m !== 'cardio') muscles[m] = (muscles[m] ?? 0) + e.sets.filter((s) => s.done && s.type !== 'w').length
       }
+    const bySport = new Map<string, { n: number; km: number; kcal: number }>()
+    for (const w of workouts) {
+      if (!w.activity) continue
+      const x = bySport.get(w.activity.sport) ?? { n: 0, km: 0, kcal: 0 }
+      bySport.set(w.activity.sport, { n: x.n + 1, km: x.km + (w.activity.km ?? 0), kcal: x.kcal + w.activity.kcal })
+    }
+    const cardio = [...bySport].map(([id, x]) => `${sportOf(id).name} ${x.n}${x.km ? ` · ${fmtKm(x.km)}` : ''} · ${fmtN(x.kcal)} kcal`)
     const top = Object.entries(muscles)
       .sort((a, b) => b[1] - a[1])
       .slice(0, 6)
@@ -110,13 +118,14 @@ export function buildReport(d: ReportData, r: Range, sections: Section[], byId: 
       rows: [
         ['Sessioni', workouts.length ? `${workouts.length} (${fmtN(workouts.length / weeks, 1)} a settimana)` : 'Nessuna'],
         ['Tempo totale', `${fmtN(workouts.reduce((a, w) => a + minutes(w), 0))} min`],
+        ...(cardio.length ? [['Cardio e sport', cardio.join(', ')] as [string, string]] : []),
         ['Volume sollevato', `${fmtN(vol)} kg`],
         ['Serie completate', String(workouts.reduce((a, w) => a + wSets(w), 0))],
         ...(top.length ? [['Serie per muscolo', top.map(([m, n]) => `${MUSCLE_IT[m as PrimaryMuscle]} ${n}`).join(', ')] as [string, string]] : []),
         ...(prs.length ? [['Record personali', prs.slice(-8).map((e) => `${name(e.exId)} (${short(e.date)})`).join(', ')] as [string, string]] : []),
       ],
       // l'elenco delle sessioni solo per i periodi brevi
-      table: workouts.length && workouts.length <= 40 ? { head: ['Sessione', 'Data', 'Durata', 'Serie', 'Volume'], rows: workouts.map((w) => [w.name, short(dayKey(w.start)), `${minutes(w)} min`, String(wSets(w)), `${fmtN(wVolume(w))} kg`]) } : undefined,
+      table: workouts.length && workouts.length <= 40 ? { head: ['Sessione', 'Data', 'Durata', 'Serie', 'Volume'], rows: workouts.map((w) => [w.name, short(dayKey(w.start)), `${minutes(w)} min`, w.activity ? '—' : String(wSets(w)), w.activity ? '—' : `${fmtN(wVolume(w))} kg`]) } : undefined,
     })
   }
 

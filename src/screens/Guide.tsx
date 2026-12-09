@@ -47,6 +47,7 @@ const PARTS: Part[] = [
     image: 'allena',
     points: [
       'Si avvia un allenamento libero o uno dei programmi salvati.',
+      '«Cardio e sport» registra corsa, judo, nuoto e altre discipline con durata, intensità e, dove ha senso, distanza. Le calorie sono una stima.',
       'Gli esercizi sono divisi per categoria, indicata dall’icona; il pallino ha il colore del muscolo principale. La scheda mostra immagini, categoria e attrezzo.',
       'Per ogni serie si indicano chili e ripetizioni; il recupero parte automaticamente.',
       'Toccando il numero della serie si scelgono tipo, sforzo percepito (RPE) e lato, destro o sinistro.',
@@ -64,6 +65,8 @@ const PARTS: Part[] = [
     color: '#2fd27a',
     points: [
       'Il conteggio avviene sul telefono e richiede il permesso «Attività fisica».',
+      'Con Health Connect collegato si leggono anche i passi di orologi e altre app: per ogni giorno si tiene il valore più alto.',
+      '«Origine dei passi» mostra se la lettura funziona.',
       'Parte dalla concessione del permesso; i dati restano sul dispositivo, senza account.',
       'Toccando il riquadro si aprono grafici, distanza e calorie stimate, obiettivo giornaliero.',
       'È necessario Google Play services aggiornato.',
@@ -103,7 +106,7 @@ const PARTS: Part[] = [
     color: '#ff9f2f',
     image: 'ricette',
     points: [
-      'Le ricette si consultano su Giallo Zafferano, Fatto in casa da Benedetta e Tavolartegusto: serve la connessione. L’etichetta colorata indica il sito, dove si legge il procedimento.',
+      'Le ricette si consultano su Giallo Zafferano, Fatto in casa da Benedetta, Tavolartegusto, Il Cucchiaio d’Argento e Buonissimo: serve la connessione. L’etichetta colorata indica il sito, dove si legge il procedimento.',
       'Compaiono per prime quelle coerenti con i gusti indicati, modificabili dalle impostazioni.',
       'La dispensa accetta una data di scadenza e la dicitura «quasi esaurito».',
       'Si parte sempre da una porzione, fino a 12: dosi, peso e lista della spesa si adattano.',
@@ -135,7 +138,7 @@ const PARTS: Part[] = [
     color: '#22c3a6',
     points: [
       'Dati personali, obiettivo, ritmo e intolleranze.',
-      'Fabbisogno, calorie e macronutrienti sono calcolati da Flex e modificabili a mano.',
+      'Fabbisogno, calorie e macronutrienti sono calcolati da Flex e modificabili a mano, anche nella configurazione iniziale.',
       'I profili «Viaggio» e «Infortunio», nelle impostazioni, adattano gli obiettivi senza toccare lo storico.',
       'I riepiloghi di settimana, mese e anno si condividono in PDF, immagine PNG, testo o CSV; «Figura corpo» aggiunge la figura con i muscoli allenati.',
       'Gli obiettivi coprono allenamenti, forza, passi, alimentazione, cucina e corpo, con livelli crescenti.',
@@ -177,7 +180,8 @@ const PARTS: Part[] = [
       'Il blocco privacy protegge l’app con PIN, impronta o volto.',
       'È consigliato esportare periodicamente un backup: disinstallando l’app i dati vengono persi.',
       'Ogni eliminazione richiede una conferma.',
-      'Si possono importare file CSV da Hevy, Strong, Samsung Health e altri diari.',
+      'Si possono importare file CSV da Hevy, Strong, Samsung Health, SnapCalorie e altri diari: dal Profilo oppure condividendo il file direttamente con Flex. Se le colonne non sono riconosciute si associano a mano.',
+      'Le esportazioni CSV, anche dei Riepiloghi, permettono di scegliere il periodo.',
     ],
   },
 ]

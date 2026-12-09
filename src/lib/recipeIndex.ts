@@ -1,20 +1,60 @@
 /**
- * Benedetta e Tavolartegusto: le loro regole per i programmi vietano le pagine di ricerca,
- * ma pubblicano l'elenco delle ricette (sitemap). L'app lo scarica ogni due settimane,
- * ne tiene indirizzo e foto, e cerca per parole sul telefono. La pagina si legge solo quando serve.
+ * Benedetta, Tavolartegusto, Il Cucchiaio d'Argento e Buonissimo: le loro regole per i programmi vietano
+ * le pagine di ricerca (o non ne hanno di leggibili), ma pubblicano l'elenco delle ricette (sitemap).
+ * L'app lo scarica ogni due settimane, ne tiene indirizzo, foto e titolo, e cerca per parole sul telefono.
+ * La pagina si legge solo quando serve.
  */
 import { createStore, get, set } from 'idb-keyval'
-import { fetchText, RecipeError, stems, type SiteId } from './recipeSites'
+import { fetchBytes, fetchText, gunzipText, RecipeError, stems, type SiteId } from './recipeSites'
 
 type IndexedSite = Exclude<SiteId, 'gz'>
 
-const SOURCES: Record<IndexedSite, { base: string; maps: RegExp }> = {
-  fb: { base: 'https://www.fattoincasadabenedetta.it', maps: /\/recipe-sitemap\d*\.xml$/ },
-  tg: { base: 'https://www.tavolartegusto.it', maps: /\/post-sitemap\d*\.xml$/ },
+interface Source {
+  base: string
+  /** elenco dei file dell'elenco */
+  index: string
+  /** quali file dell'elenco contengono ricette */
+  maps: RegExp
+  /** nome della ricetta nell'indirizzo */
+  slug: RegExp
+  url: (slug: string) => string
 }
 
-/** nome nell'indirizzo (…/ricetta/<slug>/) e indirizzo della foto */
-type Row = [slug: string, image: string]
+const RICETTA = /\/ricetta\/([^/<?#]+)\/$/
+
+export const SOURCES: Record<IndexedSite, Source> = {
+  fb: {
+    base: 'https://www.fattoincasadabenedetta.it',
+    index: 'https://www.fattoincasadabenedetta.it/sitemap_index.xml',
+    maps: /\/recipe-sitemap\d*\.xml$/,
+    slug: RICETTA,
+    url: (s) => `https://www.fattoincasadabenedetta.it/ricetta/${s}/`,
+  },
+  tg: {
+    base: 'https://www.tavolartegusto.it',
+    index: 'https://www.tavolartegusto.it/sitemap_index.xml',
+    maps: /\/post-sitemap\d*\.xml$/,
+    slug: RICETTA,
+    url: (s) => `https://www.tavolartegusto.it/ricetta/${s}/`,
+  },
+  cu: {
+    base: 'https://www.cucchiaio.it',
+    index: 'https://www.cucchiaio.it/sitemap.xml',
+    maps: /\/Sitemap-content-RICETTE\.xml$/,
+    slug: RICETTA,
+    url: (s) => `https://www.cucchiaio.it/ricetta/${s}/`,
+  },
+  bu: {
+    base: 'https://www.buonissimo.it',
+    index: 'https://www.buonissimo.it/sitemap_index.xml',
+    maps: /\/ricette-\d+\.xml\.gz$/,
+    slug: /\/lericette\/([^/<?#]+)$/,
+    url: (s) => `https://www.buonissimo.it/lericette/${s}`,
+  },
+}
+
+/** nome nell'indirizzo, indirizzo della foto e, se l'elenco lo indica, titolo */
+export type Row = [slug: string, image: string, title?: string]
 interface Saved {
   at: number
   rows: Row[]
@@ -23,24 +63,35 @@ interface Saved {
 const MAX_AGE = 14 * 86_400_000
 const store = createStore('flex-recipes', 'index')
 
-const unescape = (s: string) => s.replace(/&amp;/g, '&').replace(/&#038;/g, '&').trim()
-const locs = (xml: string) => [...xml.matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => unescape(m[1]))
+const ENTITIES: Record<string, string> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", '#038': '&', '#39': "'" }
+const unescape = (s: string) => s.replace(/&(amp|lt|gt|quot|apos|#038|#39);/g, (_, e: string) => ENTITIES[e]).trim()
+/** contenuto di un elemento, anche dentro <![CDATA[ ]]> */
+const text = (block: string, tag: string) => {
+  const m = block.match(new RegExp(`<${tag}>\\s*(?:<!\\[CDATA\\[)?([\\s\\S]*?)(?:\\]\\]>)?\\s*</${tag}>`))
+  return m ? unescape(m[1]) : ''
+}
+const locs = (xml: string) => [...xml.matchAll(/<loc>\s*(?:<!\[CDATA\[)?([\s\S]*?)(?:\]\]>)?\s*<\/loc>/g)].map((m) => unescape(m[1]))
 
-export function parseSitemap(xml: string): Row[] {
+export function parseSitemap(xml: string, slug: RegExp = RICETTA): Row[] {
   const out: Row[] = []
   for (const [, block] of xml.matchAll(/<url>([\s\S]*?)<\/url>/g)) {
-    const slug = block.match(/<loc>[^<]*\/ricetta\/([^/<]+)\/<\/loc>/)?.[1]
-    if (slug) out.push([slug, unescape(block.match(/<image:loc>(.*?)<\/image:loc>/)?.[1] ?? '')])
+    const s = text(block, 'loc').match(slug)?.[1]
+    if (!s) continue
+    const title = text(block, 'image:title')
+    out.push(title ? [s, text(block, 'image:loc'), title] : [s, text(block, 'image:loc')])
   }
   return out
 }
 
+/** un file dell'elenco, anche compresso (.gz) */
+const sitemap = async (url: string) => (url.endsWith('.gz') ? gunzipText(await fetchBytes(url)) : fetchText(url, 'application/xml'))
+
 async function download(site: IndexedSite): Promise<Row[]> {
-  const { base, maps } = SOURCES[site]
-  const files = locs(await fetchText(`${base}/sitemap_index.xml`, 'application/xml')).filter((u) => u.startsWith(base) && maps.test(u))
+  const { base, index, maps, slug } = SOURCES[site]
+  const files = locs(await fetchText(index, 'application/xml')).filter((u) => u.startsWith(base) && maps.test(u))
   const rows: Row[] = []
   // uno alla volta: è un sito altrui
-  for (const url of files) rows.push(...parseSitemap(await fetchText(url, 'application/xml')))
+  for (const url of files) rows.push(...parseSitemap(await sitemap(url), slug))
   if (!rows.length) throw new RecipeError('sito')
   return rows
 }
@@ -69,9 +120,11 @@ function rowsOf(site: IndexedSite): Promise<Row[]> {
   return p
 }
 
-/** prepara gli elenchi mentre l'utente guarda la schermata */
+/** prepara gli elenchi mentre l'utente guarda la schermata, uno dopo l'altro */
 export const warmIndex = () => {
-  for (const site of Object.keys(SOURCES) as IndexedSite[]) void rowsOf(site).catch(() => {})
+  void (async () => {
+    for (const site of Object.keys(SOURCES) as IndexedSite[]) await rowsOf(site).catch(() => {})
+  })()
 }
 
 /* ---------- nomi ---------- */
@@ -81,10 +134,22 @@ const D_WORDS: Record<string, string> = Object.fromEntries(
 )
 const NOT_ELIDED = /^(alloro|allegr|allume)/
 
-/** "torta-allarancia-ricetta" → "Torta all’arancia" */
+const decode = (s: string) => {
+  try {
+    return decodeURIComponent(s)
+  } catch {
+    return s
+  }
+}
+
+/** "torta-allarancia-ricetta" → "Torta all’arancia"; "341_Bratwurst_con_spatzle" → "Bratwurst con spatzle" */
 export function nameFromSlug(slug: string): string {
-  const words = decodeURIComponent(slug)
-    .split('-')
+  const words = decode(slug)
+    .toLowerCase()
+    // numeri di archivio all'inizio ("341_") o alla fine ("-272677")
+    .replace(/^\d+_/, '')
+    .replace(/-\d{4,}$/, '')
+    .split(/[-_]/)
     .filter(Boolean)
     .map((w) => D_WORDS[w] ?? (NOT_ELIDED.test(w) ? w : w.replace(/^(all|dall|dell|nell|sull)([aeiouh][a-z]{2,})$/, '$1’$2')))
   if (words[0] === 'ricetta' && words.length > 1) words.shift()
@@ -93,15 +158,18 @@ export function nameFromSlug(slug: string): string {
   return s ? s[0].toUpperCase() + s.slice(1) : s
 }
 
+const rowName = (row: Row) => row[2] || nameFromSlug(row[0])
+
 /* ---------- ricerca ---------- */
 
 /** parole che non distinguono una ricetta dall'altra */
 const WEAK = new Set(stems('ricetta facile veloce veloci secondi primi piatto'))
 
 const cache = new Map<string, Set<string>>()
-const stemsOf = (slug: string) => {
-  let s = cache.get(slug)
-  if (!s) cache.set(slug, (s = new Set(stems(nameFromSlug(slug)))))
+const stemsOf = (row: Row) => {
+  const name = rowName(row)
+  let s = cache.get(name)
+  if (!s) cache.set(name, (s = new Set(stems(name))))
   return s
 }
 
@@ -119,7 +187,7 @@ export function matchRows(rows: Row[], q: string, seed?: string, max = 24): Row[
   if (!words.length) return []
   const count = words.map(() => 0)
   const scored = rows.map((row) => {
-    const s = stemsOf(row[0])
+    const s = stemsOf(row)
     const found = words.map((w) => s.has(w))
     found.forEach((f, i) => f && count[i]++)
     return { row, found, hit: found.filter(Boolean).length, extra: s.size }
@@ -139,5 +207,5 @@ export function matchRows(rows: Row[], q: string, seed?: string, max = 24): Row[
 
 export async function searchIndex(site: IndexedSite, q: string, seed?: string) {
   const rows = await rowsOf(site)
-  return matchRows(rows, q, seed).map(([slug, image]) => ({ url: `${SOURCES[site].base}/ricetta/${slug}/`, name: nameFromSlug(slug), image }))
+  return matchRows(rows, q, seed).map((row) => ({ url: SOURCES[site].url(row[0]), name: rowName(row), image: row[1] }))
 }

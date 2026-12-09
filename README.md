@@ -2,7 +2,7 @@
 
 Allenamento, alimentazione e corpo in un'unica app Android, offline-first, senza AI né account:
 ogni calcolo è deterministico e i dati restano sul telefono (SQLite). Internet serve per le ricette (Giallo Zafferano,
-Fatto in casa da Benedetta, Tavolartegusto) e per cercare i prodotti confezionati non ancora salvati.
+Fatto in casa da Benedetta, Tavolartegusto, Il Cucchiaio d'Argento, Buonissimo) e per cercare i prodotti confezionati non ancora salvati.
 
 ## Avvio
 
@@ -28,12 +28,14 @@ npm run preview        # serve dist/
 | 1RM, volume, record | `src/lib/training.ts` — salvataggio in `src/store.ts` → `repo.saveWorkout` |
 | Heatmap muscolare | `src/lib/heatmap.ts` (JSON) + `src/ui/heatmap/` (SVG fronte/retro) |
 | Voto dei pasti A–F | `src/lib/grade.ts`, `src/ui/Grade.tsx` |
-| Ricette | `src/lib/recipes.ts` (lettura delle pagine), `src/lib/recipeSites.ts` (siti), `src/lib/recipeIndex.ts` (elenchi di Benedetta e Tavolartegusto), `src/lib/ingredients.ts` + `ingredients-it.txt`, `src/screens/Recipes.tsx`, `Shopping.tsx` |
+| Ricette | `src/lib/recipes.ts` (lettura delle pagine), `src/lib/recipeSites.ts` (siti), `src/lib/recipeIndex.ts` (elenchi di Benedetta, Tavolartegusto, Cucchiaio d'Argento e Buonissimo), `src/lib/ingredients.ts` + `ingredients-it.txt`, `src/screens/Recipes.tsx`, `Shopping.tsx` |
 | Gusti e preset | `src/lib/tastes.ts`, `src/ui/Tastes.tsx`, `src/lib/presets.ts`, `src/ui/PresetsCard.tsx` |
 | Sonno | `src/ui/SleepSection.tsx` (registrazione e grafico in Corpo) |
 | Esercizi e categorie | `src/lib/exercises.ts`, `src/ui/exercise-icons.tsx`, `src/screens/ExercisePicker.tsx`, `ExerciseDetail.tsx` |
 | Health Connect | `src/lib/health.ts` (lettura), `src/lib/healthWrite.ts` + `FlexHealthPlugin.kt` (scrittura) |
 | Conferme di eliminazione | `src/ui/confirm.tsx` |
+| Importazione ed esportazione CSV | `src/lib/csv.ts`, `src/screens/DataTransfer.tsx`, `src/ui/PeriodPicker.tsx` (periodo), `src/screens/Summaries.tsx` (CSV dei riepiloghi) |
+| File CSV condivisi con l'app | `FlexIncomingPlugin.java` (intenti SEND e VIEW in `AndroidManifest.xml`), `src/lib/incoming.ts`, `src/ui/IncomingCsv.tsx` |
 | Novità nell'app | `src/screens/Changelog.tsx` (legge `CHANGELOG.md`) |
 | Primo avvio | `src/screens/Onboarding.tsx`, `src/ui/profile-options.ts` |
 | Riepiloghi (PDF, PNG, testo, CSV) | `src/lib/report.ts`, `src/lib/pdf.ts`, `src/lib/reportImage.ts`, `src/screens/Summaries.tsx` |
@@ -42,7 +44,8 @@ npm run preview        # serve dist/
 | Blocco privacy | `src/lib/lock.ts`, `src/ui/LockScreen.tsx` |
 | Widget, icone, scorciatoie | `android/app/src/main/java/app/flex/fitness/`: `FlexWidgets.java`, `FlexWidgetProvider.java`, `scripts/build-android-icons.py` |
 | Tutorial interattivo | `src/ui/Tour.tsx` |
-| Passi | `FlexNativePlugin.java` (Recording API), `src/lib/steps.ts`, `src/screens/Steps.tsx` |
+| Passi | `FlexNativePlugin.java` (Recording API), `src/lib/steps.ts`, `src/lib/health.ts` (Health Connect), `src/screens/Steps.tsx` |
+| Cardio e sport | `src/lib/sports.ts` (discipline e calorie stimate), `src/screens/Activity.tsx` |
 | Colori e temi | `src/lib/theme.ts`, `src/lib/systemTheme.ts`, `src/screens/Colors.tsx` |
 | Guida nell'app | `src/screens/Guide.tsx`, immagini in `public/guide/` |
 
@@ -54,7 +57,7 @@ npm run preview        # serve dist/
 - **Heatmap**: +1 per serie al muscolo primario, +0,5 a ciascun secondario; intensità = min(1, serie a settimana ÷ 20) → 10 serie/sett. = 0,5. Periodi 7/30/90 giorni.
 - **Voto del pasto**: si parte da 62 punti e si aggiunge o toglie per proteine (rispetto alla quota del piano), frutta e verdura, fibre, zuccheri non da frutta e latte, grassi saturi, sale, dolci/snack/alcol/salumi e calorie attese per quel pasto. A ≥ 82, B ≥ 69, C ≥ 56, D ≥ 43, E ≥ 30, altrimenti F.
 - **Ricette**: porzioni, tempo e valori sono quelli pubblicati dal sito; se mancano si stimano dalle quantità convertite in grammi × valori USDA (una resa scritta a peso vale una porzione ogni 100 g). Il peso di una porzione è sempre stimato.
-- **Ricerca sui tre siti**: Giallo Zafferano con la sua pagina di ricerca; Benedetta e Tavolartegusto vietano ai programmi le pagine di ricerca, quindi l'app scarica gli elenchi pubblici delle ricette (sitemap, qualche MB, ogni 14 giorni) e cerca per parole sul telefono. I risultati si alternano.
+- **Ricerca sui cinque siti**: Giallo Zafferano con la sua pagina di ricerca; gli altri vietano ai programmi le pagine di ricerca (o non ne hanno di leggibili), quindi l'app scarica gli elenchi pubblici delle ricette (sitemap, anche compresse .gz, qualche MB, ogni 14 giorni) e cerca per parole sul telefono. I risultati si alternano. Sono ammessi solo siti con ricette di redazione o di un autore noto, con ingredienti e porzioni nei dati strutturati (schema.org Recipe), e il cui robots.txt non vieta la lettura.
 - **Dispendio reale**: calorie medie degli ultimi 28 giorni − andamento del peso × 7.700 kcal/kg; servono almeno 14 giorni di diario e 4 pesate su due settimane.
 - **Recupero muscolare**: ogni seduta lascia una fatica proporzionale alle serie (primario 1, secondari 0,5) che si esaurisce in 24–96 ore. Indicativo.
 
@@ -100,7 +103,7 @@ cd android && ./gradlew assembleDebug   # → app/build/outputs/apk/debug/app-de
 
 Il percorso dell'SDK è in `android/local.properties`; `android.overridePathCheck=true` in
 `android/gradle.properties` serve perché il percorso del progetto contiene caratteri non ASCII.
-L'APK di debug compilato è anche in `Flex-Alpha-1.8-debug.apk` (versione in `src/lib/version.ts`, `android/app/build.gradle` e `package.json`: aggiornarle insieme a ogni modifica).
+L'APK di debug compilato è anche in `Flex-Alpha-1.10-debug.apk` (versione in `src/lib/version.ts`, `android/app/build.gradle` e `package.json`: aggiornarle insieme a ogni modifica).
 
 Il nome del pacchetto per Android resta `app.forma.fitness` (il primo nome dell'app): cambiarlo installerebbe una seconda app
 senza i dati. Il codice nativo è in `app.flex.fitness`.
@@ -118,8 +121,9 @@ con l'elenco degli id (es. `["0001","0002"]`): l'app le usa al posto dei fotogra
 
 ## Importazione ed esportazione CSV
 
-Profilo → Importa / esporta CSV. Esporta diario, allenamenti e misure corporee.
-Importa Hevy, Strong, Samsung Health, diari alimentari generici e misure; il formato è riconosciuto dalle intestazioni.
+Profilo → Importa / esporta CSV. Esporta diario, allenamenti e misure corporee per il periodo scelto (7–365 giorni, tutto o date a scelta).
+Importa Hevy, Strong, Samsung Health, diari alimentari (SnapCalorie e altre app) e misure; il formato è riconosciuto dalle intestazioni e, se non lo è, le colonne si associano a mano.
+Un CSV si può anche condividere con Flex da un'altra app o aprire dai file del telefono. Il formato di SnapCalorie non è documentato: il riconoscimento si basa sui nomi di colonna più comuni e non è stato provato su un file vero.
 
 ## Fonti e licenze
 
@@ -129,6 +133,8 @@ Importa Hevy, Strong, Samsung Health, diari alimentari generici e misure; il for
 | Giallo Zafferano (ricette e foto, lette quando si cercano, non incluse nell'app) | contenuti dell'editore, uso privato e non commerciale: **per distribuire l'app serve il consenso dell'editore** |
 | Fatto in casa da Benedetta (idem) | contenuti dell'editore (Mondadori), uso personale e non commerciale; le condizioni d'uso vietano l'estrazione automatica e la conservazione dei contenuti senza autorizzazione: **per distribuire l'app serve il consenso dell'editore** |
 | Tavolartegusto (idem) | contenuti del titolare del sito: **per distribuire l'app serve il consenso** |
+| Il Cucchiaio d'Argento (idem) | contenuti dell'editore (Editoriale Domus): **per distribuire l'app serve il consenso** |
+| Buonissimo (idem) | contenuti dell'editore: **per distribuire l'app serve il consenso** |
 | Icone alternative e scorciatoie: tracciati Lucide | ISC |
 | Valori nutrizionali degli alimenti curati: riferimento CREA "Tabelle di composizione degli alimenti" | compilati a mano |
 | Open Food Facts (prodotti, codici a barre, pacchetto offline) | ODbL 1.0 — © contributori Open Food Facts |

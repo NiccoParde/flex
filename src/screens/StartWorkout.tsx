@@ -1,4 +1,4 @@
-import { Play, Plus, Zap } from 'lucide-react'
+import { HeartPulse, Play, Plus, Zap } from 'lucide-react'
 import { useNav } from '../nav'
 import { lastSetsFor, useStore } from '../store'
 import { fmtAgo, fmtMin } from '../lib/calc'
@@ -7,6 +7,7 @@ import { Sheet } from '../ui/kit'
 import { IconDot } from '../ui/kit'
 import { WorkoutDot, iconOfRoutine } from '../ui/workout-icons'
 import ActiveWorkout from './ActiveWorkout'
+import ActivityScreen from './Activity'
 import RoutineEditor from './RoutineEditor'
 
 /** Avvia un allenamento (da una routine oppure libero) e apre la schermata di registrazione */
@@ -58,6 +59,19 @@ export default function StartWorkoutSheet({ open, onClose }: { open: boolean; on
         </>
       )}
       <div className="mt-3 flex flex-col gap-2">
+        <button
+          onClick={() => {
+            onClose()
+            nav.push(<ActivityScreen />)
+          }}
+          className="press flex items-center gap-3 rounded-2xl bg-s2 px-3 py-3 text-left"
+        >
+          <IconDot icon={HeartPulse} />
+          <div className="flex-1">
+            <div className="text-[15px] font-semibold">Cardio e sport</div>
+            <div className="text-[12.5px] text-mute">Corsa, judo, nuoto e altre discipline</div>
+          </div>
+        </button>
         <button
           onClick={() => {
             onClose()

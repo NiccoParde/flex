@@ -77,6 +77,31 @@ export interface HealthSync {
   sleepByDay: Record<string, number>
 }
 
+/**
+ * Passi per giorno da Health Connect, oggi compreso. Health Connect divide il periodo in blocchi di 24 ore
+ * a partire dall'istante iniziale: si parte quindi dalla mezzanotte, e il giorno si legge a metà blocco
+ * (con il cambio dell'ora legale l'inizio si sposta di un'ora). Errore se il permesso manca.
+ */
+export async function readHealthSteps(days = 7): Promise<Record<string, number>> {
+  const start = new Date()
+  start.setHours(0, 0, 0, 0)
+  start.setDate(start.getDate() - (days - 1))
+  const st = await Health.queryAggregated({ dataType: 'steps', bucket: 'day', aggregation: 'sum', startDate: start.toISOString(), endDate: new Date().toISOString() })
+  const out: Record<string, number> = {}
+  for (const s of st.samples) if (s.value > 0) out[dayKey(new Date(new Date(s.startDate).getTime() + 12 * 3600_000))] = Math.round(s.value)
+  return out
+}
+
+/** true se Flex può leggere i passi da Health Connect */
+export async function healthStepsAllowed(): Promise<boolean> {
+  if (!native) return false
+  try {
+    return (await Health.checkAuthorization({ read: ['steps'] })).readAuthorized.includes('steps')
+  } catch {
+    return false
+  }
+}
+
 /** Legge gli ultimi `days` giorni. Il peso e il grasso diventano misure corpo; passi e sonno sono medie. */
 export async function syncHealth(days = 30): Promise<HealthSync> {
   const h = Health
@@ -116,9 +141,8 @@ export async function syncHealth(days = 30): Promise<HealthSync> {
   markHealthRead(out.body)
 
   try {
-    const st = await h.queryAggregated({ dataType: 'steps', bucket: 'day', aggregation: 'sum', ...opt })
-    for (const s of st.samples) if (s.value > 0) out.stepsByDay[dayKey(new Date(s.startDate))] = Math.round(s.value)
-    const v = st.samples.map((s) => s.value).filter((x) => x > 200)
+    out.stepsByDay = await readHealthSteps(days)
+    const v = Object.values(out.stepsByDay).filter((x) => x > 200)
     if (v.length) out.stepsAvg = Math.round(v.reduce((a, b) => a + b, 0) / v.length / 100) * 100
   } catch {
     /* permesso negato */

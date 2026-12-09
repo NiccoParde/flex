@@ -93,8 +93,15 @@ export const openStore = async (pkg: string) => {
 const NO_STEPS: StepsStatus = { available: false, permission: 'denied' }
 export const stepsStatus = async (): Promise<StepsStatus> => (Plugin ? Plugin.stepsStatus().catch(() => NO_STEPS) : NO_STEPS)
 export const requestSteps = async (): Promise<StepsStatus> => (Plugin ? Plugin.requestSteps().catch(() => NO_STEPS) : NO_STEPS)
-/** passi degli ultimi giorni; elenco vuoto se il conteggio non è attivo */
-export const readSteps = async (days = 10) => (Plugin ? (await Plugin.readSteps({ days }).catch(() => ({ days: [] }))).days : [])
+/** passi degli ultimi giorni; se la lettura fallisce, elenco vuoto e il motivo */
+export async function readSteps(days = 10): Promise<{ days: { date: string; steps: number }[]; error?: string }> {
+  if (!Plugin) return { days: [] }
+  try {
+    return await Plugin.readSteps({ days })
+  } catch (e) {
+    return { days: [], error: e instanceof Error ? e.message : String(e) }
+  }
+}
 /** scheda di Flex nelle impostazioni di Android (per concedere un permesso negato) */
 export const openAppSettings = async () => {
   if (Plugin) await Plugin.openAppSettings().catch(() => {})

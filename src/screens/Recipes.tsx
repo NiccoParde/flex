@@ -438,7 +438,7 @@ export default function Recipes() {
   const missingMode = kitchen.maxMissing === 0 ? '0' : kitchen.maxMissing < 0 ? '-1' : 'n'
   const open = (hit: Hit) => nav.push(<RecipeScreen hit={hit} />)
 
-  // gli elenchi di Benedetta e Tavolartegusto si preparano subito, per ricerche più rapide
+  // gli elenchi delle ricette dei siti senza ricerca si preparano subito, per ricerche più rapide
   useEffect(warmIndex, [])
 
   useEffect(() => {

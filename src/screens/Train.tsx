@@ -1,5 +1,5 @@
 import { useShallow } from 'zustand/react/shallow'
-import { BookOpen, ChevronDown, Flame, Pencil, Play, Plus, Timer, Trophy } from 'lucide-react'
+import { BookOpen, ChevronDown, Flame, HeartPulse, Pencil, Play, Plus, Timer, Trophy } from 'lucide-react'
 import { useMemo, useRef, useState } from 'react'
 import { useNav } from '../nav'
 import { useStore } from '../store'
@@ -13,6 +13,8 @@ import { ExThumb } from '../ui/exercise'
 import ExerciseDetail from './ExerciseDetail'
 import { iconOfRoutine, iconOfWorkout, WorkoutDot } from '../ui/workout-icons'
 import ActiveWorkout from './ActiveWorkout'
+import ActivityScreen from './Activity'
+import { activitySummary } from '../lib/sports'
 import MuscleHeatCard from '../ui/heatmap/MuscleHeatCard'
 import RecoveryCard from '../ui/RecoveryCard'
 import IntervalTimer, { TimerChip } from '../ui/IntervalTimer'
@@ -141,6 +143,9 @@ export default function Train() {
           {active ? 'Riprendi allenamento' : 'Allenamento'}
         </Btn>
       </div>
+      <Btn variant="dark" className="mt-2 w-full" icon={HeartPulse} onClick={() => nav.push(<ActivityScreen />)}>
+        Cardio e sport
+      </Btn>
       <TimerChip onOpen={() => setTimerOpen(true)} className="mt-2 w-full justify-center" />
 
       <div className="mt-3 grid grid-cols-3 gap-2">
@@ -273,7 +278,7 @@ export default function Train() {
                 <div className="min-w-0 flex-1">
                   <div className="truncate text-[15px] font-semibold">{w.name}</div>
                   <div className="num truncate text-[12px] text-mute">
-                    {fmtMin(dur(w))} · {fmtN(wVolume(w))} kg · {wSets(w)} serie
+                    {w.activity ? activitySummary(w) : `${fmtMin(dur(w))} · ${fmtN(wVolume(w))} kg · ${wSets(w)} serie`}
                   </div>
                 </div>
                 <WorkoutDot id={iconOfWorkout(w, routines)} size={36} />

@@ -9,10 +9,11 @@ import { HEAT_GRADIENT } from '../lib/heatmap'
 import { renderReportImage } from '../lib/reportImage'
 import { success, tap } from '../lib/native'
 import { buildPdf } from '../lib/pdf'
-import { buildReport, periodRange, reportCsv, reportText, SECTIONS, type Period, type Section } from '../lib/report'
+import { buildReport, periodRange, reportCsv, reportText, SECTIONS, type Period, type Range, type Section } from '../lib/report'
 import { APP_NAME } from '../lib/version'
 import MuscleMap from '../ui/heatmap/MuscleMap'
-import { Btn, Card, cx, Header, Segmented, SectionTitle } from '../ui/kit'
+import PeriodPicker, { newSpan, spanDays, spanFile, spanText, type Span } from '../ui/PeriodPicker'
+import { Btn, Card, cx, Header, Segmented, SectionTitle, Sheet } from '../ui/kit'
 
 const NAMES: Record<Period, string> = { week: 'Riepilogo settimanale', month: 'Riepilogo mensile', year: 'Riepilogo annuale' }
 const SLUG: Record<Period, string> = { week: 'settimana', month: 'mese', year: 'anno' }
@@ -36,6 +37,8 @@ export default function Summaries({ start = 'week', previous }: { start?: Period
   const [sections, setSections] = useState<Section[]>(savedSections)
   const [note, setNote] = useState('')
   const [msg, setMsg] = useState('')
+  const [csvOpen, setCsvOpen] = useState(false)
+  const [span, setSpan] = useState<Span>(() => ({ ...newSpan('30'), kind: 'shown' }))
 
   const range = periodRange(period, offset)
   const data = { profile, targets, workouts, log, body, water, steps, sleep }
@@ -45,6 +48,11 @@ export default function Summaries({ start = 'week', previous }: { start?: Period
   )
   const title = `${NAMES[period]}${profile.name ? ` di ${profile.name}` : ''}`
   const file = `flex-${SLUG[period]}-${range.from}`
+
+  // CSV: il periodo mostrato oppure gli ultimi giorni (fino a 365) o date a scelta
+  const csvRange: Range = { ...spanDays(span, range), label: spanText(span, range) }
+  const csvFile = span.kind === 'shown' ? `${file}.csv` : `flex-riepilogo-${spanFile(span, range)}.csv`
+  const csvDays = useMemo(() => (csvOpen ? Math.max(0, reportCsv(data, csvRange, sections).split('\r\n').length - 1) : 0), [csvOpen, profile, targets, workouts, log, body, water, steps, sleep, csvRange.from, csvRange.to, sections])
 
   const toggle = (id: Section) => {
     tap()
@@ -149,13 +157,32 @@ export default function Summaries({ start = 'week', previous }: { start?: Period
           <Btn variant="dark" icon={Share2} className="!px-3" disabled={!blocks.length} onClick={() => run(() => shareText(title, reportText(title, range.label, blocks, note)), 'Testo condiviso')}>
             Testo
           </Btn>
-          <Btn variant="dark" icon={FileSpreadsheet} className="!px-3" disabled={!blocks.length} onClick={() => run(() => saveTextFile(`${file}.csv`, reportCsv(data, range, sections)), 'CSV pronto')}>
+          <Btn variant="dark" icon={FileSpreadsheet} className="!px-3" disabled={!blocks.length} onClick={() => setCsvOpen(true)}>
             CSV
           </Btn>
         </div>
         {msg && <div className="mt-2 text-center text-[12.5px] text-mute">{msg}</div>}
         <div className="mt-3 px-1 text-[12px] leading-relaxed text-dim">Il file contiene i tuoi dati personali: condividilo solo con chi deve leggerlo.</div>
       </div>
+
+      <Sheet open={csvOpen} onClose={() => setCsvOpen(false)} title="Esporta CSV">
+        <PeriodPicker value={span} onChange={setSpan} kinds={['shown', '7', '30', '90', '180', '365', 'custom']} shown={range} />
+        <div className="mt-1 px-1 text-[12.5px] text-mute">
+          {SECTIONS.filter((s) => sections.includes(s.id) && s.id !== 'profilo' && s.id !== 'figura').map((s) => s.label).join(', ') || 'Nessuna parte con dati giornalieri'} · {csvDays} {csvDays === 1 ? 'riga' : 'righe'}
+        </div>
+        <Btn
+          icon={FileSpreadsheet}
+          className="mt-4 w-full"
+          disabled={!csvDays}
+          onClick={async () => {
+            await run(() => saveTextFile(csvFile, reportCsv(data, csvRange, sections)), 'CSV pronto')
+            setCsvOpen(false)
+          }}
+        >
+          Esporta CSV
+        </Btn>
+        <div className="mt-3 px-1 text-[12px] leading-snug text-dim">Si può risalire fino a 365 giorni. Con «Periodo mostrato» si esporta quello aperto con le frecce, anche più vecchio. Una riga per giorno.</div>
+      </Sheet>
     </div>
   )
 }

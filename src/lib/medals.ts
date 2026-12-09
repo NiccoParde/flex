@@ -145,14 +145,14 @@ interface Series {
 const one = (n: number, s: string, p: string) => (n === 1 ? s : p.replace('{n}', String(n)))
 
 export function computeMedals(d: MedalInput): Medal[] {
-  const sessions = d.workouts.filter((w) => w.exercises.length)
+  const sessions = d.workouts.filter((w) => w.exercises.length || w.activity)
   const doneSets = sessions.flatMap((w) => w.exercises.flatMap((e) => e.sets.filter((s) => s.done)))
   const vol = doneSets.reduce((a, s) => a + (s.kg ?? 0) * (s.reps ?? 0), 0)
   const reps = doneSets.reduce((a, s) => a + (s.reps ?? 0), 0)
   const maxKg = Math.max(0, ...doneSets.map((s) => ((s.reps ?? 0) > 0 ? (s.kg ?? 0) : 0)))
   const mins = (w: Workout) => ((w.end ?? w.start) - w.start) / 60000
   const longest = Math.max(0, ...sessions.map(mins))
-  const hours = sessions.reduce((a, w) => a + mins(w), 0) / 60
+  const hours = sessions.reduce((a, w) => a + (w.activity ? 0 : mins(w)), 0) / 60
   const early = sessions.filter((w) => new Date(w.start).getHours() < 7).length
   const late = sessions.filter((w) => new Date(w.start).getHours() >= 21).length
   const exSet = new Set(sessions.flatMap((w) => w.exercises.map((e) => e.exId)))

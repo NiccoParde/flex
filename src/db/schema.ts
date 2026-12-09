@@ -157,7 +157,8 @@ CREATE TABLE IF NOT EXISTS workouts (
   notes             TEXT,
   total_volume_kg   REAL NOT NULL DEFAULT 0,
   icon              TEXT,
-  photos            TEXT
+  photos            TEXT,
+  activity          TEXT
 );
 CREATE INDEX IF NOT EXISTS workouts_time ON workouts(user_id, start_time);
 

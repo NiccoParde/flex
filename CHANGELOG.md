@@ -2,6 +2,38 @@
 
 La versione si aggiorna a ogni modifica: `src/lib/version.ts`, `android/app/build.gradle` (versionName/versionCode), `package.json`.
 
+## Alpha 1.10 — Flex
+
+**Cardio e sport**
+- In Allenamento si registrano corsa, camminata, ciclismo, nuoto, judo, karate, pugilato, calcio, tennis, padel, yoga e altre discipline: oltre 40, con ricerca e recenti.
+- Per ogni sessione: durata, intensità, distanza dove ha senso, giorno e ora; Flex stima le calorie e, con la distanza, il passo o la velocità.
+- Le sessioni compaiono nello storico, in Home, nei riepiloghi, nel CSV e in Health Connect con il tipo di attività corretto.
+
+**Passi**
+- Con Health Connect i passi di oggi risultavano su ieri: ora ogni giorno parte da mezzanotte.
+- I passi di Health Connect si aggiornano anche tornando nell'app, non solo all'apertura.
+- Nella schermata Passi, «Origine dei passi» mostra se contapassi e Health Connect stanno leggendo e, se no, perché.
+
+**Obiettivi**
+- Nella configurazione iniziale si possono scrivere a mano anche proteine, carboidrati e grassi.
+- Nel Profilo la voce si chiama solo «Fabbisogno».
+
+## Alpha 1.9 — Flex
+
+**CSV**
+- Un file CSV si può condividere direttamente con Flex da un'altra app, o aprire con Flex dai file del telefono: compare l'anteprima dell'importazione.
+- Diari di SnapCalorie e di altre app: più nomi di colonna riconosciuti, ora del pasto, quantità scritte con l'unità ("150 g") e date in formato americano (con interruttore quando il file non lo lascia capire).
+- Se un file non viene riconosciuto, le colonne si associano a mano.
+
+**Esportazione**
+- Selettore del periodo per le esportazioni CSV di diario, allenamenti e corpo: 7, 30, 90, 180 o 365 giorni, tutto, oppure date a scelta.
+- Nei Riepiloghi, «CSV» apre la scelta del periodo: «Periodo mostrato» o gli ultimi giorni, fino a 365. I dati restano nell'app senza scadenza.
+
+**Ricette**
+- Due nuovi siti italiani con ingredienti e porzioni leggibili: Il Cucchiaio d'Argento e Buonissimo. Ognuno ha la sua etichetta colorata; il procedimento si legge sul sito.
+- Gli elenchi delle ricette dei siti si preparano uno dopo l'altro.
+- Ingredienti con frazioni scritte in HTML letti correttamente.
+
 ## Alpha 1.8 — Flex
 
 **Eliminazioni**

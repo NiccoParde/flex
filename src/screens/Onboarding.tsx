@@ -3,7 +3,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { useStore } from '../store'
 import { ACTIVITY, dayKey, fmtN, pal, sleepGoalOf, suggestTargets, tdee } from '../lib/calc'
 import { demoState } from '../lib/demo'
-import type { Goal, Profile } from '../lib/types'
+import type { Goal, Profile, Targets } from '../lib/types'
 import Avatar, { toAvatar } from '../ui/Avatar'
 import { AVOID, DIETS, EXPERIENCE, JOBS } from '../ui/profile-options'
 import { Btn, cx, NumInput, Segmented, Tile } from '../ui/kit'
@@ -12,11 +12,14 @@ import { EMPTY_TASTES, TastesForm } from '../ui/Tastes'
 
 const STEPS = 7
 
-function Stepper({ label, value, unit, onChange, step = 1, min, max }: { label: string; value: number; unit: string; onChange: (v: number) => void; step?: number; min: number; max: number }) {
+function Stepper({ label, value, unit, onChange, step = 1, min, max, color }: { label: string; value: number; unit: string; onChange: (v: number) => void; step?: number; min: number; max: number; color?: string }) {
   const digits = String(value).length
   return (
     <div className="flex items-center justify-between gap-2 rounded-3xl bg-s2 py-4 pr-4 pl-5">
-      <div className="min-w-0 text-[15px] leading-tight text-mute">{label}</div>
+      <div className="min-w-0 text-[15px] leading-tight text-mute">
+        {color && <span className="mb-1.5 block h-1.5 w-6 rounded-full" style={{ background: color }} />}
+        {label}
+      </div>
       <div className="flex shrink-0 items-center gap-1.5">
         <button aria-label={`${label}: meno`} className="press flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-s3" onClick={() => onChange(Math.max(min, +(value - step).toFixed(1)))}>
           <Minus size={16} />
@@ -75,6 +78,11 @@ export default function Onboarding() {
   const [p, setP] = useState<Profile>(store.profile)
   const set = (patch: Partial<Profile>) => setP((x) => ({ ...x, ...patch }))
   const t = suggestTargets(p)
+  // macro scritti a mano nell'ultima pagina; gli altri seguono il calcolo
+  const [macros, setMacros] = useState<Partial<Pick<Targets, 'p' | 'c' | 'f'>>>({})
+  const plan = { ...t, ...macros }
+  const manual = Object.keys(macros).length > 0
+  const macroKcal = plan.p * 4 + plan.c * 4 + plan.f * 9
   const estimate = tdee(p, p.weight)
   const [tastes, setTastes] = useState(store.tastes ?? EMPTY_TASTES)
   const pic = useRef<HTMLInputElement>(null)
@@ -84,6 +92,8 @@ export default function Onboarding() {
     store.setProfile({ ...p, sleep: sleepGoalOf(p) })
     store.setAuto(true)
     store.addBody({ date: dayKey(), weight: p.weight, m: {} })
+    // con macro propri gli obiettivi diventano personalizzati (il calcolo automatico si riattiva dal profilo)
+    if (manual) store.setTargets(macros)
     store.setTastes(tastes)
     store.finishOnboarding()
   }
@@ -289,22 +299,26 @@ export default function Onboarding() {
             <div className="num text-[72px] leading-none font-bold tracking-tighter">{fmtN(t.kcal)}</div>
             <div className="mt-2 text-[15px] text-mute">kcal al giorno</div>
           </div>
-          <div className="mt-7 grid grid-cols-3 gap-2">
-            {[
-              { l: 'Proteine', v: t.p, c: 'var(--color-pro)' },
-              { l: 'Carboidrati', v: t.c, c: 'var(--color-carb)' },
-              { l: 'Grassi', v: t.f, c: 'var(--color-fat)' },
-            ].map((m) => (
-              <div key={m.l} className="rounded-3xl bg-s2 p-4">
-                <div className="mb-3 h-1.5 w-6 rounded-full" style={{ background: m.c }} />
-                <div className="num text-[22px] font-semibold">
-                  {m.v}
-                  <span className="text-[13px] text-mute">g</span>
-                </div>
-                <div className="text-[12px] text-mute">{m.l}</div>
-              </div>
+          <Label>Macronutrienti, modificabili</Label>
+          <div className="flex flex-col gap-2">
+            {(
+              [
+                { k: 'p', l: 'Proteine', c: 'var(--color-pro)' },
+                { k: 'c', l: 'Carboidrati', c: 'var(--color-carb)' },
+                { k: 'f', l: 'Grassi', c: 'var(--color-fat)' },
+              ] as const
+            ).map((m) => (
+              <Stepper key={m.k} label={m.l} color={m.c} value={plan[m.k]} unit="g" step={5} min={0} max={1000} onChange={(v) => setMacros((x) => ({ ...x, [m.k]: Math.round(v) }))} />
             ))}
           </div>
+          <div className={cx('num mt-2 px-1 text-[12px]', Math.abs(macroKcal - plan.kcal) > 60 ? 'text-warn' : 'text-dim')}>
+            I macro equivalgono a {fmtN(macroKcal)} kcal
+          </div>
+          {manual && (
+            <button onClick={() => setMacros({})} className="press mt-1 w-full py-2 text-[13px] font-semibold text-mute">
+              Torna ai macro calcolati
+            </button>
+          )}
           <Label>Fabbisogno giornaliero stimato, modificabile</Label>
           <Stepper label="Fabbisogno" value={p.tdeeOverride ?? estimate} unit="kcal" step={50} min={800} max={7000} onChange={(v) => set({ tdeeOverride: Math.round(v), tdeeSource: 'manuale' })} />
           {p.tdeeOverride != null && (

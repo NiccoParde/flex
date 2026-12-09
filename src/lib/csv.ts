@@ -1,10 +1,12 @@
 /**
  * CSV: esportazione (diario, allenamenti in colonne compatibili con Hevy, corpo) e importazione
- * tollerante da Hevy, Strong, Samsung Health (peso/composizione) e da diari alimentari generici.
+ * tollerante da Hevy, Strong, Samsung Health (peso/composizione) e da diari alimentari generici (SnapCalorie incluso,
+ * con associazione manuale delle colonne se le intestazioni non si riconoscono).
  * Tutto deterministico, nessuna rete.
  */
 import { classify } from './cats'
-import { dayKey, uid } from './calc'
+import { dayKey, fromKey, uid } from './calc'
+import { sportOf } from './sports'
 import { normText } from './rank'
 import type { BodyComp, BodyEntry, Exercise, Food, LogEntry, Meal, MeasureKey, SetType, WExercise, Workout, WSet } from './types'
 import { MEASURES } from './types'
@@ -58,12 +60,23 @@ export const toCSV = (rows: (string | number | null | undefined)[][]) => rows.ma
 const MON = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec']
 const MON_IT = ['gen', 'feb', 'mar', 'apr', 'mag', 'giu', 'lug', 'ago', 'set', 'ott', 'nov', 'dic']
 
-/** ISO "YYYY-MM-DD[ T]HH:mm[:ss]", "D Mon YYYY, HH:mm", "DD/MM/YYYY HH:mm" → timestamp locale */
-export function parseDate(s: string): number | null {
+/** "3" + "PM" → 15 */
+const hour12 = (h: string | undefined, ap: string | undefined) => {
+  const x = +(h ?? 0)
+  return ap ? (x % 12) + (/p/i.test(ap) ? 12 : 0) : x
+}
+
+/**
+ * ISO "YYYY-MM-DD[ T]HH:mm[:ss]", "YYYY/MM/DD", "D Mon YYYY, HH:mm", "Dec 9, 2026 3:05 PM",
+ * "DD/MM/YYYY HH:mm" (o "MM/DD/YYYY" con `mdy`) → timestamp locale
+ */
+export function parseDate(s: string, mdy = false): number | null {
   s = s.trim()
   if (!s) return null
   let m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2})(?::(\d{2}))?)?/.exec(s)
   if (m) return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] ?? 0), +(m[5] ?? 0), +(m[6] ?? 0)).getTime()
+  m = /^(\d{4})[/.](\d{1,2})[/.](\d{1,2})(?:[ T,]+(\d{1,2}):(\d{2}))?/.exec(s)
+  if (m) return new Date(+m[1], +m[2] - 1, +m[3], +(m[4] ?? 0), +(m[5] ?? 0)).getTime()
   m = /^(\d{1,2})\s+([A-Za-zÀ-ú]{3})[a-z]*\.?\s+(\d{4})(?:,?\s+(\d{1,2}):(\d{2}))?/.exec(s)
   if (m) {
     const k = m[2].toLowerCase()
@@ -71,10 +84,37 @@ export function parseDate(s: string): number | null {
     if (mo < 0) mo = MON_IT.indexOf(k)
     if (mo >= 0) return new Date(+m[3], mo, +m[1], +(m[4] ?? 0), +(m[5] ?? 0)).getTime()
   }
-  m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})(?:[ T,]+(\d{1,2}):(\d{2}))?/.exec(s)
-  if (m) return new Date(+m[3], +m[2] - 1, +m[1], +(m[4] ?? 0), +(m[5] ?? 0)).getTime()
+  m = /^([A-Za-z]{3})[a-z]*\.?\s+(\d{1,2}),?\s+(\d{4})(?:,?\s+(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp][Mm])?)?/.exec(s)
+  if (m) {
+    const mo = MON.indexOf(m[1].toLowerCase())
+    if (mo >= 0) return new Date(+m[3], mo, +m[2], hour12(m[4], m[6]), +(m[5] ?? 0)).getTime()
+  }
+  m = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})(?:[ T,]+(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp][Mm])?)?/.exec(s)
+  if (m) return new Date(+m[3], (mdy ? +m[1] : +m[2]) - 1, mdy ? +m[2] : +m[1], hour12(m[4], m[6]), +(m[5] ?? 0)).getTime()
   const t = Date.parse(s)
   return Number.isNaN(t) ? null : t
+}
+
+/** quando i giorni sono tutti ≤ 12 non si capisce se la data sia giorno/mese o mese/giorno */
+function dateOrder(values: string[], forced?: boolean) {
+  let first = 0
+  let second = 0
+  let slashed = 0
+  for (const v of values) {
+    const m = /^\s*(\d{1,2})[/.-](\d{1,2})[/.-]\d{2,4}/.exec(v)
+    if (!m) continue
+    slashed++
+    if (+m[1] > 12) first++
+    if (+m[2] > 12) second++
+  }
+  const decided = first > 0 || second > 0
+  return { mdy: decided ? second > 0 && first === 0 : (forced ?? false), ambiguous: slashed > 0 && !decided }
+}
+
+/** "HH:mm" o "h:mm AM" → millisecondi dalla mezzanotte */
+const clockOf = (s: string): number | null => {
+  const m = /(\d{1,2}):(\d{2})(?::\d{2})?\s*([AaPp][Mm])?/.exec(s)
+  return m ? (hour12(m[1], m[3]) * 60 + +m[2]) * 60_000 : null
 }
 
 const num = (s: string | undefined) => {
@@ -82,7 +122,20 @@ const num = (s: string | undefined) => {
   const t = s.trim().replace(/\s/g, '').replace(',', '.')
   if (!t) return null
   const n = Number(t)
-  return Number.isFinite(n) ? n : null
+  if (Number.isFinite(n)) return n
+  // "250 kcal", "12.5g"
+  const m = /-?\d+(?:\.\d+)?/.exec(t)
+  return m ? Number(m[0]) : null
+}
+
+/** grammi da "150", "150 g", "1 cup (240 g)"; se non ci sono, null */
+function gramsOf(s: string | undefined): number | null {
+  if (!s) return null
+  const t = s.trim().replace(',', '.')
+  const g = /(\d+(?:\.\d+)?)\s*(?:g|gr|grams?|grammi|ml)\b/i.exec(t)
+  if (g) return Number(g[1]) || null
+  if (/^\d+(?:\.\d+)?$/.test(t)) return Number(t) || null
+  return null
 }
 
 /** "1h 5m", "65m", "01:05:00", "3900" (secondi) → millisecondi */
@@ -112,6 +165,8 @@ export function workoutsToCSV(workouts: Workout[], byId: Record<string, Exercise
     ['title', 'start_time', 'end_time', 'description', 'exercise_title', 'superset_id', 'exercise_notes', 'set_index', 'set_type', 'weight_kg', 'reps', 'distance_km', 'duration_seconds', 'rpe'],
   ]
   for (const w of workouts) {
+    if (w.activity)
+      rows.push([w.name, hevyDate(w.start), hevyDate(w.end ?? w.start), '', sportOf(w.activity.sport).name, '', '', 0, 'normal', '', '', w.activity.km ?? '', Math.round(((w.end ?? w.start) - w.start) / 1000), ''])
     for (const e of w.exercises) {
       const ex = byId[e.exId]
       const title = ex?.nameEn || ex?.name || e.exId
@@ -156,6 +211,8 @@ export interface ImportResult {
   newExercises: Exercise[]
   lines: string[]
   warnings: string[]
+  /** le date si potrebbero leggere sia giorno/mese sia mese/giorno */
+  ambiguousDates?: boolean
 }
 
 export interface ImportCtx {
@@ -163,6 +220,10 @@ export interface ImportCtx {
   existing: { workouts: Workout[]; log: LogEntry[] }
   /** Strong esporta nell'unità dell'app: lb → kg */
   lbs?: boolean
+  /** date come mese/giorno (USA), quando il file non lo lascia capire */
+  mdy?: boolean
+  /** nome del file, per riconoscere l'app di origine */
+  fileName?: string
 }
 
 const norm = (h: string) => normText(h).replace(/\s+/g, '_')
@@ -375,37 +436,97 @@ const mealOf = (s: string): Meal => {
   if (/(cena|dinner|sera)/.test(t)) return 'cena'
   return 'spuntino'
 }
+/** pasto dall'ora in cui è stato registrato */
+const mealByHour = (h: number): Meal => (h >= 4 && h < 11 ? 'colazione' : h >= 11 && h < 15 ? 'pranzo' : h >= 15 && h < 18 ? 'spuntino' : 'cena')
 
-/** diario alimentare generico: data, alimento, kcal (totali della porzione) + macro opzionali */
-function importDiary(head: string[], rows: string[][], ctx: ImportCtx): ImportResult {
-  const iD = col(head, 'date', 'data', 'day', 'giorno')
-  const iM = col(head, 'meal', 'pasto')
-  const iF = col(head, 'food', 'alimento', 'name', 'nome', 'food_name', 'item')
-  const iB = col(head, 'brand', 'marca')
-  const iG = col(head, 'grams', 'grammi', 'g', 'quantity_g', 'serving_g', 'quantita_g', 'quantity', 'quantita', 'amount')
-  const iK = col(head, 'kcal', 'calories', 'calorie', 'energy_kcal', 'energia_kcal', 'energy')
-  const iP = col(head, 'protein_g', 'protein', 'proteine', 'proteine_g', 'proteins')
-  const iC = col(head, 'carbs_g', 'carbs', 'carboidrati', 'carboidrati_g', 'carbohydrates')
-  const iFa = col(head, 'fat_g', 'fat', 'grassi', 'grassi_g', 'fats')
-  const iFi = col(head, 'fiber_g', 'fiber', 'fibre', 'fibre_g')
-  const iS = col(head, 'sugar_g', 'sugar', 'zuccheri', 'zuccheri_g')
-  const iSa = col(head, 'salt_g', 'salt', 'sale', 'sale_g')
+/* ───────────── diario alimentare: colonne ───────────── */
+
+export type DiaryField = 'date' | 'time' | 'meal' | 'food' | 'brand' | 'grams' | 'kcal' | 'protein' | 'carbs' | 'fat' | 'fiber' | 'sugar' | 'salt'
+/** posizione della colonna di ciascun dato */
+export type DiaryMap = Partial<Record<DiaryField, number>>
+
+/** i dati che si possono associare a mano; i primi tre sono indispensabili */
+export const DIARY_FIELDS: { id: DiaryField; label: string; need?: true }[] = [
+  { id: 'date', label: 'Data', need: true },
+  { id: 'food', label: 'Alimento', need: true },
+  { id: 'kcal', label: 'Calorie', need: true },
+  { id: 'time', label: 'Ora' },
+  { id: 'meal', label: 'Pasto' },
+  { id: 'grams', label: 'Quantità' },
+  { id: 'protein', label: 'Proteine' },
+  { id: 'carbs', label: 'Carboidrati' },
+  { id: 'fat', label: 'Grassi' },
+  { id: 'brand', label: 'Marca' },
+]
+
+/** nomi di colonna usati dalle app di diario (intestazioni normalizzate: minuscole, senza accenti, "_") */
+const DIARY_SYN: Record<DiaryField, string[]> = {
+  date: ['date', 'data', 'day', 'giorno', 'timestamp', 'datetime', 'date_time', 'logged_at', 'logged_date', 'log_date', 'date_logged', 'created_at', 'created', 'consumed_at', 'eaten_at', 'meal_date', 'meal_time'],
+  time: ['time', 'ora', 'orario', 'time_of_day', 'logged_time', 'meal_clock'],
+  meal: ['meal', 'pasto', 'meal_type', 'mealtype', 'meal_category', 'meal_slot'],
+  food: ['food', 'alimento', 'name', 'nome', 'food_name', 'item', 'item_name', 'food_item', 'meal_name', 'dish', 'dish_name', 'product', 'prodotto', 'title', 'description', 'descrizione'],
+  brand: ['brand', 'marca'],
+  grams: ['grams', 'grammi', 'g', 'quantity_g', 'serving_g', 'quantita_g', 'weight_g', 'serving_size_g', 'amount_g', 'portion_g', 'serving_weight_g', 'serving_weight', 'weight', 'quantity', 'quantita', 'amount', 'serving_size', 'portion', 'serving'],
+  kcal: ['kcal', 'calories', 'calorie', 'energy_kcal', 'energia_kcal', 'energy', 'calories_kcal', 'total_calories', 'calories_total', 'cal', 'cals'],
+  protein: ['protein_g', 'protein', 'proteine', 'proteine_g', 'proteins', 'protein_grams', 'total_protein', 'protein_total'],
+  carbs: ['carbs_g', 'carbs', 'carboidrati', 'carboidrati_g', 'carbohydrates', 'carbohydrates_g', 'carbohydrate', 'total_carbs', 'total_carbohydrates', 'carbs_grams'],
+  fat: ['fat_g', 'fat', 'grassi', 'grassi_g', 'fats', 'fats_g', 'total_fat', 'total_fat_g', 'fat_grams', 'lipidi'],
+  fiber: ['fiber_g', 'fiber', 'fibre', 'fibre_g', 'dietary_fiber', 'fiber_grams'],
+  sugar: ['sugar_g', 'sugar', 'zuccheri', 'zuccheri_g', 'sugars', 'total_sugars'],
+  salt: ['salt_g', 'salt', 'sale', 'sale_g'],
+}
+
+/** colonne riconosciute dalle intestazioni (già normalizzate) */
+export function guessDiary(head: string[]): DiaryMap {
+  const map: DiaryMap = {}
+  const used = new Set<number>()
+  for (const f of Object.keys(DIARY_SYN) as DiaryField[]) {
+    for (const name of DIARY_SYN[f]) {
+      const i = head.indexOf(name)
+      if (i >= 0 && !used.has(i)) {
+        map[f] = i
+        used.add(i)
+        break
+      }
+    }
+  }
+  return map
+}
+
+export const diaryReady = (m: DiaryMap) => m.date != null && m.food != null && m.kcal != null
+
+/** diario alimentare: data, alimento, kcal (totali della porzione) + pasto, ora, quantità e macro opzionali */
+function importDiary(rows: string[][], map: DiaryMap, ctx: ImportCtx): ImportResult {
+  const cell = (r: string[], f: DiaryField) => (map[f] != null ? (r[map[f]!] ?? '') : '')
+  const { mdy, ambiguous } = dateOrder(rows.map((r) => cell(r, 'date')), ctx.mdy)
   const log: LogEntry[] = []
   let bad = 0
   for (const r of rows) {
-    const t = parseDate(r[iD] ?? '')
-    const name = (r[iF] ?? '').trim()
-    const kcal = num(r[iK])
-    if (t == null || !name || kcal == null) {
+    const day = parseDate(cell(r, 'date'), mdy)
+    const name = cell(r, 'food').trim()
+    const kcal = num(cell(r, 'kcal'))
+    if (day == null || !name || kcal == null) {
       bad++
       continue
     }
+    // l'ora può stare nella data stessa o in una colonna a parte
+    let t = day
+    let known = /\d{1,2}:\d{2}/.test(cell(r, 'date'))
+    const clock = known ? null : clockOf(cell(r, 'time'))
+    if (clock != null) {
+      t = new Date(day).setHours(0, 0, 0, 0) + clock
+      known = true
+    }
     const date = dayKey(t)
-    const meal = iM >= 0 ? mealOf(r[iM] ?? '') : 'spuntino'
-    const grams = num(r[iG]) && num(r[iG])! > 0 ? num(r[iG])! : 100
+    const written = cell(r, 'meal').trim()
+    const meal = written ? mealOf(written) : known ? mealByHour(new Date(t).getHours()) : 'spuntino'
+    const grams = gramsOf(cell(r, 'grams')) ?? 100
     const k = 100 / grams
-    const per = (i: number) => (i >= 0 && num(r[i]) != null ? Math.round(num(r[i])! * k * 10) / 10 : undefined)
-    const brand = iB >= 0 ? (r[iB] ?? '').trim() : ''
+    const per = (f: DiaryField) => {
+      const v = num(cell(r, f))
+      return v != null ? Math.round(v * k * 10) / 10 : undefined
+    }
+    const brand = cell(r, 'brand').trim()
     const food: Food = {
       id: 'imp-' + normText(name + brand).replace(/\s+/g, '-').slice(0, 40) + '-' + Math.round(kcal * k),
       name,
@@ -413,23 +534,29 @@ function importDiary(head: string[], rows: string[][], ctx: ImportCtx): ImportRe
       cat: classify(name),
       per100: {
         kcal: Math.round(kcal * k * 10) / 10,
-        p: per(iP) ?? 0,
-        c: per(iC) ?? 0,
-        f: per(iFa) ?? 0,
-        fib: per(iFi),
-        sug: per(iS),
-        salt: per(iSa),
+        p: per('protein') ?? 0,
+        c: per('carbs') ?? 0,
+        f: per('fat') ?? 0,
+        fib: per('fiber'),
+        sug: per('sugar'),
+        salt: per('salt'),
       },
       portions: grams === 100 ? [] : [{ label: '1 porzione', g: grams }],
       source: 'custom',
     }
-    const at = new Date(t).setHours(MEAL_AT[meal], 0, 0, 0) + log.length
+    const at = (known ? t : new Date(t).setHours(MEAL_AT[meal], 0, 0, 0)) + log.length
     log.push({ id: uid(), date, meal, food, grams, at })
   }
   const fresh = log.filter((l) => !ctx.existing.log.some((x) => x.date === l.date && x.meal === l.meal && x.food.name === l.food.name && Math.abs(x.grams - l.grams) < 0.5))
   const lines = [`${fresh.length} alimenti registrati`]
   if (fresh.length < log.length) lines.push(`${log.length - fresh.length} già presenti: saltati`)
-  return { kind: 'diario', label: 'Diario alimentare', workouts: [], log: fresh, body: [], newExercises: [], lines, warnings: bad ? [`${bad} righe ignorate (data, nome o kcal mancanti)`] : [] }
+  if (fresh.length) {
+    const days = fresh.map((l) => l.date).sort()
+    const f = (k: string) => fromKey(k).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', year: 'numeric' })
+    lines.push(days[0] === days[days.length - 1] ? f(days[0]) : `${f(days[0])} – ${f(days[days.length - 1])}`)
+  }
+  const label = /snap\s*-?cal/i.test(ctx.fileName ?? '') ? 'SnapCalorie' : 'Diario alimentare'
+  return { kind: 'diario', label, workouts: [], log: fresh, body: [], newExercises: [], lines, warnings: bad ? [`${bad} righe ignorate (data, nome o kcal mancanti)`] : [], ambiguousDates: ambiguous }
 }
 
 function importBody(head: string[], rows: string[][]): ImportResult {
@@ -470,8 +597,16 @@ function importBody(head: string[], rows: string[][]): ImportResult {
   return { kind: 'corpo', label: 'Misure corpo', workouts: [], log: [], body, newExercises: [], lines: [`${body.length} misurazioni`], warnings: [] }
 }
 
+export interface ImportError {
+  error: string
+  /** intestazioni del file, per associare le colonne a mano */
+  columns?: string[]
+  /** colonne già riconosciute */
+  guess?: DiaryMap
+}
+
 /** Riconosce il formato dalle intestazioni e restituisce l'anteprima di cosa verrebbe importato. */
-export function parseImport(text: string, ctx: ImportCtx): ImportResult | { error: string } {
+export function parseImport(text: string, ctx: ImportCtx): ImportResult | ImportError {
   const rows = parseCSV(text)
   if (rows.length < 2) return { error: 'File vuoto o non valido' }
   if (/^com\.samsung/i.test(rows[0][0] ?? '') || rows.some((r, i) => i < 3 && r.some((c) => /^com\.samsung\.health/i.test(c)))) return importSamsung(rows)
@@ -480,8 +615,20 @@ export function parseImport(text: string, ctx: ImportCtx): ImportResult | { erro
   const has = (...n: string[]) => n.every((x) => head.includes(x))
   if (has('exercise_title', 'set_index')) return importWorkoutRows(head, body, 'hevy', ctx)
   if (has('workout_name', 'exercise_name')) return importWorkoutRows(head, body, 'strong', ctx)
-  const diary = col(head, 'date', 'data', 'day', 'giorno') >= 0 && col(head, 'food', 'alimento', 'name', 'nome', 'food_name', 'item') >= 0 && col(head, 'kcal', 'calories', 'calorie', 'energy_kcal', 'energia_kcal', 'energy') >= 0
-  if (diary) return importDiary(head, body, ctx)
+  const map = guessDiary(head)
+  if (diaryReady(map)) return importDiary(body, map, ctx)
   if (col(head, 'date', 'data') >= 0 && col(head, 'weight_kg', 'weight', 'peso', 'peso_kg') >= 0) return importBody(head, body)
-  return { error: 'Formato non riconosciuto. Supportati: Hevy, Strong, Samsung Health (peso/composizione), diario alimentare (data, alimento, kcal) e misure corpo.' }
+  return {
+    error: 'Formato non riconosciuto. Supportati: Hevy, Strong, Samsung Health (peso/composizione), diari alimentari (data, alimento, calorie) e misure corpo. Per un diario di un’altra app si possono associare le colonne a mano.',
+    columns: rows[0].map((c, i) => c.trim() || `Colonna ${i + 1}`),
+    guess: map,
+  }
+}
+
+/** importa un diario con le colonne scelte dall'utente */
+export function parseDiaryMapped(text: string, map: DiaryMap, ctx: ImportCtx): ImportResult | ImportError {
+  const rows = parseCSV(text)
+  if (rows.length < 2) return { error: 'File vuoto o non valido' }
+  if (!diaryReady(map)) return { error: 'Servono almeno data, alimento e calorie' }
+  return importDiary(rows.slice(1), map, ctx)
 }

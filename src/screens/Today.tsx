@@ -5,6 +5,7 @@ import { APP_NAME } from '../lib/version'
 import { useMemo, useState } from 'react'
 import { useNav } from '../nav'
 import { currentBF, currentWeight, useStore } from '../store'
+import { fmtKm } from '../lib/sports'
 import { activeMs, addDays, bmi, dayKey, dayTotals, dow, fmtMin, fmtN, fmtShort, latestMeasure, r1, sleepGoalOf, wVolume, weekStart } from '../lib/calc'
 import { guessMeal } from '../lib/nlp'
 import { jumpTo } from '../lib/jump'
@@ -253,7 +254,7 @@ export default function Today() {
               <div className="text-[15px] font-semibold">{last.name}</div>
             </div>
             <div className="num text-right text-[13px] text-mute">
-              {fmtN(wVolume(last))} kg
+              {last.activity ? (last.activity.km ? fmtKm(last.activity.km) : `${fmtN(last.activity.kcal)} kcal`) : `${fmtN(wVolume(last))} kg`}
               <br />
               {fmtMin((last.end ?? last.start) - last.start)}
             </div>

@@ -2,7 +2,7 @@
 import { CapacitorHttp } from '@capacitor/core'
 import { norm, stem } from './nlp'
 
-export type SiteId = 'gz' | 'fb' | 'tg'
+export type SiteId = 'gz' | 'fb' | 'tg' | 'cu' | 'bu'
 
 export interface Site {
   id: SiteId
@@ -43,10 +43,27 @@ export const SITES: Record<SiteId, Site> = {
     recipe: /^https:\/\/www\.tavolartegusto\.it\/ricetta\/[^/?#]+\/$/,
     search: (q) => `https://www.tavolartegusto.it/?s=${plus(q)}`,
   },
+  cu: {
+    id: 'cu',
+    name: 'Il Cucchiaio d’Argento',
+    short: 'Cucchiaio d’Argento',
+    color: '#2f6fdb',
+    recipe: /^https:\/\/www\.cucchiaio\.it\/ricetta\/[^/?#]+\/$/,
+    search: (q) => `https://www.cucchiaio.it/ricerca.html?param=${encodeURIComponent(q.trim())}&_charset_=UTF-8`,
+  },
+  bu: {
+    id: 'bu',
+    name: 'Buonissimo',
+    short: 'Buonissimo',
+    color: '#7c4dff',
+    recipe: /^https:\/\/www\.buonissimo\.it\/lericette\/[^/?#]+$/,
+    search: (q) => `https://www.buonissimo.it/search/${plus(q)}/`,
+  },
 }
 
 export const SITE_LIST = Object.values(SITES)
-export const SITE_NAMES = 'Giallo Zafferano, Fatto in casa da Benedetta e Tavolartegusto'
+/** "A, B e C" */
+export const SITE_NAMES = SITE_LIST.map((s) => s.name).join(', ').replace(/, ([^,]*)$/, ' e $1')
 
 export const siteOf = (url: string): Site | undefined => SITE_LIST.find((s) => s.recipe.test(url))
 
@@ -93,4 +110,41 @@ export async function fetchText(url: string, accept = 'text/html'): Promise<stri
   }
   if (r.status >= 400) throw new RecipeError('sito')
   return String(r.data)
+}
+
+/** file binario (es. elenco compresso): CapacitorHttp lo consegna in base64 */
+export async function fetchBytes(url: string): Promise<Uint8Array> {
+  if (navigator.onLine === false) throw new RecipeError('offline')
+  let r
+  try {
+    r = await CapacitorHttp.get({
+      url,
+      headers: { Accept: '*/*', 'User-Agent': navigator.userAgent },
+      responseType: 'blob',
+      connectTimeout: 12000,
+      readTimeout: 30000,
+    })
+  } catch {
+    throw new RecipeError('rete')
+  }
+  if (r.status >= 400) throw new RecipeError('sito')
+  try {
+    const bin = atob(String(r.data))
+    const out = new Uint8Array(bin.length)
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i)
+    return out
+  } catch {
+    throw new RecipeError('sito')
+  }
+}
+
+/** testo di un file gzip; se non è compresso lo restituisce com'è */
+export async function gunzipText(bytes: Uint8Array): Promise<string> {
+  if (bytes[0] !== 0x1f || bytes[1] !== 0x8b) return new TextDecoder().decode(bytes)
+  try {
+    const stream = new Blob([bytes as BlobPart]).stream().pipeThrough(new DecompressionStream('gzip'))
+    return await new Response(stream).text()
+  } catch {
+    throw new RecipeError('sito')
+  }
 }

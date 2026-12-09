@@ -107,6 +107,8 @@ export interface State {
   toggleFav: (id: string) => void
   addWater: (ml: number, date?: string) => void
 
+  /** aggiunge o sostituisce un'attività di cardio o sport */
+  saveActivity: (w: Workout) => void
   startWorkout: (routine?: Routine, lastFor?: (exId: string) => WSet[] | undefined, opts?: { name?: string; icon?: string }) => void
   updateActive: (fn: (w: Workout) => Workout) => void
   finishWorkout: () => Workout | null
@@ -349,6 +351,11 @@ export const useStore = create<State>()(
         }),
       setMedals: (seen, fresh) => set((s) => ({ medalsSeen: seen, newMedals: [...s.newMedals, ...fresh] })),
       clearNewMedals: () => set({ newMedals: [] }),
+
+      saveActivity: (w) => {
+        bg(repo.saveWorkout(w))
+        set((s) => ({ workouts: [...s.workouts.filter((x) => x.id !== w.id), w].sort((a, b) => a.start - b.start) }))
+      },
 
       startWorkout: (routine, lastFor, opts) => {
         const h = new Date().getHours()

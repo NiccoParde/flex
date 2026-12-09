@@ -70,7 +70,7 @@ export default function Profile() {
             className="press text-left"
           >
             <div className="flex items-center gap-1.5 text-[12px] text-mute">
-              Fabbisogno{p.tdeeOverride ? (p.tdeeSource === 'manuale' ? ' · manuale' : ' · misurato') : ' (TDEE)'}
+              Fabbisogno
               <Pencil size={11} />
             </div>
             <div className="num text-[18px] font-semibold">

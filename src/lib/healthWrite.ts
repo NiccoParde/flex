@@ -19,6 +19,8 @@ export interface HcRecord {
   end: number
   value?: number
   title?: string
+  /** disciplina di cardio o sport (lib/sports.ts); senza, la sessione è di pesi */
+  sport?: string
   meal?: Meal
   p?: number
   c?: number
@@ -81,7 +83,8 @@ export function healthRecords(s: HealthData, read: Record<string, number> = {}, 
     const date = dayKey(w.start)
     if (date < since || !w.end) continue
     const length = Math.max(MINUTE, w.end - w.start)
-    out.push({ type: 'workout', id: `flex-allenamento-${w.id}`, date, ...span(w.start, length, now), title: w.name, sig: `${w.start}|${w.end}|${w.name}` })
+    const sport = w.activity?.sport
+    out.push({ type: 'workout', id: `flex-allenamento-${w.id}`, date, ...span(w.start, length, now), title: w.name, sport, sig: `${w.start}|${w.end}|${w.name}${sport ? `|${sport}` : ''}` })
   }
   for (const e of s.log) {
     if (e.date < since) continue

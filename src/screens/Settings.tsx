@@ -559,7 +559,7 @@ export default function Settings() {
         {/* dati */}
         <SectionTitle>Dati</SectionTitle>
         <Card className="!py-1.5">
-          <Line icon={FileSpreadsheet} color="#2fd27a" label="Importa / esporta CSV" sub="Hevy, Strong, Samsung Health, Diario" onClick={() => setCsv(true)} />
+          <Line icon={FileSpreadsheet} color="#2fd27a" label="Importa / esporta CSV" sub="Hevy, Strong, Samsung Health, SnapCalorie, Diario" onClick={() => setCsv(true)} />
           <Line icon={Download} color="#338ced" label="Esporta backup" onClick={() => exportBackup()} />
           <Line icon={Upload} color="#4f8cff" label="Importa backup" onClick={() => file.current?.click()} />
           <Line icon={FileJson} color="#a78bfa" label="Esporta mappa muscoli" sub="JSON" onClick={exportHeat} />
@@ -589,7 +589,7 @@ export default function Settings() {
         <Card className="!py-1.5">
           <Line icon={GraduationCap} color="#2fd27a" label="Tutorial interattivo" sub="Un giro guidato tra le sezioni" onClick={startTour} right={<ChevronRight size={18} className="text-dim" />} />
           <Line icon={BookOpen} color="#4f8cff" label="Guida di Flex" sub="Descrizione di sezioni e funzioni" onClick={() => nav.push(<Guide />)} right={<ChevronRight size={18} className="text-dim" />} />
-          <Line icon={Database} color="#ff9f2f" label="Ricette" sub="Giallo Zafferano · Benedetta · Tavolartegusto" right={<span className="text-[13.5px] text-mute">Online</span>} />
+          <Line icon={Database} color="#ff9f2f" label="Ricette" sub="Cinque siti italiani" right={<span className="text-[13.5px] text-mute">Online</span>} />
           <Line icon={Database} color="#22c3a6" label="Alimenti generici" right={<span className="text-[13.5px] text-mute">CREA · USDA · Cucina Europea</span>} />
           <Line icon={Database} color="#ff8a3d" label="Prodotti confezionati" right={<span className="text-[13.5px] text-mute">Open Food Facts · Italia ed Europa</span>} />
           <Line icon={Database} color="#d65cff" label="Esercizi" right={<span className="text-[13.5px] text-mute">Free Exercise DB</span>} />
@@ -609,7 +609,7 @@ export default function Settings() {
         </Card>
         <div className="mt-4 px-1 text-[11.5px] leading-relaxed text-dim">I valori nutrizionali sono indicativi. {APP_NAME} non sostituisce il parere di un medico o di un nutrizionista.</div>
         <div className="mt-2 px-1 text-[11.5px] leading-relaxed text-dim">Modello anatomico: BodyParts3D, © The Database Center for Life Science, licenza CC Attribution-Share Alike 2.1 Japan.</div>
-        <div className="mt-2 px-1 text-[11.5px] leading-relaxed text-dim">Ricette consultate online su Giallo Zafferano, Fatto in casa da Benedetta e Tavolartegusto per uso personale: testi e foto appartengono agli editori.</div>
+        <div className="mt-2 px-1 text-[11.5px] leading-relaxed text-dim">Ricette consultate online su Giallo Zafferano, Fatto in casa da Benedetta, Tavolartegusto, Il Cucchiaio d’Argento e Buonissimo per uso personale: testi e foto appartengono agli editori.</div>
         <div className="mt-6 text-center text-[11.5px] leading-relaxed text-mute">
           © 2026 NiccoParde · Tutti i diritti riservati
           <br />

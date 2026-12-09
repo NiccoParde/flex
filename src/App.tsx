@@ -20,6 +20,7 @@ import { enableSteps, syncSteps } from './lib/steps'
 import Splash from './ui/Splash'
 import { Btn, cx, Sheet } from './ui/kit'
 import { ConfirmHost } from './ui/confirm'
+import { IncomingCsvHost } from './ui/IncomingCsv'
 import { Aurora } from './ui/extras'
 import { TastesSheet } from './ui/Tastes'
 import { MedalToast } from './screens/Medals'
@@ -483,6 +484,7 @@ export default function App() {
                   </div>
                 ))}
                 <ConfirmHost />
+                <IncomingCsvHost />
               </>
             )}
           </NavProvider>

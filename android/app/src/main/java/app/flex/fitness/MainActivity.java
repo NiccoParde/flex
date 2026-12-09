@@ -20,6 +20,7 @@ public class MainActivity extends BridgeActivity {
     protected void onCreate(Bundle savedInstanceState) {
         registerPlugin(FlexNativePlugin.class);
         registerPlugin(FlexHealthPlugin.class);
+        registerPlugin(FlexIncomingPlugin.class);
         super.onCreate(savedInstanceState);
         FlexChannels.create(this);
         EdgeToEdge.enable(this);
@@ -29,7 +30,8 @@ public class MainActivity extends BridgeActivity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        setIntent(intent);
+        // un file condiviso è già passato alla parte web: non deve restare come intento corrente
+        if (!FlexIncomingPlugin.isIncoming(intent)) setIntent(intent);
     }
 
     @Override

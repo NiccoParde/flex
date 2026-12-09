@@ -16,6 +16,7 @@ import { Chart } from '../ui/charts'
 import { Btn, Card, cx, Header, IconBtn, Segmented, SectionTitle, Sheet, Toggle } from '../ui/kit'
 import { ExThumb } from '../ui/exercise'
 import ActiveWorkout from './ActiveWorkout'
+import { ActivityDetail } from './Activity'
 import ExerciseDetail from './ExerciseDetail'
 import WorkoutEditor, { MAX_PHOTOS } from './WorkoutEditor'
 
@@ -82,6 +83,7 @@ export default function WorkoutDetail({ id, fresh }: { id: string; fresh?: boole
   }, [w, byId, workouts])
 
   if (!w) return <Header title="Allenamento" />
+  if (w.activity) return <ActivityDetail w={w} />
 
   const photos = w.photos ?? []
   const store = useStore.getState

@@ -147,6 +147,48 @@ class FlexHealthPlugin : Plugin() {
     private fun objects(array: JSArray?): List<JSONObject> =
         if (array == null) emptyList() else (0 until array.length()).map { array.getJSONObject(it) }
 
+    /** discipline di Flex (src/lib/sports.ts) → tipi di Health Connect; senza disciplina è una sessione di pesi */
+    private fun exerciseType(sport: String): Int = when (sport) {
+        "" -> ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING
+        "corsa" -> ExerciseSessionRecord.EXERCISE_TYPE_RUNNING
+        "camminata" -> ExerciseSessionRecord.EXERCISE_TYPE_WALKING
+        "bici" -> ExerciseSessionRecord.EXERCISE_TYPE_BIKING
+        "cyclette" -> ExerciseSessionRecord.EXERCISE_TYPE_BIKING_STATIONARY
+        "nuoto" -> ExerciseSessionRecord.EXERCISE_TYPE_SWIMMING_POOL
+        "vogatore" -> ExerciseSessionRecord.EXERCISE_TYPE_ROWING_MACHINE
+        "ellittica" -> ExerciseSessionRecord.EXERCISE_TYPE_ELLIPTICAL
+        "scale" -> ExerciseSessionRecord.EXERCISE_TYPE_STAIR_CLIMBING
+        "hiit" -> ExerciseSessionRecord.EXERCISE_TYPE_HIGH_INTENSITY_INTERVAL_TRAINING
+        "judo", "karate", "taekwondo", "bjj", "lotta", "kickboxing", "mma" -> ExerciseSessionRecord.EXERCISE_TYPE_MARTIAL_ARTS
+        "boxe" -> ExerciseSessionRecord.EXERCISE_TYPE_BOXING
+        "scherma" -> ExerciseSessionRecord.EXERCISE_TYPE_FENCING
+        "calcio", "calcetto" -> ExerciseSessionRecord.EXERCISE_TYPE_SOCCER
+        "basket" -> ExerciseSessionRecord.EXERCISE_TYPE_BASKETBALL
+        "pallavolo" -> ExerciseSessionRecord.EXERCISE_TYPE_VOLLEYBALL
+        "rugby" -> ExerciseSessionRecord.EXERCISE_TYPE_RUGBY
+        "pallamano" -> ExerciseSessionRecord.EXERCISE_TYPE_HANDBALL
+        "pallanuoto" -> ExerciseSessionRecord.EXERCISE_TYPE_WATER_POLO
+        "tennis" -> ExerciseSessionRecord.EXERCISE_TYPE_TENNIS
+        "padel" -> ExerciseSessionRecord.EXERCISE_TYPE_RACQUETBALL
+        "badminton" -> ExerciseSessionRecord.EXERCISE_TYPE_BADMINTON
+        "pingpong" -> ExerciseSessionRecord.EXERCISE_TYPE_TABLE_TENNIS
+        "squash" -> ExerciseSessionRecord.EXERCISE_TYPE_SQUASH
+        "trekking" -> ExerciseSessionRecord.EXERCISE_TYPE_HIKING
+        "arrampicata" -> ExerciseSessionRecord.EXERCISE_TYPE_ROCK_CLIMBING
+        "sci" -> ExerciseSessionRecord.EXERCISE_TYPE_SKIING
+        "snowboard" -> ExerciseSessionRecord.EXERCISE_TYPE_SNOWBOARDING
+        "pattinaggio" -> ExerciseSessionRecord.EXERCISE_TYPE_SKATING
+        "kayak" -> ExerciseSessionRecord.EXERCISE_TYPE_PADDLING
+        "surf" -> ExerciseSessionRecord.EXERCISE_TYPE_SURFING
+        "golf" -> ExerciseSessionRecord.EXERCISE_TYPE_GOLF
+        "yoga" -> ExerciseSessionRecord.EXERCISE_TYPE_YOGA
+        "pilates" -> ExerciseSessionRecord.EXERCISE_TYPE_PILATES
+        "stretching" -> ExerciseSessionRecord.EXERCISE_TYPE_STRETCHING
+        "danza" -> ExerciseSessionRecord.EXERCISE_TYPE_DANCING
+        "ginnastica" -> ExerciseSessionRecord.EXERCISE_TYPE_GYMNASTICS
+        else -> ExerciseSessionRecord.EXERCISE_TYPE_OTHER_WORKOUT
+    }
+
     private fun record(o: JSONObject, version: Long): Record {
         val start = Instant.ofEpochMilli(o.getLong("start"))
         val end = Instant.ofEpochMilli(o.getLong("end"))
@@ -165,7 +207,7 @@ class FlexHealthPlugin : Plugin() {
                 startZoneOffset = from,
                 endTime = end,
                 endZoneOffset = to,
-                exerciseType = ExerciseSessionRecord.EXERCISE_TYPE_STRENGTH_TRAINING,
+                exerciseType = exerciseType(o.optString("sport")),
                 title = o.optString("title"),
                 metadata = meta,
             )

@@ -125,9 +125,23 @@ export interface WExercise {
   note?: string
 }
 
+/** attività di cardio o sport registrata a durata, senza serie */
+export interface Activity {
+  /** id della disciplina (lib/sports.ts) */
+  sport: string
+  /** 0 leggera, 1 media, 2 intensa */
+  effort: 0 | 1 | 2
+  /** distanza in km, se indicata */
+  km?: number
+  /** calorie stimate al momento del salvataggio */
+  kcal: number
+}
+
 export interface Workout {
   id: string
   name: string
+  /** presente per cardio e sport: la sessione non ha esercizi */
+  activity?: Activity
   start: number
   end?: number
   exercises: WExercise[]

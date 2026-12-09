@@ -1,6 +1,6 @@
 /**
- * Ricette: si consultano su Giallo Zafferano, Fatto in casa da Benedetta e Tavolartegusto quando
- * servono (richiede la rete). Della ricetta scelta l'app legge solo i dati di fatto (nome,
+ * Ricette: si consultano su Giallo Zafferano, Fatto in casa da Benedetta, Tavolartegusto, Il Cucchiaio
+ * d'Argento e Buonissimo quando servono (richiede la rete). Della ricetta scelta l'app legge solo i dati di fatto (nome,
  * ingredienti, porzioni, tempo, valori): il procedimento si legge sul sito.
  * I siti consentono l'uso privato: per distribuire l'app serve il consenso degli editori.
  */
@@ -133,8 +133,15 @@ const TAIL = new RegExp(`\\s+(${NUM}\\s*${UNIT}?|q\\.?\\s?b\\.?|quanto basta)(\\
 /** quantità in testa: "320 g di spaghetti" */
 const HEAD = new RegExp(`^(${NUM}\\s*${UNIT}?)\\s+(?:di\\s+|d['’])?(.+)$`, 'i')
 
+/** alcuni siti scrivono HTML nelle voci ("<sup>1</sup>&frasl;<sub>2</sub> tazza"): si legge solo il testo */
+function unHtml(s: string): string {
+  if (!/[<&]/.test(s)) return s
+  const t = s.replace(/<sup>\s*(\d+)\s*<\/sup>\s*(?:&frasl;|⁄|\/)\s*<sub>\s*(\d+)\s*<\/sub>/gi, '$1/$2')
+  return (new DOMParser().parseFromString(t, 'text/html').body.textContent ?? t).replace(/⁄/g, '/')
+}
+
 export function splitIngredient(line: string): { name: string; qty: string } {
-  const s = clean(line)
+  const s = clean(unHtml(line))
   const t = s.match(TAIL)
   if (t?.index) return { name: s.slice(0, t.index).trim(), qty: s.slice(t.index).trim() }
   const h = s.match(HEAD)
@@ -262,14 +269,13 @@ function memo<T>(map: Map<string, Promise<T>>, key: string, make: () => Promise<
 const INDEX_WAIT = 9000
 const within = <T,>(p: Promise<T>, ms: number) => Promise.race([p, new Promise<T>((_, no) => setTimeout(() => no(new RecipeError('rete')), ms))])
 
-/** cerca sui tre siti e alterna i risultati; `seed` varia l'ordine delle proposte da un giorno all'altro */
+/** siti senza una ricerca leggibile dall'app: si cerca nel loro elenco di ricette */
+const INDEXED = ['fb', 'tg', 'cu', 'bu'] as const
+
+/** cerca su tutti i siti e alterna i risultati; `seed` varia l'ordine delle proposte da un giorno all'altro */
 export const searchSites = (q: string, seed?: string) =>
   memo(searches, `${seed ?? ''}|${norm(q)}`, async () => {
-    const lists = await Promise.allSettled([
-      fetchText(SITES.gz.search(q)).then(parseSearch),
-      within(searchIndex('fb', q, seed), INDEX_WAIT),
-      within(searchIndex('tg', q, seed), INDEX_WAIT),
-    ])
+    const lists = await Promise.allSettled([fetchText(SITES.gz.search(q)).then(parseSearch), ...INDEXED.map((s) => within(searchIndex(s, q, seed), INDEX_WAIT))])
     const ok = lists.flatMap((l) => (l.status === 'fulfilled' ? [l.value] : []))
     if (!ok.length) throw (lists[0] as PromiseRejectedResult).reason
     // se un sito non ha risposto, la prossima volta si riprova

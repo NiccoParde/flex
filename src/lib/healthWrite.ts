@@ -88,7 +88,8 @@ export function healthRecords(s: HealthData, read: Record<string, number> = {}, 
   }
   for (const e of s.log) {
     if (e.date < since) continue
-    const time = slotsFor(s.mealSlots[e.date], s.settings.notif.mealTimes).find((x) => x.id === slotOf(e))?.time ?? '12:00'
+    // l'ora del pasto; se non se ne conosce una (voce aggiunta in un altro giorno), quella del promemoria
+    const time = slotsFor(s.mealSlots[e.date], s.settings.notif.mealTimes, s.log.filter((x) => x.date === e.date)).find((x) => x.id === slotOf(e))?.time || s.settings.notif.mealTimes[e.meal] || '12:00'
     const [h, m] = time.split(':').map(Number)
     const n = entryN(e)
     out.push({

@@ -108,6 +108,12 @@ export interface WSet {
   id: string
   kg: number | null
   reps: number | null
+  /** durata in secondi (esercizi a tempo e a distanza) */
+  sec?: number | null
+  /** distanza in km (esercizi a distanza) */
+  km?: number | null
+  /** istante di avvio del cronometro della serie, mentre sta contando */
+  t0?: number
   done: boolean
   type: SetType
   /** sforzo percepito 1-10 (opzionale) */
@@ -123,6 +129,8 @@ export interface WExercise {
   exId: string
   sets: WSet[]
   note?: string
+  /** recupero di questo esercizio in secondi (0 = nessuno); senza vale quello delle impostazioni */
+  rest?: number
 }
 
 /** attività di cardio o sport registrata a durata, senza serie */
@@ -177,7 +185,18 @@ export interface Routine {
   name: string
   color: string
   icon?: string
-  exercises: { exId: string; sets: number; reps: number }[]
+  exercises: RoutineExercise[]
+}
+
+export interface RoutineExercise {
+  exId: string
+  sets: number
+  reps: number
+  /** obiettivi per gli esercizi a tempo (secondi) e a distanza (km) */
+  sec?: number
+  km?: number
+  /** recupero di questo esercizio in secondi (0 = nessuno); senza vale quello delle impostazioni */
+  rest?: number
 }
 
 export const MEASURES = [
@@ -245,4 +264,6 @@ export interface Exercise {
   animation?: string | null
   popularity?: number
   custom?: boolean
+  /** come si misura: ripetizioni, tempo, peso e tempo, distanza (vedi lib/measure.ts) */
+  measure?: 'reps' | 'time' | 'load' | 'distance'
 }

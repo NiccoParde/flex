@@ -3,23 +3,40 @@ import { APP_VERSION } from './version'
 import { saveTextFile } from './files'
 import { exportMedia, importMedia } from './media'
 import { upgradeKitchen, upgradeTastes } from './upgrade'
+import { loadCustomExercises } from '../db/repo'
+import { useExDB } from './exercises'
+import type { Exercise } from './types'
 
 /** Backup completo (JSON). Accetta anche i backup della versione 1.0 (app: "forma"). */
 export async function exportBackup() {
   const { log, recents, favorites, water, mealSlots, sleep, sleepAuto, sleepEst, sleepSkip, steps, workouts, routines, body, profile, targets, autoTargets, restSec, settings, kitchen, tastes, clips, counters, dismissed, tourSeen, manualTargets, medalsSeen, presets } = useStore.getState()
   // il blocco privacy non entra nel backup: il PIN resta solo sul telefono
-  const data = { app: 'flex', v: 3, version: APP_VERSION, log, recents, favorites, water, mealSlots, sleep, sleepAuto, sleepEst, sleepSkip, steps, workouts, routines, body, profile, targets, autoTargets, restSec, settings, kitchen, tastes, clips, counters, dismissed, tourSeen, manualTargets, medalsSeen, presets, media: await exportMedia() }
+  const exercises = await loadCustomExercises()
+  const data = { app: 'flex', v: 4, version: APP_VERSION, exercises, log, recents, favorites, water, mealSlots, sleep, sleepAuto, sleepEst, sleepSkip, steps, workouts, routines, body, profile, targets, autoTargets, restSec, settings, kitchen, tastes, clips, counters, dismissed, tourSeen, manualTargets, medalsSeen, presets, media: await exportMedia() }
   return saveTextFile(`flex-backup-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify(data), 'application/json')
 }
 
 export async function importBackup(text: string) {
   const d = JSON.parse(text)
   if (d.app !== 'forma' && d.app !== 'flex') throw new Error('Backup non valido')
-  const { app: _a, v: _v, version: _ver, media, lock: _lock, ...rest } = d
+  const { app: _a, v, version: _ver, media, lock: _lock, exercises, ...rest } = d
   void _a
-  void _v
   void _ver
   void _lock
+  // gli esercizi personali vanno ripristinati: senza, routine e storico non ne mostrerebbero il nome
+  for (const e of (Array.isArray(exercises) ? exercises : []) as Exercise[]) {
+    if (typeof e?.id !== 'string' || !e.id.startsWith('user:') || !e.name) continue
+    useExDB.getState().addCustom({
+      ...e,
+      primaryMuscles: e.primaryMuscles ?? [],
+      secondaryMuscles: e.secondaryMuscles ?? [],
+      instructions: e.instructions ?? [],
+      images: e.images ?? [],
+      custom: true,
+    })
+  }
+  // il vecchio recupero predefinito (2:00) non va ripristinato: ora è 1:00
+  if (!(v >= 4) && rest.restSec === 120) rest.restSec = 60
   if (media && typeof media === 'object') await importMedia(media as Record<string, string>)
   const cur = useStore.getState().settings
   const settings = rest.settings ? { ...cur, ...rest.settings, notif: { ...cur.notif, ...rest.settings.notif }, macro: { ...cur.macro, ...rest.settings.macro }, vol: { ...cur.vol, ...rest.settings.vol } } : cur

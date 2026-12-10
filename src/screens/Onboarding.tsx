@@ -1,8 +1,7 @@
-import { ArrowRight, Camera, Dumbbell, Flame, Gauge, Minus, BicepsFlexed, Plus, Sparkles, TrendingDown, TrendingUp, Utensils } from 'lucide-react'
+import { ArrowRight, Camera, Dumbbell, Flame, Gauge, Minus, BicepsFlexed, Plus, TrendingDown, TrendingUp, Utensils } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { useStore } from '../store'
 import { ACTIVITY, dayKey, fmtN, pal, sleepGoalOf, suggestTargets, tdee } from '../lib/calc'
-import { demoState } from '../lib/demo'
 import type { Goal, Profile, Targets } from '../lib/types'
 import Avatar, { toAvatar } from '../ui/Avatar'
 import { AVOID, DIETS, EXPERIENCE, JOBS } from '../ui/profile-options'
@@ -132,9 +131,6 @@ export default function Onboarding() {
           <div className="flex flex-col gap-3 pb-6">
             <Btn onClick={next} icon={ArrowRight}>
               Inizia ora
-            </Btn>
-            <Btn variant="dark" icon={Sparkles} onClick={() => store.importData(demoState())}>
-              Esplora la demo
             </Btn>
           </div>
         </div>

@@ -4,6 +4,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { currentWeight, useStore } from '../store'
 import { takeJump } from '../lib/jump'
 import SleepSection from '../ui/SleepSection'
+import { useSections } from '../ui/layout'
 import { addDays, bmi, dayKey, ffmi, fmtDay, fmtN, fmtShort, latestMeasure, navyBF, r1 } from '../lib/calc'
 import { useExDB } from '../lib/exercises'
 import { HEAT_GRADIENT, muscleHeatmap, type HeatPeriod } from '../lib/heatmap'
@@ -433,410 +434,477 @@ export default function Body() {
   const rows = [...body].reverse()
   const selHeat = sel ? heat.muscles[sel] : null
 
-  return (
-    <div className="px-5">
-      <BigTitle>Corpo</BigTitle>
-
-      {/* 3D */}
-      <div data-tour="viste" className="relative mt-3 h-[430px] overflow-hidden rounded-[28px] bg-gradient-to-b from-s2 to-black">
-        <Suspense fallback={<div className="flex h-full items-center justify-center text-[13px] text-dim">Caricamento modello…</div>}>
-          <Body3D
-            height={profile.height}
-            focus={focus}
-            heat={mode === 'heat' ? heatInt : undefined}
-            selected={sel}
-            view={view}
-            spin={spin}
-            onPick={(m) => {
-              tap()
-              setSel(m)
-              if (m) setFocus(null)
-            }}
-          />
-        </Suspense>
-        <div className="pointer-events-none absolute top-4 left-4">
-          <div className="num text-[26px] leading-none font-bold">
-            {fmtN(w, 1)}
-            <span className="ml-1 text-[13px] font-medium text-mute">kg</span>
-          </div>
-          <div className="mt-1 text-[12px] text-mute">{profile.height} cm</div>
-        </div>
-        <div className="absolute top-4 right-4 flex flex-col items-end gap-2">
-          <button
-            aria-label={mode === 'heat' ? 'Torna all’anatomia' : 'Mappa termica'}
-            aria-pressed={mode === 'heat'}
-            onClick={() => {
-              tap()
-              setMode(mode === 'heat' ? 'anat' : 'heat')
-            }}
-            className={cx('press flex h-10 w-10 items-center justify-center rounded-full transition-colors', mode === 'heat' ? 'bg-white text-black' : 'bg-white/10')}
-          >
-            <Flame size={19} strokeWidth={2.2} />
-          </button>
-          {mode === 'heat' && (
-            <div className="anim-fade flex rounded-full bg-white/10 p-0.5">
-              {([7, 30, 90] as const).map((d) => (
+  const layout = useSections('corpo', [
+    {
+      id: 'modello',
+      label: 'Modello 3D',
+      node: (
+        <>
+            {/* 3D */}
+            <div data-tour="viste" className="relative mt-3 h-[430px] overflow-hidden rounded-[28px] bg-gradient-to-b from-s2 to-black">
+              <Suspense fallback={<div className="flex h-full items-center justify-center text-[13px] text-dim">Caricamento modello…</div>}>
+                <Body3D
+                  height={profile.height}
+                  focus={focus}
+                  heat={mode === 'heat' ? heatInt : undefined}
+                  selected={sel}
+                  view={view}
+                  spin={spin}
+                  onPick={(m) => {
+                    tap()
+                    setSel(m)
+                    if (m) setFocus(null)
+                  }}
+                />
+              </Suspense>
+              <div className="pointer-events-none absolute top-4 left-4">
+                <div className="num text-[26px] leading-none font-bold">
+                  {fmtN(w, 1)}
+                  <span className="ml-1 text-[13px] font-medium text-mute">kg</span>
+                </div>
+                <div className="mt-1 text-[12px] text-mute">{profile.height} cm</div>
+              </div>
+              <div className="absolute top-4 right-4 flex flex-col items-end gap-2">
                 <button
-                  key={d}
+                  aria-label={mode === 'heat' ? 'Torna all’anatomia' : 'Mappa termica'}
+                  aria-pressed={mode === 'heat'}
                   onClick={() => {
                     tap()
-                    setPeriod(d)
+                    setMode(mode === 'heat' ? 'anat' : 'heat')
                   }}
-                  className={cx('num rounded-full px-2.5 py-1 text-[12px] font-semibold transition-colors', period === d ? 'bg-white text-black' : 'text-white/70')}
+                  className={cx('press flex h-10 w-10 items-center justify-center rounded-full transition-colors', mode === 'heat' ? 'bg-white text-black' : 'bg-white/10')}
                 >
-                  {d} g
+                  <Flame size={19} strokeWidth={2.2} />
                 </button>
-              ))}
-            </div>
-          )}
-        </div>
-        {sel && selHeat ? (
-          <div className={cx('anim-pop pointer-events-none absolute left-4 rounded-2xl bg-black/70 px-3 py-2', mode === 'heat' ? 'bottom-[76px]' : 'bottom-14')}>
-            <div className="text-[11px] text-mute">{MUSCLE_IT[sel]}</div>
-            <div className="num text-[18px] font-semibold">
-              {fmtN(selHeat.sets, 1)}
-              <span className="ml-1 text-[12px] font-medium text-mute">serie · {period} g</span>
-            </div>
-          </div>
-        ) : (
-          focus && (
-            <div className={cx('anim-pop pointer-events-none absolute left-4 rounded-2xl bg-black/70 px-3 py-2', mode === 'heat' ? 'bottom-[76px]' : 'bottom-14')}>
-              <div className="text-[11px] text-mute">{M_LABEL[focus]}</div>
-              <div className="num text-[18px] font-semibold">{fmtN(cur[focus], 1)} cm</div>
-            </div>
-          )
-        )}
-        {mode === 'heat' && (
-          <div className="anim-fade pointer-events-none absolute bottom-14 left-4 flex items-center gap-2 text-[11px] text-mute">
-            <span>Poco</span>
-            <span className="h-1.5 w-20 rounded-full" style={{ background: HEAT_GRADIENT }} />
-            <span>Molto</span>
-          </div>
-        )}
-        <div className="absolute right-3 bottom-3 flex gap-1.5">
-          {(['front', 'side', 'back'] as const).map((side) => (
-            <button
-              key={side}
-              aria-label={side === 'front' ? 'Vista frontale' : side === 'side' ? 'Vista laterale' : 'Vista posteriore'}
-              onClick={() => {
-                tap()
-                // scegliendo una vista il modello si ferma
-                setSettings({ bodySpin: false })
-                setView({ side, n: (view?.n ?? 0) + 1 })
-              }}
-              className={cx('press flex h-9 w-9 items-center justify-center rounded-full', !spin && view?.side === side ? 'bg-white text-black' : 'bg-white/10')}
-            >
-              <Figure v={side} />
-            </button>
-          ))}
-          <button
-            aria-label={spin ? 'Ferma la rotazione' : 'Ruota il modello'}
-            aria-pressed={spin}
-            onClick={() => {
-              tap()
-              setSettings({ bodySpin: !spin })
-            }}
-            className={cx('press flex h-9 w-9 items-center justify-center rounded-full', spin ? 'bg-white text-black' : 'bg-white/10')}
-          >
-            <Rotate3d size={17} />
-          </button>
-        </div>
-      </div>
-
-      {/* misure */}
-      <div className="no-scrollbar -mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1">
-        {MEASURES.map((k) => {
-          const v = latestMeasure(body, k)
-          const p = prev?.[k]
-          const d = v != null && p != null ? v - p : null
-          const good = d == null || d === 0 ? null : DOWN_GOOD.includes(k) ? d < 0 : d > 0
-          return (
-            <button
-              key={k}
-              onClick={() => {
-                setFocus(focus === k ? null : k)
-                setSel(null)
-                setChartKey(k)
-              }}
-              className={cx('press w-[92px] shrink-0 rounded-2xl p-3 text-left transition-colors', focus === k ? 'bg-accent text-on-accent' : 'bg-s2')}
-            >
-              <div className={cx('text-[11.5px]', focus === k ? 'text-on-accent/60' : 'text-mute')}>{M_LABEL[k]}</div>
-              <div className="num mt-0.5 text-[17px] font-semibold">{v != null ? fmtN(v, 1) : '–'}</div>
-              {d != null && d !== 0 && (
-                <div className={cx('num text-[11px] font-semibold', good ? 'text-up' : 'text-down')}>
-                  {d > 0 ? '+' : ''}
-                  {fmtN(d, 1)}
-                </div>
-              )}
-            </button>
-          )
-        })}
-      </div>
-
-      {alert && !hidden && (
-        <Card className="mt-3 !p-3.5">
-          <div className="flex items-start gap-3">
-            <Tile icon={TriangleAlert} color={alert.kind === 'rapido' ? '#ff5a5f' : '#ff9f0a'} size={30} />
-            <div className="min-w-0 flex-1">
-              <div className="text-[14.5px] font-semibold">{alert.title}</div>
-              <div className="mt-0.5 text-[12.5px] leading-snug text-mute">{alert.text}</div>
-            </div>
-            <button aria-label="Nascondi per una settimana" onClick={() => dismiss('peso:' + alert.kind)} className="press text-dim">
-              <X size={16} />
-            </button>
-          </div>
-        </Card>
-      )}
-
-      {/* grafico */}
-      <SectionTitle>Andamento</SectionTitle>
-      <div data-tour="tendenze">
-      <Card>
-        <div className="no-scrollbar -mx-4 mb-3 flex gap-2 overflow-x-auto px-4">
-          {(['weight', 'bf', ...MEASURES] as const).map((k) => (
-            <button
-              key={k}
-              onClick={() => setChartKey(k)}
-              className={cx('shrink-0 rounded-full px-3 py-1 text-[12px] font-semibold', chartKey === k ? 'bg-accent text-on-accent' : 'bg-s3 text-mute')}
-            >
-              {k === 'weight' ? 'Peso' : k === 'bf' ? 'Grasso %' : M_LABEL[k]}
-            </button>
-          ))}
-        </div>
-        <div className="num text-[34px] leading-none font-bold tracking-tight">
-          {head != null ? fmtN(head, 1) : '–'}
-          <span className="ml-1 text-[14px] font-medium text-mute">{unit}</span>
-          <span className="float-right">
-            <KindSwitch id="body" kinds={['area', 'line']} value={kind} />
-          </span>
-        </div>
-        <div className="mt-1.5 mb-3 h-4 text-[12.5px] font-medium">
-          {scrub ? (
-            <span className="num text-mute">
-              {scrub.x}
-              {trend && scrubAt != null && Number.isFinite(trend[0].values[scrubAt]) ? ` · media 7 giorni ${fmtN(trend[0].values[scrubAt], 1)} kg` : ''}
-            </span>
-          ) : delta != null ? (
-            <span className={delta === 0 ? 'text-mute' : delta < 0 === goodDown ? 'text-up' : 'text-down'}>
-              {delta > 0 ? '▲' : delta < 0 ? '▼' : '•'} {fmtN(Math.abs(delta), 1)} {unit}
-            </span>
-          ) : null}
-        </div>
-        <Chart
-          id="body"
-          data={series}
-          def="area"
-          kinds={['area', 'line']}
-          height={170}
-          fmt={(v) => fmtN(v, 1)}
-          extra={trend}
-          onScrub={(p, i) => {
-            setScrub(p)
-            setScrubAt(i)
-          }}
-          floatingSwitch={false}
-        />
-        {trend && series.length > 1 && (
-          <div className="num mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11.5px] text-mute">
-            {trend.map((t) => (
-              <span key={t.label} className="flex items-center gap-1.5">
-                <span className="h-0.5 w-3.5 rounded-full" style={{ background: t.color }} />
-                {t.label}: {fmtN(t.values[t.values.length - 1], 1)} kg
-              </span>
-            ))}
-          </div>
-        )}
-        <div className="mt-3 flex items-center gap-2">
-          <Segmented
-            className="min-w-0 flex-1"
-            value={range}
-            onChange={setRange}
-            options={[
-              { v: '30', label: '1M' },
-              { v: '90', label: '3M' },
-              { v: '180', label: '6M' },
-              { v: 'all', label: 'Tutto' },
-            ]}
-          />
-        </div>
-        <Btn variant="dark" icon={Scale} className="mt-3 w-full !h-11" onClick={() => setWOpen(true)}>
-          Peso e misure
-        </Btn>
-      </Card>
-      </div>
-
-      <SleepSection />
-
-      {/* dispendio reale */}
-      <SectionTitle>Dispendio reale</SectionTitle>
-      <Card>
-        <div className="flex items-start gap-3">
-          <Tile icon={TrendingUp} color="#ff6b5a" size={32} />
-          <div className="min-w-0 flex-1">
-            {tdeeNow.ok ? (
-              <>
-                <div className="num text-[24px] leading-none font-bold">
-                  {fmtN(tdeeNow.tdee)} <span className="text-[13px] font-medium text-mute">kcal al giorno</span>
-                </div>
-                <div className="num mt-1.5 text-[12.5px] leading-snug text-mute">
-                  Media ingerita {fmtN(tdeeNow.avgKcal)} kcal · peso {tdeeNow.kgWeek > 0 ? '+' : ''}
-                  {fmtN(tdeeNow.kgWeek, 2)} kg a settimana · {tdeeNow.days} giorni di diario
-                </div>
-              </>
-            ) : (
-              <div className="text-[13px] leading-snug text-mute">
-                Si calcola da quanto mangi e da come varia il peso. Nelle ultime 4 settimane servono almeno {TDEE_MIN_DAYS} giorni di diario (ora {tdeeNow.days}) e 4 pesate distribuite su due settimane (ora {tdeeNow.weighs}).
+                {mode === 'heat' && (
+                  <div className="anim-fade flex rounded-full bg-white/10 p-0.5">
+                    {([7, 30, 90] as const).map((d) => (
+                      <button
+                        key={d}
+                        onClick={() => {
+                          tap()
+                          setPeriod(d)
+                        }}
+                        className={cx('num rounded-full px-2.5 py-1 text-[12px] font-semibold transition-colors', period === d ? 'bg-white text-black' : 'text-white/70')}
+                      >
+                        {d} g
+                      </button>
+                    ))}
+                  </div>
+                )}
               </div>
-            )}
-          </div>
-        </div>
-        {profile.tdeeOverride ? (
-          <>
-            <div className="num mt-3 border-t border-line pt-3 text-[12.5px] text-mute">
-              Gli obiettivi usano il valore {profile.tdeeSource === 'manuale' ? 'inserito a mano' : 'misurato'}: {fmtN(profile.tdeeOverride)} kcal.
-            </div>
-            <div className="mt-2 flex gap-2">
-              {tdeeNow.ok && tdeeNow.tdee !== profile.tdeeOverride && (
-                <Btn className="!h-10 flex-1 !text-[13.5px]" onClick={() => setTdee(tdeeNow.tdee)}>
-                  Aggiorna
-                </Btn>
-              )}
-              <Btn variant="dark" className="!h-10 flex-1 !text-[13.5px]" onClick={() => setTdee(undefined)}>
-                Torna alla formula
-              </Btn>
-            </div>
-          </>
-        ) : (
-          tdeeNow.ok && (
-            <Btn
-              className="mt-3 w-full !h-10 !text-[13.5px]"
-              onClick={() => {
-                setTdee(tdeeNow.tdee)
-                success()
-              }}
-            >
-              Usa per gli obiettivi
-            </Btn>
-          )
-        )}
-      </Card>
-
-      {/* foto */}
-      <SectionTitle>Foto dei progressi</SectionTitle>
-      <Card onClick={() => nav.push(<BeforeAfter />)}>
-        <div className="flex items-center gap-3">
-          {shots.length ? (
-            <span className="flex shrink-0 gap-1">
-              {[shots[0], shots[shots.length - 1]].slice(0, shots.length > 1 ? 2 : 1).map((x) => (
-                <Media key={x.id} id={x.photos![0]} className="h-14 w-11 rounded-xl" />
-              ))}
-            </span>
-          ) : (
-            <Tile icon={Images} color="#d65cff" size={40} />
-          )}
-          <div className="min-w-0 flex-1">
-            <div className="text-[15px] font-semibold">Prima e ora</div>
-            <div className="text-[12.5px] text-mute">{shots.length > 1 ? `${shots.length} registrazioni con foto` : 'Aggiungi foto alle misurazioni per confrontarle'}</div>
-          </div>
-          <ChevronRight size={18} className="text-dim" />
-        </div>
-      </Card>
-
-      {/* simmetria */}
-      <SectionTitle>Simmetria</SectionTitle>
-      <Card className={pairs.length ? '!py-1' : ''}>
-        {!pairs.length && (
-          <div className="flex items-start gap-3">
-            <Tile icon={ArrowLeftRight} color="#22c3a6" size={32} />
-            <div className="text-[13px] leading-snug text-mute">Per confrontare i due lati registra le circonferenze «destra e sinistra», oppure indica il lato nelle serie eseguite con un arto alla volta.</div>
-          </div>
-        )}
-        {pairs.map((p, i) => {
-          const state = p.diff < 4 ? { l: 'Equilibrato', c: '#2fd27a' } : p.diff < 10 ? { l: 'Lieve differenza', c: '#ffa53d' } : { l: 'Squilibrio', c: '#ff5a5f' }
-          const max = Math.max(p.sx, p.dx)
-          return (
-            <div key={p.label + p.unit} className={cx('py-2.5', i > 0 && 'border-t border-line')}>
-              <div className="mb-1.5 flex items-center justify-between gap-2">
-                <span className="truncate text-[13.5px] font-semibold">
-                  {p.label} <span className="font-normal text-dim">{p.unit === 'kg' ? '· massimale stimato' : ''}</span>
-                </span>
-                <span className="num shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-semibold" style={{ background: state.c + '26', color: state.c }}>
-                  {state.l} · {fmtN(p.diff, 1)}%
-                </span>
-              </div>
-              {(['sx', 'dx'] as const).map((s) => (
-                <div key={s} className="num flex items-center gap-2 text-[11.5px] text-mute">
-                  <span className="w-5">{s === 'sx' ? 'Sx' : 'Dx'}</span>
-                  <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-s3">
-                    <span className="block h-full rounded-full bg-accent" style={{ width: `${(p[s] / max) * 100}%` }} />
-                  </span>
-                  <span className="w-16 text-right">
-                    {fmtN(p[s], 1)} {p.unit}
-                  </span>
+              {sel && selHeat ? (
+                <div className={cx('anim-pop pointer-events-none absolute left-4 rounded-2xl bg-black/70 px-3 py-2', mode === 'heat' ? 'bottom-[76px]' : 'bottom-14')}>
+                  <div className="text-[11px] text-mute">{MUSCLE_IT[sel]}</div>
+                  <div className="num text-[18px] font-semibold">
+                    {fmtN(selHeat.sets, 1)}
+                    <span className="ml-1 text-[12px] font-medium text-mute">serie · {period} g</span>
+                  </div>
                 </div>
-              ))}
-            </div>
-          )
-        })}
-      </Card>
-
-      {/* composizione */}
-      <SectionTitle action="Inserisci" onAction={() => setCOpen(true)}>
-        Composizione
-      </SectionTitle>
-      <div className="grid grid-cols-2 gap-2">
-        {comp.map((c) => (
-          <Card key={c.l} className="!p-3.5">
-            <div className="flex items-center justify-between">
-              <Tile icon={c.i} color={c.c} size={24} />
-              {c.s && (
-                <span className="rounded-full px-2 py-0.5 text-[10.5px] font-semibold" style={{ background: c.s.color + '26', color: c.s.color }}>
-                  {c.s.label}
-                </span>
-              )}
-            </div>
-            <div className="num mt-2 text-[20px] font-semibold">{c.v}</div>
-            <div className="text-[12px] text-mute">{c.l}</div>
-          </Card>
-        ))}
-      </div>
-
-      <div className="mt-2 px-1 text-[11.5px] leading-snug text-dim">Il BMI si calcola solo da peso e altezza; l’etichetta considera anche vita e massa grassa.</div>
-
-      {/* storico */}
-      <SectionTitle>Registrazioni</SectionTitle>
-      <Card className="!py-1">
-        {rows.slice(0, shown).map((e, i) => {
-          const n = Object.keys(e.m).length
-          return (
-            <button key={e.id} onClick={() => nav.push(<BodyDetail id={e.id} />)} className={cx('press flex w-full items-center gap-3 py-2.5 text-left', i > 0 && 'border-t border-line')}>
-              {e.photos?.length ? (
-                <Media id={e.photos[0]} className="h-11 w-9 shrink-0 rounded-lg" />
               ) : (
-                <span className="flex h-11 w-9 shrink-0 items-center justify-center rounded-lg bg-s3 text-mute">
-                  <Scale size={16} />
-                </span>
+                focus && (
+                  <div className={cx('anim-pop pointer-events-none absolute left-4 rounded-2xl bg-black/70 px-3 py-2', mode === 'heat' ? 'bottom-[76px]' : 'bottom-14')}>
+                    <div className="text-[11px] text-mute">{M_LABEL[focus]}</div>
+                    <div className="num text-[18px] font-semibold">{fmtN(cur[focus], 1)} cm</div>
+                  </div>
+                )
               )}
-              <div className="min-w-0 flex-1">
-                <div className="text-[14px] font-medium">{fmtDay(e.date)}</div>
-                <div className="num truncate text-[12px] text-mute">
-                  {[e.weight && `${fmtN(e.weight, 1)} kg`, e.bf && `${fmtN(e.bf, 1)}%`, e.comp && Object.keys(e.comp).length > 0 && 'Composizione', n > 0 && (n === 1 ? '1 misura' : `${n} misure`), e.photos?.length && 'Foto']
-                    .filter(Boolean)
-                    .join(' · ')}
+              {mode === 'heat' && (
+                <div className="anim-fade pointer-events-none absolute bottom-14 left-4 flex items-center gap-2 text-[11px] text-mute">
+                  <span>Poco</span>
+                  <span className="h-1.5 w-20 rounded-full" style={{ background: HEAT_GRADIENT }} />
+                  <span>Molto</span>
+                </div>
+              )}
+              <div className="absolute right-3 bottom-3 flex gap-1.5">
+                {(['front', 'side', 'back'] as const).map((side) => (
+                  <button
+                    key={side}
+                    aria-label={side === 'front' ? 'Vista frontale' : side === 'side' ? 'Vista laterale' : 'Vista posteriore'}
+                    onClick={() => {
+                      tap()
+                      // scegliendo una vista il modello si ferma
+                      setSettings({ bodySpin: false })
+                      setView({ side, n: (view?.n ?? 0) + 1 })
+                    }}
+                    className={cx('press flex h-9 w-9 items-center justify-center rounded-full', !spin && view?.side === side ? 'bg-white text-black' : 'bg-white/10')}
+                  >
+                    <Figure v={side} />
+                  </button>
+                ))}
+                <button
+                  aria-label={spin ? 'Ferma la rotazione' : 'Ruota il modello'}
+                  aria-pressed={spin}
+                  onClick={() => {
+                    tap()
+                    setSettings({ bodySpin: !spin })
+                  }}
+                  className={cx('press flex h-9 w-9 items-center justify-center rounded-full', spin ? 'bg-white text-black' : 'bg-white/10')}
+                >
+                  <Rotate3d size={17} />
+                </button>
+              </div>
+            </div>
+        </>
+      ),
+    },
+    {
+      id: 'misure',
+      label: 'Misure',
+      node: (
+        <>
+            {/* misure */}
+            <div className="no-scrollbar -mx-5 mt-3 flex gap-2 overflow-x-auto px-5 pb-1">
+              {MEASURES.map((k) => {
+                const v = latestMeasure(body, k)
+                const p = prev?.[k]
+                const d = v != null && p != null ? v - p : null
+                const good = d == null || d === 0 ? null : DOWN_GOOD.includes(k) ? d < 0 : d > 0
+                return (
+                  <button
+                    key={k}
+                    onClick={() => {
+                      setFocus(focus === k ? null : k)
+                      setSel(null)
+                      setChartKey(k)
+                    }}
+                    className={cx('press w-[92px] shrink-0 rounded-2xl p-3 text-left transition-colors', focus === k ? 'bg-accent text-on-accent' : 'bg-s2')}
+                  >
+                    <div className={cx('text-[11.5px]', focus === k ? 'text-on-accent/60' : 'text-mute')}>{M_LABEL[k]}</div>
+                    <div className="num mt-0.5 text-[17px] font-semibold">{v != null ? fmtN(v, 1) : '–'}</div>
+                    {d != null && d !== 0 && (
+                      <div className={cx('num text-[11px] font-semibold', good ? 'text-up' : 'text-down')}>
+                        {d > 0 ? '+' : ''}
+                        {fmtN(d, 1)}
+                      </div>
+                    )}
+                  </button>
+                )
+              })}
+            </div>
+        </>
+      ),
+    },
+    {
+      id: 'peso',
+      label: 'Andamento del peso',
+      node: (
+        <>
+            {alert && !hidden && (
+              <Card className="mt-3 !p-3.5">
+                <div className="flex items-start gap-3">
+                  <Tile icon={TriangleAlert} color={alert.kind === 'rapido' ? '#ff5a5f' : '#ff9f0a'} size={30} />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[14.5px] font-semibold">{alert.title}</div>
+                    <div className="mt-0.5 text-[12.5px] leading-snug text-mute">{alert.text}</div>
+                  </div>
+                  <button aria-label="Nascondi per una settimana" onClick={() => dismiss('peso:' + alert.kind)} className="press text-dim">
+                    <X size={16} />
+                  </button>
+                </div>
+              </Card>
+            )}
+
+            {/* grafico */}
+            <SectionTitle>Andamento</SectionTitle>
+            <div data-tour="tendenze">
+            <Card>
+              <div className="no-scrollbar -mx-4 mb-3 flex gap-2 overflow-x-auto px-4">
+                {(['weight', 'bf', ...MEASURES] as const).map((k) => (
+                  <button
+                    key={k}
+                    onClick={() => setChartKey(k)}
+                    className={cx('shrink-0 rounded-full px-3 py-1 text-[12px] font-semibold', chartKey === k ? 'bg-accent text-on-accent' : 'bg-s3 text-mute')}
+                  >
+                    {k === 'weight' ? 'Peso' : k === 'bf' ? 'Grasso %' : M_LABEL[k]}
+                  </button>
+                ))}
+              </div>
+              <div className="num text-[34px] leading-none font-bold tracking-tight">
+                {head != null ? fmtN(head, 1) : '–'}
+                <span className="ml-1 text-[14px] font-medium text-mute">{unit}</span>
+                <span className="float-right">
+                  <KindSwitch id="body" kinds={['area', 'line']} value={kind} />
+                </span>
+              </div>
+              <div className="mt-1.5 mb-3 h-4 text-[12.5px] font-medium">
+                {scrub ? (
+                  <span className="num text-mute">
+                    {scrub.x}
+                    {trend && scrubAt != null && Number.isFinite(trend[0].values[scrubAt]) ? ` · media 7 giorni ${fmtN(trend[0].values[scrubAt], 1)} kg` : ''}
+                  </span>
+                ) : delta != null ? (
+                  <span className={delta === 0 ? 'text-mute' : delta < 0 === goodDown ? 'text-up' : 'text-down'}>
+                    {delta > 0 ? '▲' : delta < 0 ? '▼' : '•'} {fmtN(Math.abs(delta), 1)} {unit}
+                  </span>
+                ) : null}
+              </div>
+              <Chart
+                id="body"
+                data={series}
+                def="area"
+                kinds={['area', 'line']}
+                height={170}
+                fmt={(v) => fmtN(v, 1)}
+                extra={trend}
+                onScrub={(p, i) => {
+                  setScrub(p)
+                  setScrubAt(i)
+                }}
+                floatingSwitch={false}
+              />
+              {trend && series.length > 1 && (
+                <div className="num mt-2 flex flex-wrap justify-center gap-x-4 gap-y-1 text-[11.5px] text-mute">
+                  {trend.map((t) => (
+                    <span key={t.label} className="flex items-center gap-1.5">
+                      <span className="h-0.5 w-3.5 rounded-full" style={{ background: t.color }} />
+                      {t.label}: {fmtN(t.values[t.values.length - 1], 1)} kg
+                    </span>
+                  ))}
+                </div>
+              )}
+              <div className="mt-3 flex items-center gap-2">
+                <Segmented
+                  className="min-w-0 flex-1"
+                  value={range}
+                  onChange={setRange}
+                  options={[
+                    { v: '30', label: '1M' },
+                    { v: '90', label: '3M' },
+                    { v: '180', label: '6M' },
+                    { v: 'all', label: 'Tutto' },
+                  ]}
+                />
+              </div>
+              <Btn variant="dark" icon={Scale} className="mt-3 w-full !h-11" onClick={() => setWOpen(true)}>
+                Peso e misure
+              </Btn>
+            </Card>
+            </div>
+        </>
+      ),
+    },
+    {
+      id: 'sonno',
+      label: 'Sonno',
+      node: (
+        <>
+            <SleepSection />
+        </>
+      ),
+    },
+    {
+      id: 'dispendio',
+      label: 'Dispendio reale',
+      node: (
+        <>
+            {/* dispendio reale */}
+            <SectionTitle>Dispendio reale</SectionTitle>
+            <Card>
+              <div className="flex items-start gap-3">
+                <Tile icon={TrendingUp} color="#ff6b5a" size={32} />
+                <div className="min-w-0 flex-1">
+                  {tdeeNow.ok ? (
+                    <>
+                      <div className="num text-[24px] leading-none font-bold">
+                        {fmtN(tdeeNow.tdee)} <span className="text-[13px] font-medium text-mute">kcal al giorno</span>
+                      </div>
+                      <div className="num mt-1.5 text-[12.5px] leading-snug text-mute">
+                        Media ingerita {fmtN(tdeeNow.avgKcal)} kcal · peso {tdeeNow.kgWeek > 0 ? '+' : ''}
+                        {fmtN(tdeeNow.kgWeek, 2)} kg a settimana · {tdeeNow.days} giorni di diario
+                      </div>
+                    </>
+                  ) : (
+                    <div className="text-[13px] leading-snug text-mute">
+                      Si calcola da quanto mangi e da come varia il peso. Nelle ultime 4 settimane servono almeno {TDEE_MIN_DAYS} giorni di diario (ora {tdeeNow.days}) e 4 pesate distribuite su due settimane (ora {tdeeNow.weighs}).
+                    </div>
+                  )}
                 </div>
               </div>
-              <ChevronRight size={16} className="shrink-0 text-dim" />
-            </button>
-          )
-        })}
-        {!body.length && <div className="py-6 text-center text-[14px] text-mute">Nessuna misurazione</div>}
-      </Card>
-      {rows.length > shown && (
-        <Btn variant="dark" className="mt-3 w-full !h-11" onClick={() => setShown((n) => n + PAGE)}>
-          Carica altro
-        </Btn>
-      )}
+              {profile.tdeeOverride ? (
+                <>
+                  <div className="num mt-3 border-t border-line pt-3 text-[12.5px] text-mute">
+                    Gli obiettivi usano il valore {profile.tdeeSource === 'manuale' ? 'inserito a mano' : 'misurato'}: {fmtN(profile.tdeeOverride)} kcal.
+                  </div>
+                  <div className="mt-2 flex gap-2">
+                    {tdeeNow.ok && tdeeNow.tdee !== profile.tdeeOverride && (
+                      <Btn className="!h-10 flex-1 !text-[13.5px]" onClick={() => setTdee(tdeeNow.tdee)}>
+                        Aggiorna
+                      </Btn>
+                    )}
+                    <Btn variant="dark" className="!h-10 flex-1 !text-[13.5px]" onClick={() => setTdee(undefined)}>
+                      Torna alla formula
+                    </Btn>
+                  </div>
+                </>
+              ) : (
+                tdeeNow.ok && (
+                  <Btn
+                    className="mt-3 w-full !h-10 !text-[13.5px]"
+                    onClick={() => {
+                      setTdee(tdeeNow.tdee)
+                      success()
+                    }}
+                  >
+                    Usa per gli obiettivi
+                  </Btn>
+                )
+              )}
+            </Card>
+        </>
+      ),
+    },
+    {
+      id: 'foto',
+      label: 'Foto dei progressi',
+      node: (
+        <>
+            {/* foto */}
+            <SectionTitle>Foto dei progressi</SectionTitle>
+            <Card onClick={() => nav.push(<BeforeAfter />)}>
+              <div className="flex items-center gap-3">
+                {shots.length ? (
+                  <span className="flex shrink-0 gap-1">
+                    {[shots[0], shots[shots.length - 1]].slice(0, shots.length > 1 ? 2 : 1).map((x) => (
+                      <Media key={x.id} id={x.photos![0]} className="h-14 w-11 rounded-xl" />
+                    ))}
+                  </span>
+                ) : (
+                  <Tile icon={Images} color="#d65cff" size={40} />
+                )}
+                <div className="min-w-0 flex-1">
+                  <div className="text-[15px] font-semibold">Prima e ora</div>
+                  <div className="text-[12.5px] text-mute">{shots.length > 1 ? `${shots.length} registrazioni con foto` : 'Aggiungi foto alle misurazioni per confrontarle'}</div>
+                </div>
+                <ChevronRight size={18} className="text-dim" />
+              </div>
+            </Card>
+        </>
+      ),
+    },
+    {
+      id: 'simmetria',
+      label: 'Simmetria',
+      node: (
+        <>
+            {/* simmetria */}
+            <SectionTitle>Simmetria</SectionTitle>
+            <Card className={pairs.length ? '!py-1' : ''}>
+              {!pairs.length && (
+                <div className="flex items-start gap-3">
+                  <Tile icon={ArrowLeftRight} color="#22c3a6" size={32} />
+                  <div className="text-[13px] leading-snug text-mute">Per confrontare i due lati registra le circonferenze «destra e sinistra», oppure indica il lato nelle serie eseguite con un arto alla volta.</div>
+                </div>
+              )}
+              {pairs.map((p, i) => {
+                const state = p.diff < 4 ? { l: 'Equilibrato', c: '#2fd27a' } : p.diff < 10 ? { l: 'Lieve differenza', c: '#ffa53d' } : { l: 'Squilibrio', c: '#ff5a5f' }
+                const max = Math.max(p.sx, p.dx)
+                return (
+                  <div key={p.label + p.unit} className={cx('py-2.5', i > 0 && 'border-t border-line')}>
+                    <div className="mb-1.5 flex items-center justify-between gap-2">
+                      <span className="truncate text-[13.5px] font-semibold">
+                        {p.label} <span className="font-normal text-dim">{p.unit === 'kg' ? '· massimale stimato' : ''}</span>
+                      </span>
+                      <span className="num shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-semibold" style={{ background: state.c + '26', color: state.c }}>
+                        {state.l} · {fmtN(p.diff, 1)}%
+                      </span>
+                    </div>
+                    {(['sx', 'dx'] as const).map((s) => (
+                      <div key={s} className="num flex items-center gap-2 text-[11.5px] text-mute">
+                        <span className="w-5">{s === 'sx' ? 'Sx' : 'Dx'}</span>
+                        <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-s3">
+                          <span className="block h-full rounded-full bg-accent" style={{ width: `${(p[s] / max) * 100}%` }} />
+                        </span>
+                        <span className="w-16 text-right">
+                          {fmtN(p[s], 1)} {p.unit}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                )
+              })}
+            </Card>
+        </>
+      ),
+    },
+    {
+      id: 'composizione',
+      label: 'Composizione',
+      node: (
+        <>
+            {/* composizione */}
+            <SectionTitle action="Inserisci" onAction={() => setCOpen(true)}>
+              Composizione
+            </SectionTitle>
+            <div className="grid grid-cols-2 gap-2">
+              {comp.map((c) => (
+                <Card key={c.l} className="!p-3.5">
+                  <div className="flex items-center justify-between">
+                    <Tile icon={c.i} color={c.c} size={24} />
+                    {c.s && (
+                      <span className="rounded-full px-2 py-0.5 text-[10.5px] font-semibold" style={{ background: c.s.color + '26', color: c.s.color }}>
+                        {c.s.label}
+                      </span>
+                    )}
+                  </div>
+                  <div className="num mt-2 text-[20px] font-semibold">{c.v}</div>
+                  <div className="text-[12px] text-mute">{c.l}</div>
+                </Card>
+              ))}
+            </div>
 
+            <div className="mt-2 px-1 text-[11.5px] leading-snug text-dim">Il BMI si calcola solo da peso e altezza; l’etichetta considera anche vita e massa grassa.</div>
+        </>
+      ),
+    },
+    {
+      id: 'registrazioni',
+      label: 'Registrazioni',
+      node: (
+        <>
+            {/* storico */}
+            <SectionTitle>Registrazioni</SectionTitle>
+            <Card className="!py-1">
+              {rows.slice(0, shown).map((e, i) => {
+                const n = Object.keys(e.m).length
+                return (
+                  <button key={e.id} onClick={() => nav.push(<BodyDetail id={e.id} />)} className={cx('press flex w-full items-center gap-3 py-2.5 text-left', i > 0 && 'border-t border-line')}>
+                    {e.photos?.length ? (
+                      <Media id={e.photos[0]} className="h-11 w-9 shrink-0 rounded-lg" />
+                    ) : (
+                      <span className="flex h-11 w-9 shrink-0 items-center justify-center rounded-lg bg-s3 text-mute">
+                        <Scale size={16} />
+                      </span>
+                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[14px] font-medium">{fmtDay(e.date)}</div>
+                      <div className="num truncate text-[12px] text-mute">
+                        {[e.weight && `${fmtN(e.weight, 1)} kg`, e.bf && `${fmtN(e.bf, 1)}%`, e.comp && Object.keys(e.comp).length > 0 && 'Composizione', n > 0 && (n === 1 ? '1 misura' : `${n} misure`), e.photos?.length && 'Foto']
+                          .filter(Boolean)
+                          .join(' · ')}
+                      </div>
+                    </div>
+                    <ChevronRight size={16} className="shrink-0 text-dim" />
+                  </button>
+                )
+              })}
+              {!body.length && <div className="py-6 text-center text-[14px] text-mute">Nessuna misurazione</div>}
+            </Card>
+            {rows.length > shown && (
+              <Btn variant="dark" className="mt-3 w-full !h-11" onClick={() => setShown((n) => n + PAGE)}>
+                Carica altro
+              </Btn>
+            )}
+        </>
+      ),
+    },
+  ])
+
+  return (
+    <div className="px-5">
+      <BigTitle right={layout.button}>Corpo</BigTitle>
+
+      {layout.sections}
       <div className="h-16" />
       <div className="pointer-events-none fixed inset-x-0 z-[31] mx-auto flex max-w-[480px] justify-end px-5" style={{ bottom: `calc(${active ? 128 : 76}px + var(--sab))` }}>
         <button
@@ -850,6 +918,7 @@ export default function Body() {
         </button>
       </div>
 
+      {layout.sheet}
       <WeightSheet measures open={mOpen} onClose={() => setMOpen(false)} />
       <WeightSheet open={wOpen} onClose={() => setWOpen(false)} />
       <CompSheet open={cOpen} onClose={() => setCOpen(false)} />

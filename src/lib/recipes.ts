@@ -14,7 +14,7 @@ import type { Food, Nutr, Profile } from './types'
 
 export { ingredient, matchIt, type Ingredient }
 export { failText, RecipeError, siteOf, SITE_LIST, SITE_NAMES, SITES, type RecipeFail, type Site } from './recipeSites'
-export { warmIndex } from './recipeIndex'
+export { indexReady, warmIndex } from './recipeIndex'
 
 export const MAX_SERVINGS = 12
 
@@ -280,7 +280,7 @@ export const searchSites = (q: string, seed?: string) =>
     if (!ok.length) throw (lists[0] as PromiseRejectedResult).reason
     // se un sito non ha risposto, la prossima volta si riprova
     if (ok.length < lists.length) setTimeout(() => searches.delete(`${seed ?? ''}|${norm(q)}`))
-    return interleave(ok, 36)
+    return interleave(ok, 60)
   })
 export const loadRecipe = (url: string) =>
   memo(pages, url, async () => {
@@ -338,10 +338,12 @@ export function allowed(r: Recipe, profile: Profile, tastes: Tastes | null) {
   return true
 }
 
-/** scarto immediato dal solo nome, prima di aprire la ricetta */
-const nameAllowed = (h: Hit, tastes: Tastes | null) => {
+/** scarto immediato dal solo nome, prima di aprire la ricetta: cibi non graditi e, se indicata, dieta */
+const nameAllowed = (h: Hit, tastes: Tastes | null, diet?: Profile['diet']) => {
   const words = new Set(stems(h.name))
-  return !(tastes?.dislikes ?? []).some((d) => mentions(words, d))
+  if ((tastes?.dislikes ?? []).some((d) => mentions(words, d))) return false
+  if (!diet || diet === 'onnivora') return true
+  return !MEAT_WORDS.test(h.name) && !((diet === 'vegetariana' || diet === 'vegana') && FISH_WORDS.test(h.name))
 }
 
 /** cosa cercare sul sito per i gusti indicati */
@@ -351,24 +353,83 @@ export function tasteQueries(tastes: Tastes | null) {
   return [...new Set([...foods, ...cuisines].filter(Boolean))]
 }
 
-/** proposte in base ai gusti, diverse ogni giorno */
-export async function suggestions(tastes: Tastes | null, day: string, n = 10): Promise<Hit[]> {
+/** ricerche fatte anche al di fuori dei gusti, per variare le proposte */
+const GENERAL = ['pasta', 'risotto', 'pollo', 'pesce', 'verdure', 'zuppa', 'insalata', 'legumi', 'uova', 'torta salata', 'patate', 'polpette', 'zucchine', 'gnocchi', 'dolci', 'secondi veloci']
+
+/** le prime seguono i gusti, poi una dei gusti e una diversa */
+function blend(liked: Hit[], rest: Hit[]) {
+  const out = liked.slice(0, 4)
+  for (let i = out.length, j = 0; i < liked.length || j < rest.length; i++, j++) {
+    if (i < liked.length) out.push(liked[i])
+    if (j < rest.length) out.push(rest[j])
+  }
+  return out
+}
+
+/** proposte del giorno: prima quelle dei gusti, poi mescolate ad altre; i nomi con cose non gradite sono esclusi */
+export async function suggestions(tastes: Tastes | null, profile: Profile, day: string): Promise<Hit[]> {
   let seed = [...day].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 2147483647, 7)
   const rnd = () => (seed = (seed * 48271) % 2147483647) / 2147483647
-  const mine = tasteQueries(tastes)
-  const queries = (mine.length ? mine : ['pasta', 'secondi veloci', 'verdure', 'dolci veloci'])
-    .map((q) => ({ q, s: rnd() }))
-    .sort((a, b) => a.s - b.s)
-    .slice(0, 3)
-    .map((x) => x.q)
-  const lists = await Promise.allSettled(queries.map((q) => searchSites(q, day)))
-  const ok = lists.flatMap((l) => (l.status === 'fulfilled' ? [l.value.filter((h) => nameAllowed(h, tastes))] : []))
-  if (!ok.length) throw (lists[0] as PromiseRejectedResult).reason
-  return interleave(ok, n)
+  const some = (list: string[], n: number) =>
+    list
+      .map((q) => ({ q, s: rnd() }))
+      .sort((a, b) => a.s - b.s)
+      .slice(0, n)
+      .map((x) => x.q)
+  const mine = some(tasteQueries(tastes), 4)
+  // fuori dai gusti non si cercano cose non gradite o escluse dalla dieta
+  const usable = GENERAL.filter((q) => !mine.includes(q) && nameAllowed({ url: '', name: q, image: '' }, tastes, profile.diet))
+  const queries = [...mine, ...some(usable, mine.length ? 3 : 6)]
+  const results: PromiseSettledResult<Hit[]>[] = []
+  await pool(
+    queries.map((q, i) => ({ q, i })),
+    3,
+    async ({ q, i }) => {
+      results[i] = (await Promise.allSettled([searchSites(q, day)]))[0]
+    },
+  )
+  const lists = (from: number, to: number) => results.slice(from, to).flatMap((l) => (l.status === 'fulfilled' ? [l.value.filter((h) => nameAllowed(h, tastes, profile.diet))] : []))
+  if (results.every((l) => l.status === 'rejected')) throw (results[0] as PromiseRejectedResult).reason
+  const liked = interleave(lists(0, mine.length), 48)
+  const seen = new Set(liked.map((h) => h.url))
+  const rest = interleave(lists(mine.length, results.length), 96).filter((h) => !seen.has(h.url))
+  return blend(liked, rest).slice(0, 96)
+}
+
+/** profilo o gusti escludono qualcosa: delle proposte vanno controllati anche gli ingredienti */
+export const hasLimits = (profile: Profile, tastes: Tastes | null) => !!(tastes?.dislikes.length || profile.avoid?.length || (profile.diet && profile.diet !== 'onnivora'))
+
+/**
+ * Apre le ricette in ordine, poche alla volta, finché `enough` dice che bastano; di ciascuna dice se è adatta.
+ * Una ricetta che non si riesce a leggere si scarta: non si sa cosa contiene.
+ */
+export async function checkHits(hits: Hit[], profile: Profile, tastes: Tastes | null, onResult: (url: string, ok: boolean) => void, enough: () => boolean) {
+  let next = 0
+  let read = 0
+  let failed = 0
+  let error: unknown
+  await Promise.all(
+    [0, 1, 2].map(async () => {
+      // se non si legge nemmeno una pagina si smette: manca la rete o i siti non rispondono
+      while (next < hits.length && !enough() && (read || failed < 6)) {
+        const h = hits[next++]
+        try {
+          const r = await loadRecipe(h.url)
+          read++
+          onResult(h.url, allowed(r, profile, tastes))
+        } catch (e) {
+          failed++
+          error = e
+          onResult(h.url, false)
+        }
+      }
+    }),
+  )
+  if (!read && failed >= 6) throw error
 }
 
 export async function searchByName(q: string, tastes: Tastes | null) {
-  return (await searchSites(q)).filter((h) => nameAllowed(h, tastes)).slice(0, 30)
+  return (await searchSites(q)).filter((h) => nameAllowed(h, tastes)).slice(0, 60)
 }
 
 /* ---------- dispensa ---------- */
@@ -451,7 +512,7 @@ export interface SearchResult {
 }
 
 /**
- * Cerca sul sito gli alimenti della dispensa (prima quelli in scadenza), apre al massimo 12 ricette
+ * Cerca sul sito gli alimenti della dispensa (prima quelli in scadenza), apre al massimo 24 ricette
  * e tiene quelle che rispettano i limiti. `onUpdate` riceve i risultati man mano che arrivano.
  */
 export async function searchWithPantry(k: Kitchen, profile: Profile, tastes: Tastes | null, onUpdate: (r: SearchResult) => void): Promise<SearchResult> {
@@ -466,7 +527,7 @@ export async function searchWithPantry(k: Kitchen, profile: Profile, tastes: Tas
   const liked = tasteQueries(tastes)
   const score = (m: Match) => m.soon * 12 + m.used * 5 - m.missing.length * 2 + liked.filter((q) => mentions(new Set(stems(m.recipe.name)), q)).length * 4
   let failed = 0
-  const hits = interleave(ok, 12)
+  const hits = interleave(ok, 24)
   await pool(hits, 3, async (h) => {
     let r: Recipe
     try {

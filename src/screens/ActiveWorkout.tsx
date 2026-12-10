@@ -1,9 +1,12 @@
-import { Flag, Check, ChevronDown, MoreHorizontal, Pause, Play, Plus, Sun, Timer, Trash2, Trophy, X } from 'lucide-react'
+import { Flag, Check, ChevronDown, MoreHorizontal, Pause, Play, Plus, Square, Sun, Timer, Trash2, Trophy, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNav } from '../nav'
-import { lastSetsFor, makeSet, useStore } from '../store'
+import { currentWeight, lastRestFor, lastSetsFor, makeSet, stopSet, useStore } from '../store'
 import { exName, MUSCLE_IT, useExDB } from '../lib/exercises'
-import { activeMs, fmtDur, fmtN, uid, wSets, wVolume } from '../lib/calc'
+import { fmtSec, kindOf, startingSets, type Measure } from '../lib/measure'
+import { activeMs, fmtDur, fmtN, uid } from '../lib/calc'
+import WorkoutStats from '../ui/WorkoutStats'
+import Sortable, { moved } from '../ui/Sortable'
 import { bestsOf, e1rm, historyBests, isWorkSet, SET_TYPE_UI, type Bests } from '../lib/training'
 import { playSound } from '../lib/sound'
 import { SwipeRow } from '../ui/extras'
@@ -11,8 +14,9 @@ import { confirmDelete } from '../ui/confirm'
 import type { SetType, WExercise, WSet } from '../lib/types'
 import { success, tap, thud } from '../lib/native'
 import { Btn, cx, NumInput, Sheet } from '../ui/kit'
+import TimeInput from '../ui/TimeInput'
 import { ExThumb } from '../ui/exercise'
-import { RestRow } from '../ui/RestPicker'
+import { ExerciseRest } from '../ui/RestPicker'
 import { cancelRestEnd, scheduleRestEnd } from '../lib/notify'
 import IntervalTimer, { TimerChip } from '../ui/IntervalTimer'
 import ExercisePicker from './ExercisePicker'
@@ -22,6 +26,27 @@ import WorkoutDetail from './WorkoutDetail'
 const TYPE_LABEL = SET_TYPE_UI
 
 const RPE = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10]
+
+/** colonne della tabella delle serie: serie, precedente, valori, cronometro, spunta */
+const COLS: Record<Measure, string> = {
+  reps: 'grid-cols-[34px_1fr_64px_56px_40px] gap-x-2',
+  time: 'grid-cols-[34px_1fr_76px_36px_40px] gap-x-2',
+  load: 'grid-cols-[30px_1fr_54px_66px_34px_36px] gap-x-1.5',
+  distance: 'grid-cols-[30px_1fr_54px_66px_34px_36px] gap-x-1.5',
+}
+const BIG_COLS: Record<Measure, string> = {
+  reps: 'grid-cols-[48px_1fr_1fr_60px] gap-x-2',
+  time: 'grid-cols-[48px_1fr_60px_60px] gap-x-2',
+  load: 'grid-cols-[40px_1fr_1fr_52px_52px] gap-x-1.5',
+  distance: 'grid-cols-[40px_1fr_1fr_52px_52px] gap-x-1.5',
+}
+
+/** la serie dell'ultima volta, in breve (la colonna è stretta) */
+function prevText(measure: Measure, p?: WSet) {
+  if (!p) return '—'
+  if (measure === 'reps') return `${fmtN(p.kg ?? 0, 1)} × ${p.reps}`
+  return p.sec ? fmtSec(p.sec) : p.km ? `${fmtN(p.km, 2)} km` : '—'
+}
 
 /** secondi che mancano alla fine del recupero */
 const left = (end: number) => Math.max(0, Math.ceil((end - Date.now()) / 1000))
@@ -41,7 +66,8 @@ export default function ActiveWorkout() {
   const active = useStore((s) => s.active)
   const workouts = useStore((s) => s.workouts)
   const restSec = useStore((s) => s.restSec)
-  const { updateActive, finishWorkout, discardWorkout, setRest } = useStore.getState()
+  const weight = useStore((s) => currentWeight(s.body, s.profile))
+  const { updateActive, finishWorkout, discardWorkout } = useStore.getState()
   const byId = useExDB((s) => s.byId)
   const [restEnd, setRestEnd] = useState<number | null>(null)
   const [restTotal, setRestTotal] = useState(restSec)
@@ -87,6 +113,18 @@ export default function ActiveWorkout() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [paused])
+
+  // il cronometro della serie ha raggiunto il tempo previsto: suono e vibrazione
+  const running = active?.exercises.flatMap((e) => e.sets).find((s) => s.t0 != null)
+  const goalAt = running?.sec && !paused ? running.t0! + running.sec * 1000 : null
+  useEffect(() => {
+    if (!goalAt || goalAt <= Date.now()) return
+    const t = setTimeout(() => {
+      success()
+      playSound('rest')
+    }, goalAt - Date.now())
+    return () => clearTimeout(t)
+  }, [goalAt])
 
   // serie che battono un record (stessi criteri del salvataggio): mostrano il trofeo giallo
   const prSets = useMemo(() => {
@@ -151,20 +189,68 @@ export default function ActiveWorkout() {
   const upSet = (exId: string, setId: string, patch: Partial<WSet>) =>
     upEx(exId, (e) => ({ ...e, sets: e.sets.map((s) => (s.id === setId ? { ...s, ...patch } : s)) }))
 
+  /** la serie è appena finita: suono, vibrazione e recupero dell'esercizio (non dopo una distanza) */
+  const afterSet = (e: WExercise, measure: Measure) => {
+    soundRef.current = 'set'
+    thud()
+    if (measure === 'distance') return
+    const rest = e.rest ?? restSec
+    if (rest <= 0) return setRestEnd(null)
+    setRestTotal(rest)
+    setRestEnd(Date.now() + rest * 1000)
+  }
+
+  /** recupero scelto per un esercizio: lo ricorda anche la routine da cui si è partiti */
+  const setExRest = (e: WExercise, rest?: number) => {
+    upEx(e.id, (x) => ({ ...x, rest }))
+    const st = useStore.getState()
+    const r = st.routines.find((x) => x.id === active.routineId)
+    if (r?.exercises.some((x) => x.exId === e.exId)) st.saveRoutine({ ...r, exercises: r.exercises.map((x) => (x.exId === e.exId ? { ...x, rest } : x)) })
+  }
+
   const toggleDone = (e: WExercise, s: WSet, prev?: WSet) => {
+    const measure = kindOf(e.exId).measure
+    if (s.t0 != null) return stopWatch(e, s, prev)
     if (!s.done) {
       const kg = s.kg ?? prev?.kg ?? 0
-      const reps = s.reps ?? prev?.reps ?? null
-      if (reps == null) return
-      upSet(e.id, s.id, { done: true, kg, reps, at: Date.now() })
-      soundRef.current = 'set'
-      thud()
-      setRestTotal(restSec)
-      setRestEnd(Date.now() + restSec * 1000)
+      if (measure === 'reps') {
+        const reps = s.reps ?? prev?.reps ?? null
+        if (reps == null) return
+        upSet(e.id, s.id, { done: true, kg, reps, at: Date.now() })
+      } else {
+        const sec = s.sec ?? prev?.sec ?? null
+        const km = measure === 'distance' ? (s.km ?? prev?.km ?? null) : null
+        if (!sec && !km) return
+        upSet(e.id, s.id, { done: true, kg: measure === 'load' ? kg : null, sec, km, at: Date.now() })
+      }
+      afterSet(e, measure)
     } else {
       upSet(e.id, s.id, { done: false, at: undefined })
       tap()
     }
+  }
+
+  /** cronometro della singola serie: ne conta una alla volta */
+  const startWatch = (s: WSet) => {
+    if (paused) return
+    const now = Date.now()
+    updateActive((w) => ({
+      ...w,
+      exercises: w.exercises.map((x) => ({ ...x, sets: x.sets.map((y) => (y.id === s.id ? { ...y, t0: now, done: false, at: undefined } : stopSet(y, now))) })),
+    }))
+    setRestEnd(null)
+    thud()
+  }
+  function stopWatch(e: WExercise, s: WSet, prev?: WSet) {
+    const measure = kindOf(e.exId).measure
+    const done = stopSet(s, active?.pausedAt ?? Date.now())
+    upSet(e.id, s.id, {
+      ...done,
+      t0: undefined,
+      kg: measure === 'load' ? (s.kg ?? prev?.kg ?? 0) : null,
+      km: measure === 'distance' ? (s.km ?? prev?.km ?? null) : null,
+    })
+    afterSet(e, measure)
   }
 
   const addExercises = (ids: string[]) =>
@@ -174,8 +260,8 @@ export default function ActiveWorkout() {
         ...w.exercises,
         ...ids.map((exId) => {
           const prev = lastSetsFor(workouts, exId)
-          const n = Math.max(3, prev?.length ?? 0)
-          return { id: uid(), exId, sets: Array.from({ length: n }, () => makeSet()) }
+          const n = Math.max(startingSets(kindOf(exId)), prev?.length ?? 0)
+          return { id: uid(), exId, rest: lastRestFor(workouts, exId), sets: Array.from({ length: n }, () => makeSet()) }
         }),
       ],
     }))
@@ -190,7 +276,8 @@ export default function ActiveWorkout() {
     }
   }
 
-  const doneSets = active.exercises.reduce((a, e) => a + e.sets.filter((s) => s.done).length, 0)
+  // un cronometro acceso conta: alla fine si ferma e la serie si salva
+  const doneSets = active.exercises.reduce((a, e) => a + e.sets.filter((s) => s.done || s.t0 != null).length, 0)
 
   // la prossima serie da completare, per il pulsante grande in basso
   const next = (() => {
@@ -201,7 +288,7 @@ export default function ActiveWorkout() {
     return null
   })()
   const nextReps = next ? (next.s.reps ?? next.prev?.reps ?? null) : null
-  const cols = big ? 'grid-cols-[48px_1fr_1fr_60px]' : 'grid-cols-[34px_1fr_64px_56px_40px]'
+  const nextTimed = next ? kindOf(next.e.exId).measure !== 'reps' : false
 
   return (
     <div className={cx('min-h-full pb-40', big && 'big-mode')}>
@@ -248,20 +335,7 @@ export default function ActiveWorkout() {
             Fine
           </button>
         </div>
-        <div className="grid grid-cols-3 border-b border-line px-5 pb-3 text-center">
-          <div>
-            <div className="num text-[16px] font-semibold">{fmtN(wVolume(active))}</div>
-            <div className="text-[11px] text-mute">Volume (kg)</div>
-          </div>
-          <div>
-            <div className="num text-[16px] font-semibold">{wSets(active)}</div>
-            <div className="text-[11px] text-mute">Serie</div>
-          </div>
-          <div>
-            <div className="num text-[16px] font-semibold">{active.exercises.length}</div>
-            <div className="text-[11px] text-mute">Esercizi</div>
-          </div>
-        </div>
+        <WorkoutStats w={active} byId={byId} weightKg={weight} />
       </div>
 
       <div className="px-4">
@@ -283,13 +357,23 @@ export default function ActiveWorkout() {
 
         <TimerChip onOpen={() => setTimerOpen(true)} className="mt-2" />
 
-        {active.exercises.map((e) => {
+        <Sortable
+          items={active.exercises}
+          keyOf={(e) => e.id}
+          onReorder={(from, to) => updateActive((w) => ({ ...w, exercises: moved(w.exercises, from, to) }))}
+          className="mt-4 flex flex-col gap-4"
+        >
+        {(e, _, { compact, lifted, handle }) => {
           const ex = byId[e.exId]
           const prev = lastSetsFor(workouts, e.exId)
+          const measure = kindOf(e.exId).measure
+          const cols = big ? BIG_COLS[measure] : COLS[measure]
+          const inputCls = cx('w-full min-w-0 rounded-lg !bg-s3 text-center font-semibold focus:!bg-white/15', big ? (measure === 'reps' ? 'h-14 text-[24px]' : 'h-14 text-[20px]') : 'h-9 text-[15px]')
           let n = 0
           return (
-            <div key={e.id} className="big-card mt-4 rounded-3xl bg-s2 p-3">
-              <div className="flex items-center gap-3">
+            <div className={cx('big-card rounded-3xl bg-s2 p-3', lifted && 'shadow-2xl ring-1 ring-accent')}>
+              {/* tenendo premuta l'intestazione l'esercizio si sposta */}
+              <div className="flex items-center gap-3" {...handle()}>
                 <button onClick={() => nav.push(<ExerciseDetail id={e.exId} />)} className="press">
                   <ExThumb ex={ex} size={44} />
                 </button>
@@ -302,11 +386,19 @@ export default function ActiveWorkout() {
                 </button>
               </div>
 
-              <div className={cx('mt-3 grid items-center gap-x-2 px-1 text-[11px] font-medium text-dim uppercase', cols)}>
+              {!compact && (
+              <>
+              <div className="mt-1.5 px-1">
+                <ExerciseRest value={e.rest} fallback={restSec} onChange={(v) => setExRest(e, v)} />
+              </div>
+
+              <div className={cx('mt-1.5 grid items-center px-1 text-[11px] font-medium text-dim uppercase', cols)}>
                 <span className="text-center">Serie</span>
                 {!big && <span>Prec.</span>}
-                <span className="text-center">kg</span>
-                <span className="text-center">Rip</span>
+                {(measure === 'reps' || measure === 'load') && <span className="text-center">kg</span>}
+                {measure === 'distance' && <span className="text-center">km</span>}
+                <span className="text-center">{measure === 'reps' ? 'Rip' : 'Tempo'}</span>
+                {measure !== 'reps' && <span />}
                 <span />
               </div>
               {e.sets.map((s, i) => {
@@ -322,7 +414,7 @@ export default function ActiveWorkout() {
                     }}
                   >
                   <div
-                    className={cx('grid items-center gap-x-2 rounded-xl px-1 py-1 transition-colors', cols, s.done && 'bg-up/12')}
+                    className={cx('grid items-center rounded-xl px-1 py-1 transition-colors', cols, s.done && 'bg-up/12')}
                   >
                     <button
                       onClick={() => setSetMenu({ ex: e.id, set: s.id })}
@@ -337,28 +429,51 @@ export default function ActiveWorkout() {
                       )}
                       {prSets.has(s.id) && <Trophy key="pr" size={13} className="trophy-in absolute -top-1 -right-1.5 text-[#ffd60a]" fill="currentColor" />}
                     </button>
-                    {!big && <span className="num truncate text-[13px] text-dim">{p ? `${fmtN(p.kg ?? 0, 1)} × ${p.reps}` : '—'}</span>}
-                    <NumInput
-                      optional
-                      value={s.kg}
-                      placeholder={p?.kg != null ? String(p.kg) : '0'}
-                      onChange={(kg) => upSet(e.id, s.id, { kg })}
-                      className={cx('w-full rounded-lg !bg-s3 text-center font-semibold focus:!bg-white/15', big ? 'h-14 text-[24px]' : 'h-9 text-[15px]')}
-                    />
-                    <NumInput
-                      optional
-                      int
-                      value={s.reps}
-                      placeholder={p?.reps != null ? String(p.reps) : '0'}
-                      onChange={(reps) => upSet(e.id, s.id, { reps })}
-                      className={cx('w-full rounded-lg !bg-s3 text-center font-semibold focus:!bg-white/15', big ? 'h-14 text-[24px]' : 'h-9 text-[15px]')}
-                    />
+                    {!big && <span className="num truncate text-[13px] text-dim">{prevText(measure, p)}</span>}
+                    {(measure === 'reps' || measure === 'load') && (
+                      <NumInput optional value={s.kg} placeholder={p?.kg != null ? String(p.kg) : '0'} onChange={(kg) => upSet(e.id, s.id, { kg })} className={inputCls} />
+                    )}
+                    {measure === 'reps' && (
+                      <NumInput optional int value={s.reps} placeholder={p?.reps != null ? String(p.reps) : '0'} onChange={(reps) => upSet(e.id, s.id, { reps })} className={inputCls} />
+                    )}
+                    {measure === 'distance' && (
+                      <NumInput optional value={s.km} placeholder={p?.km != null ? String(p.km) : '0'} onChange={(km) => upSet(e.id, s.id, { km })} className={inputCls} />
+                    )}
+                    {measure !== 'reps' &&
+                      (s.t0 != null ? (
+                        <div className={cx('num flex w-full items-center justify-center rounded-lg bg-accent font-bold text-on-accent', big ? 'h-14 text-[20px]' : 'h-9 text-[15px]')}>
+                          <Live>
+                            {() => {
+                              const sec = Math.max(0, Math.floor(((active.pausedAt ?? Date.now()) - s.t0!) / 1000))
+                              return <span className={s.sec && sec >= s.sec ? 'underline underline-offset-4' : ''}>{fmtSec(sec)}</span>
+                            }}
+                          </Live>
+                        </div>
+                      ) : (
+                        <TimeInput
+                          value={s.sec}
+                          unit={measure === 'distance' ? 'min' : 'sec'}
+                          placeholder={p?.sec ? fmtSec(p.sec) : '0:00'}
+                          label={`Tempo della serie ${i + 1}`}
+                          onChange={(sec) => upSet(e.id, s.id, { sec })}
+                          className={cx(inputCls, 'num outline-none')}
+                        />
+                      ))}
+                    {measure !== 'reps' && (
+                      <button
+                        onClick={() => (s.t0 != null ? stopWatch(e, s, p) : startWatch(s))}
+                        aria-label={s.t0 != null ? 'Ferma il cronometro' : 'Avvia il cronometro'}
+                        className={cx('press flex items-center justify-center justify-self-center rounded-full', big ? 'h-14 w-full rounded-lg' : 'h-9 w-9', s.t0 != null ? 'bg-down text-[#fff]' : 'bg-s3')}
+                      >
+                        {s.t0 != null ? <Square size={big ? 22 : 14} fill="currentColor" /> : <Play size={big ? 24 : 15} fill="currentColor" />}
+                      </button>
+                    )}
                     <button
                       onClick={() => toggleDone(e, s, p)}
                       aria-label={s.done ? 'Segna come da fare' : 'Completa la serie'}
                       className={cx(
                         'flex items-center justify-center justify-self-end rounded-lg transition-colors',
-                        big ? 'h-14 w-[60px]' : 'h-9 w-9',
+                        big ? 'h-14 w-full' : 'h-9 w-9',
                         s.done ? 'bg-up text-black' : 'bg-s3 text-dim',
                       )}
                     >
@@ -372,15 +487,18 @@ export default function ActiveWorkout() {
                 onClick={() => {
                   tap()
                   const lastS = e.sets[e.sets.length - 1]
-                  upEx(e.id, (x) => ({ ...x, sets: [...x.sets, makeSet(lastS?.kg ?? null, lastS?.reps ?? null)] }))
+                  upEx(e.id, (x) => ({ ...x, sets: [...x.sets, { ...makeSet(lastS?.kg ?? null, lastS?.reps ?? null), sec: lastS?.sec ?? null, km: lastS?.km ?? null }] }))
                 }}
                 className={cx('press mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl bg-s3 font-semibold', big ? 'py-4 text-[17px]' : 'py-2.5 text-[13px]')}
               >
                 <Plus size={big ? 22 : 16} /> Serie
               </button>
+              </>
+              )}
             </div>
           )
-        })}
+        }}
+        </Sortable>
 
         <Btn
           variant="dark"
@@ -453,16 +571,30 @@ export default function ActiveWorkout() {
       {big && !paused && restEnd == null && next && (
         <div className="pb-safe fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[480px] px-4 pb-4">
           <button
-            disabled={nextReps == null}
-            onClick={() => toggleDone(next.e, next.s, next.prev)}
+            disabled={!nextTimed && nextReps == null}
+            onClick={() => (!nextTimed ? toggleDone(next.e, next.s, next.prev) : next.s.t0 != null ? stopWatch(next.e, next.s, next.prev) : startWatch(next.s))}
             className="press flex min-h-[76px] w-full items-center gap-3 rounded-3xl bg-accent px-5 py-3 text-left text-on-accent shadow-2xl disabled:opacity-60"
           >
-            <Check size={30} strokeWidth={3} className="shrink-0" />
+            {!nextTimed ? (
+              <Check size={30} strokeWidth={3} className="shrink-0" />
+            ) : next.s.t0 != null ? (
+              <Square size={28} fill="currentColor" className="shrink-0" />
+            ) : (
+              <Play size={30} fill="currentColor" className="shrink-0" />
+            )}
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[18px] font-bold">{nextReps == null ? 'Inserisci le ripetizioni' : `Completa la serie ${next.i + 1}`}</span>
+              <span className="block truncate text-[18px] font-bold">
+                {nextTimed
+                  ? next.s.t0 != null
+                    ? 'Ferma il cronometro'
+                    : `Avvia il tempo della serie ${next.i + 1}`
+                  : nextReps == null
+                    ? 'Inserisci le ripetizioni'
+                    : `Completa la serie ${next.i + 1}`}
+              </span>
               <span className="num block truncate text-[14px] font-semibold opacity-70">
                 {exName(byId[next.e.exId])}
-                {nextReps != null && ` · ${fmtN(next.s.kg ?? next.prev?.kg ?? 0, 1)} kg × ${nextReps}`}
+                {!nextTimed && nextReps != null && ` · ${fmtN(next.s.kg ?? next.prev?.kg ?? 0, 1)} kg × ${nextReps}`}
               </span>
             </span>
           </button>
@@ -557,9 +689,6 @@ export default function ActiveWorkout() {
 
       {/* menu esercizio */}
       <Sheet open={!!exMenu} onClose={() => setExMenu(null)} title="Esercizio">
-        <div className="mb-4">
-          <RestRow value={restSec} onChange={setRest} />
-        </div>
         <button
           onClick={() => {
             const id = exMenu

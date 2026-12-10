@@ -1,18 +1,20 @@
-import { Check, Plus, Search } from 'lucide-react'
+import { Check, HeartPulse, Plus, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useNav } from '../nav'
-import { CATEGORIES, EX_CATS, EX_CAT_COLOR, MUSCLE_COLOR, MUSCLE_IT, exCategory, exName, searchEx, useExDB, type ExCat } from '../lib/exercises'
+import { CATEGORIES, EX_CATS, EX_CAT_COLOR, EX_ZONES, MUSCLE_COLOR, MUSCLE_IT, exCategory, exName, exZone, searchEx, useExDB, type ExCat } from '../lib/exercises'
 import { MUSCLES as HEAT_MUSCLES, type PrimaryMuscle } from '../lib/muscles'
 import { uid } from '../lib/calc'
-import { Btn, Chips, cx, Header, Sheet } from '../ui/kit'
+import { kindFor, MEASURE_LABEL, type Measure } from '../lib/measure'
+import { Btn, Chips, cx, Header, MultiChips, Sheet } from '../ui/kit'
 import { ExThumb } from '../ui/exercise'
 import { CAT_ICON, EQUIPMENT_ICON } from '../ui/exercise-icons'
 import type { Exercise } from '../lib/types'
 import ExerciseDetail from './ExerciseDetail'
 
-const MUSCLES: PrimaryMuscle[] = [...HEAT_MUSCLES, 'cardio']
-/** il corpo libero e il cardio sono già categorie: non si ripetono tra gli attrezzi */
-const TOOLS = CATEGORIES.filter((c) => c !== 'Corpo libero' && c !== 'Cardio')
+/** cardio per primo: non ha un muscolo */
+const MUSCLES: PrimaryMuscle[] = ['cardio', ...HEAT_MUSCLES]
+/** il cardio si sceglie tra le zone: non si ripete tra gli attrezzi */
+const TOOLS = ['Corpo libero', ...CATEGORIES.filter((c) => c !== 'Corpo libero' && c !== 'Cardio')]
 /** quanti esercizi mostra ogni categoria quando si sfoglia senza filtri */
 const PREVIEW = 4
 
@@ -20,18 +22,27 @@ export default function ExercisePicker({ onPick, browse }: { onPick?: (ids: stri
   const nav = useNav()
   const { list, loaded, addCustom } = useExDB()
   const [q, setQ] = useState('')
-  const [cat, setCat] = useState<ExCat | null>(null)
-  const [equip, setEquip] = useState<string | null>(null)
+  const [zones, setZones] = useState<ExCat[]>([])
+  const [tools, setTools] = useState<string[]>([])
+  const filtered = zones.length + tools.length > 0
   const [sel, setSel] = useState<string[]>([])
   const [limit, setLimit] = useState(60)
   const [newOpen, setNewOpen] = useState(false)
 
-  const res = useMemo(() => searchEx(list, q, cat ?? undefined, equip ?? undefined), [list, q, cat, equip])
-  // senza ricerca né categoria scelta l'elenco è diviso per categoria
+  const res = useMemo(() => searchEx(list, q, zones, tools), [list, q, zones, tools])
+  // senza ricerca né filtri l'elenco è diviso per categoria
   const groups = useMemo(() => {
-    if (q.trim() || cat) return null
+    if (q.trim() || zones.length || tools.length) return null
     return EX_CATS.map((c) => ({ c, items: res.filter((e) => exCategory(e) === c) })).filter((g) => g.items.length)
-  }, [res, q, cat])
+  }, [res, q, zones, tools])
+  /** apre per intero una categoria dell'elenco diviso: diventa il filtro corrispondente */
+  const showAll = (c: ExCat) => {
+    if (c === 'Corpo libero') setTools([c])
+    else setZones([c])
+    setLimit(60)
+  }
+  /** quanti ne mostrerà quel filtro (le zone comprendono anche il corpo libero) */
+  const countFor = (c: ExCat) => (c === 'Corpo libero' ? list.filter((e) => e.category === c).length : list.filter((e) => exZone(e) === c).length)
 
   const row = (e: Exercise) => {
     const on = sel.includes(e.id)
@@ -45,7 +56,7 @@ export default function ExercisePicker({ onPick, browse }: { onPick?: (ids: stri
           <div className="truncate text-[15px] font-medium">{exName(e)}</div>
           <div className="truncate text-[12.5px] text-mute">
             {e.primaryMuscles.map((m) => MUSCLE_IT[m as PrimaryMuscle] ?? m).join(', ')}
-            {e.equipment ? ` · ${e.equipment}` : ''}
+            {e.equipment && e.equipment !== 'Cardio' ? ` · ${e.equipment}` : ''}
           </div>
         </button>
         {!browse && (
@@ -87,28 +98,45 @@ export default function ExercisePicker({ onPick, browse }: { onPick?: (ids: stri
           />
         </div>
         <div className="mt-3">
-          <Chips
-            value={cat}
+          <MultiChips
+            values={zones}
             onChange={(v) => {
-              setCat(v)
+              setZones(v)
               setLimit(60)
             }}
-            options={EX_CATS.filter((c) => c !== 'Altro').map((c) => {
+            options={EX_ZONES.map((c) => {
               const Icon = CAT_ICON[c]
               return { v: c, label: c, color: EX_CAT_COLOR[c], icon: <Icon size={15} /> }
             })}
           />
         </div>
         <div className="mt-2">
-          <Chips
-            value={equip}
-            onChange={setEquip}
+          <MultiChips
+            values={tools}
+            onChange={(v) => {
+              setTools(v)
+              setLimit(60)
+            }}
             options={TOOLS.map((v) => {
               const Icon = EQUIPMENT_ICON[v]
               return { v, label: v, icon: <Icon size={14} /> }
             })}
           />
         </div>
+        {filtered && (
+          <div className="mt-2 flex items-center justify-between text-[12.5px] text-mute">
+            <span className="num">{res.length === 1 ? '1 esercizio' : `${res.length} esercizi`}</span>
+            <button
+              onClick={() => {
+                setZones([])
+                setTools([])
+              }}
+              className="press font-semibold text-white"
+            >
+              Azzera filtri
+            </button>
+          </div>
+        )}
 
         <div className="mt-3">
           {groups
@@ -125,14 +153,8 @@ export default function ExercisePicker({ onPick, browse }: { onPick?: (ids: stri
                     </div>
                     {items.slice(0, PREVIEW).map(row)}
                     {items.length > PREVIEW && (
-                      <button
-                        onClick={() => {
-                          setCat(c)
-                          setLimit(60)
-                        }}
-                        className="press w-full rounded-2xl bg-s2 py-2.5 text-[13px] font-semibold"
-                      >
-                        Mostra tutti ({items.length})
+                      <button onClick={() => showAll(c)} className="press w-full rounded-2xl bg-s2 py-2.5 text-[13px] font-semibold">
+                        Mostra tutti ({countFor(c)})
                       </button>
                     )}
                   </div>
@@ -162,48 +184,69 @@ export default function ExercisePicker({ onPick, browse }: { onPick?: (ids: stri
         </div>
       )}
 
-      <NewExercise
-        open={newOpen}
-        onClose={() => setNewOpen(false)}
-        onSave={(name, muscle, equipment) => {
-          const id = 'user:' + uid()
-          addCustom({
-            id,
-            name,
-            category: equipment,
-            equipment,
-            primaryMuscles: [muscle],
-            secondaryMuscles: [],
-            instructions: [],
-            images: [],
-            custom: true,
-          })
-          setSel((s) => [...s, id])
-          setNewOpen(false)
-        }}
-      />
+      {newOpen && (
+        <NewExercise
+          open
+          onClose={() => setNewOpen(false)}
+          onSave={(e) => {
+            addCustom(e)
+            setSel((s) => [...s, e.id])
+            setNewOpen(false)
+          }}
+        />
+      )}
     </div>
   )
 }
 
-function NewExercise({ open, onClose, onSave }: { open: boolean; onClose: () => void; onSave: (n: string, m: string, e: string) => void }) {
-  const [name, setName] = useState('')
-  const [m, setM] = useState<string | null>('chest')
-  const [e, setE] = useState<string | null>('Bilanciere')
+/** crea un esercizio personale, o ne modifica uno (`edit`) */
+export function NewExercise({ open, edit, onClose, onSave }: { open: boolean; edit?: Exercise; onClose: () => void; onSave: (e: Exercise) => void }) {
+  const [name, setName] = useState(edit?.name ?? '')
+  const [picked, setM] = useState<string | null>(edit?.primaryMuscles[0] ?? null)
+  const [tool, setE] = useState<string | null>(edit?.category ?? null)
+  const [chosen, setChosen] = useState<Measure | null>(edit?.measure ?? null)
+  // finché non si sceglie, muscolo e misura seguono il nome ("box" → cardio, a tempo)
+  const guess = kindFor({ name, category: tool ?? 'Altro', primaryMuscles: [picked ?? ''] })
+  const m = picked ?? (guess.cardio ? 'cardio' : null)
+  const measure = chosen ?? guess.measure
+  const e = tool ?? (m === 'cardio' ? 'Cardio' : 'Bilanciere')
   return (
-    <Sheet open={open} onClose={onClose} title="Nuovo esercizio">
+    <Sheet open={open} onClose={onClose} title={edit ? 'Modifica esercizio' : 'Nuovo esercizio'}>
       <input
         value={name}
         onChange={(x) => setName(x.target.value)}
         placeholder="Nome"
         className="h-12 w-full rounded-2xl bg-s2 px-4 text-[16px] outline-none placeholder:text-dim"
       />
-      <div className="mt-4 mb-2 text-[13px] text-mute">Muscolo</div>
-      <Chips value={m} onChange={setM} options={MUSCLES.map((x) => ({ v: x, label: MUSCLE_IT[x], color: MUSCLE_COLOR[x] }))} />
+      <div className="mt-4 mb-2 text-[13px] text-mute">Muscolo o cardio</div>
+      <Chips
+        value={m}
+        onChange={setM}
+        options={MUSCLES.map((x) => ({ v: x, label: MUSCLE_IT[x], color: MUSCLE_COLOR[x], icon: x === 'cardio' ? <HeartPulse size={14} /> : undefined }))}
+      />
+      <div className="mt-4 mb-2 text-[13px] text-mute">Come si misura</div>
+      <Chips value={measure} onChange={(v) => v && setChosen(v)} options={(Object.keys(MEASURE_LABEL) as Measure[]).map((v) => ({ v, label: MEASURE_LABEL[v] }))} />
       <div className="mt-4 mb-2 text-[13px] text-mute">Attrezzo</div>
       <Chips value={e} onChange={setE} options={CATEGORIES.map((v) => ({ v, label: v }))} />
-      <Btn className="mt-6 w-full" disabled={!name.trim() || !m} onClick={() => onSave(name.trim(), m!, e ?? 'Altro')}>
-        Crea
+      <Btn
+        className="mt-6 w-full"
+        disabled={!name.trim() || !m}
+        onClick={() =>
+          onSave({
+            id: edit?.id ?? 'user:' + uid(),
+            name: name.trim(),
+            category: e,
+            equipment: e,
+            primaryMuscles: [m!],
+            secondaryMuscles: [],
+            instructions: edit?.instructions ?? [],
+            images: edit?.images ?? [],
+            custom: true,
+            measure,
+          })
+        }
+      >
+        {edit ? 'Salva' : 'Crea'}
       </Btn>
     </Sheet>
   )

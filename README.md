@@ -32,8 +32,12 @@ npm run preview        # serve dist/
 | Gusti e preset | `src/lib/tastes.ts`, `src/ui/Tastes.tsx`, `src/lib/presets.ts`, `src/ui/PresetsCard.tsx` |
 | Sonno | `src/ui/SleepSection.tsx` (registrazione e grafico in Corpo), `src/lib/sleepAuto.ts` (stima dall'inattività del telefono) |
 | Esercizi e categorie | `src/lib/exercises.ts`, `src/ui/exercise-icons.tsx`, `src/screens/ExercisePicker.tsx`, `ExerciseDetail.tsx` |
+| Trascinamento, riepilogo in allenamento | `src/ui/Sortable.tsx`, `src/ui/WorkoutStats.tsx` |
+| Immagini degli esercizi | `src/lib/exercise-images.ts` (abbinamenti con yuhonas/free-exercise-db) |
+| Cardio, tempo e distanza | `src/lib/measure.ts` (tipo di ogni esercizio e consumi medi), `src/ui/TimeInput.tsx`, cronometro in `src/screens/ActiveWorkout.tsx` |
 | Health Connect | `src/lib/health.ts` (lettura), `src/lib/healthWrite.ts` + `FlexHealthPlugin.kt` (scrittura) |
 | Conferme di eliminazione | `src/ui/confirm.tsx` |
+| Layout delle schede | `src/ui/layout.tsx` |
 | Importazione ed esportazione CSV | `src/lib/csv.ts`, `src/screens/DataTransfer.tsx`, `src/ui/PeriodPicker.tsx` (periodo), `src/screens/Summaries.tsx` (CSV dei riepiloghi) |
 | File CSV condivisi con l'app | `FlexIncomingPlugin.java` (intenti SEND e VIEW in `AndroidManifest.xml`), `src/lib/incoming.ts`, `src/ui/IncomingCsv.tsx` |
 | Novità nell'app | `src/screens/Changelog.tsx` (legge `CHANGELOG.md`) |
@@ -107,7 +111,7 @@ cd android && ./gradlew assembleDebug   # → app/build/outputs/apk/debug/app-de
 
 Il percorso dell'SDK è in `android/local.properties`; `android.overridePathCheck=true` in
 `android/gradle.properties` serve perché il percorso del progetto contiene caratteri non ASCII.
-L'APK di debug compilato è anche in `Flex-Alpha-1.11-debug.apk` (versione in `src/lib/version.ts`, `android/app/build.gradle` e `package.json`: aggiornarle insieme a ogni modifica).
+L'APK di debug compilato è anche in `Flex-1.0-debug.apk` (versione in `src/lib/version.ts`, `android/app/build.gradle` e `package.json`: aggiornarle insieme a ogni modifica).
 
 Il nome del pacchetto per Android resta `app.forma.fitness` (il primo nome dell'app): cambiarlo installerebbe una seconda app
 senza i dati. Il codice nativo è in `app.flex.fitness`.

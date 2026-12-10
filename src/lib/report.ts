@@ -3,7 +3,7 @@
  * Gli stessi blocchi diventano schermata, PDF e testo; il CSV ha una riga per giorno.
  */
 import { addDays, dayKey, dayTotals, fmtN, fromKey, weekStart, wSets, wVolume } from './calc'
-import { burnedOn, fmtKm, sportOf, workoutKcal } from './sports'
+import { burnedOn, fmtKm, sportOf, workoutKcal, workText } from './sports'
 import { currentWeight } from '../store'
 import { heatColor, muscleSets, SETS_FOR_MAX } from './heatmap'
 import { MUSCLE_IT, MUSCLES, type PrimaryMuscle } from './muscles'
@@ -128,7 +128,7 @@ export function buildReport(d: ReportData, r: Range, sections: Section[], byId: 
         ...(prs.length ? [['Record personali', prs.slice(-8).map((e) => `${name(e.exId)} (${short(e.date)})`).join(', ')] as [string, string]] : []),
       ],
       // l'elenco delle sessioni solo per i periodi brevi
-      table: workouts.length && workouts.length <= 40 ? { head: ['Sessione', 'Data', 'Durata', 'Serie', 'Volume'], rows: workouts.map((w) => [w.name, short(dayKey(w.start)), `${minutes(w)} min`, w.activity ? '—' : String(wSets(w)), w.activity ? '—' : `${fmtN(wVolume(w))} kg`]) } : undefined,
+      table: workouts.length && workouts.length <= 40 ? { head: ['Sessione', 'Data', 'Durata', 'Serie', 'Volume'], rows: workouts.map((w) => [w.name, short(dayKey(w.start)), `${minutes(w)} min`, w.activity ? '—' : String(wSets(w)), w.activity ? '—' : workText(w)]) } : undefined,
     })
   }
 

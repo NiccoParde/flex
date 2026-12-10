@@ -17,7 +17,8 @@ import { Btn, Card, cx, Header, IconBtn, Segmented, SectionTitle, Sheet, Toggle 
 import { ExThumb } from '../ui/exercise'
 import ActiveWorkout from './ActiveWorkout'
 import { ActivityDetail } from './Activity'
-import { workoutKcal } from '../lib/sports'
+import { timedWork, workoutKcal, workText } from '../lib/sports'
+import { fmtSec, kindOf, setText } from '../lib/measure'
 import KcalSheet from '../ui/KcalSheet'
 import ExerciseDetail from './ExerciseDetail'
 import WorkoutEditor, { MAX_PHOTOS } from './WorkoutEditor'
@@ -57,13 +58,15 @@ export default function WorkoutDetail({ id, fresh }: { id: string; fresh?: boole
       const v = Math.round(e.sets.reduce((a, s) => a + setVolume(s), 0))
       return { label: String(i + 1), value: v, tip: `${name(e.exId)} · ${fmtN(v)} kg` }
     })
-    const reps = flat.map((f, i) => ({ label: String(i + 1), value: f.s.reps ?? 0, tip: `${name(f.exId)} · ${fmtN(f.s.kg ?? 0, 1)} kg × ${f.s.reps}` }))
-    const hasRpe = flat.some((f) => f.s.rpe != null)
-    const eff = flat
+    // i grafici di ripetizioni e massimale riguardano solo le serie a ripetizioni
+    const counted = flat.filter((f) => (f.s.reps ?? 0) > 0)
+    const reps = counted.map((f, i) => ({ label: String(i + 1), value: f.s.reps ?? 0, tip: `${name(f.exId)} · ${fmtN(f.s.kg ?? 0, 1)} kg × ${f.s.reps}` }))
+    const hasRpe = counted.some((f) => f.s.rpe != null)
+    const eff = counted
       .map((f, i) => {
         if (hasRpe) return f.s.rpe == null ? null : { label: String(i + 1), value: f.s.rpe, tip: `${name(f.exId)} · RPE ${fmtN(f.s.rpe, 1)}` }
         // senza RPE: intensità = carico rispetto al massimale stimato più alto dell'esercizio
-        const top = Math.max(historyBests(workouts, f.exId, w.id).e1rm, ...flat.filter((x) => x.exId === f.exId).map((x) => e1rm(x.s.kg, x.s.reps) ?? 0))
+        const top = Math.max(historyBests(workouts, f.exId, w.id).e1rm, ...counted.filter((x) => x.exId === f.exId).map((x) => e1rm(x.s.kg, x.s.reps) ?? 0))
         const pct = top > 0 ? Math.min(100, Math.round(((f.s.kg ?? 0) / top) * 100)) : 0
         return { label: String(i + 1), value: pct, tip: `${name(f.exId)} · ${pct}% del massimale` }
       })
@@ -83,7 +86,7 @@ export default function WorkoutDetail({ id, fresh }: { id: string; fresh?: boole
             return { label: String(i + 1), value: Math.round(cum), tip: `serie ${i + 1} · ${fmtN(cum)} kg` }
           })
     const mins = Math.max(1, ((w.end ?? w.start) - w.start) / 60000)
-    return { vol, reps, eff, hasRpe, pace, timed: timed.length >= 2, perMin: wVolume(w) / mins, setsPerH: (wSets(w) / mins) * 60 }
+    return { vol, reps, eff, hasRpe, pace, counted: counted.length, timed: timed.length >= 2, perMin: wVolume(w) / mins, setsPerH: (wSets(w) / mins) * 60 }
   }, [w, byId, workouts])
 
   if (!w) return <Header title="Allenamento" />
@@ -91,12 +94,13 @@ export default function WorkoutDetail({ id, fresh }: { id: string; fresh?: boole
 
   const photos = w.photos ?? []
   const store = useStore.getState
+  const work = timedWork(w, weight)
 
   const repeat = () => {
     const st = store()
     if (st.active) return nav.push(<ActiveWorkout />)
     st.startWorkout(
-      { id: w.routineId ?? '', name: w.name, color: '#4f8cff', icon: w.icon, exercises: w.exercises.map((e) => ({ exId: e.exId, sets: e.sets.length, reps: e.sets[0]?.reps ?? 10 })) },
+      { id: w.routineId ?? '', name: w.name, color: '#4f8cff', icon: w.icon, exercises: asRoutine(w) },
       (exId) => lastSetsFor(st.workouts, exId),
     )
     nav.pop()
@@ -108,7 +112,7 @@ export default function WorkoutDetail({ id, fresh }: { id: string; fresh?: boole
       name: w.name,
       icon: w.icon,
       color: ['#ff6b5a', '#4f8cff', '#2fd27a', '#ffa53d', '#d65cff'][Math.floor(Math.random() * 5)],
-      exercises: w.exercises.map((e) => ({ exId: e.exId, sets: e.sets.length, reps: e.sets[0]?.reps ?? 10 })),
+      exercises: asRoutine(w),
     })
     setSaved(true)
     setAskRoutine(false)
@@ -155,7 +159,12 @@ export default function WorkoutDetail({ id, fresh }: { id: string; fresh?: boole
           <div className="mt-5 grid grid-cols-2 gap-2">
             {[
               { l: 'Durata', v: fmtMin((w.end ?? w.start) - w.start) },
-              { l: 'Volume', v: `${fmtN(wVolume(w))} kg` },
+              // senza pesi il volume sarebbe zero: si mostrano la distanza o il tempo di lavoro
+              wVolume(w) > 0 || !work.sec
+                ? { l: 'Volume', v: `${fmtN(wVolume(w))} kg` }
+                : work.km > 0
+                  ? { l: 'Distanza', v: `${fmtN(work.km, 2)} km` }
+                  : { l: 'Tempo attivo', v: fmtSec(work.sec) },
               { l: 'Serie', v: String(wSets(w)) },
               { l: w.kcal != null ? 'Calorie' : 'Calorie stimate', v: `${fmtN(workoutKcal(w, weight))} kcal`, on: () => setKcalOpen(true) },
             ].map((s) => (
@@ -216,7 +225,7 @@ export default function WorkoutDetail({ id, fresh }: { id: string; fresh?: boole
           </div>
 
           {/* grafici */}
-          {charts && wSets(w) > 0 && (
+          {charts && charts.counted > 0 && (
             <div>
               <SectionTitle>Analisi</SectionTitle>
               <Card>
@@ -293,13 +302,14 @@ export default function WorkoutDetail({ id, fresh }: { id: string; fresh?: boole
                       </div>
                       <div className="num text-[12px] text-mute">
                         {e.sets.length} serie{b ? ` · migliore ${fmtN(b.kg, 1)}×${b.reps}` : ''}
+                        {e.sets.some((s) => s.sec) && ` · ${fmtSec(e.sets.reduce((a, s) => a + (s.sec ?? 0), 0))} in tutto`}
                       </div>
                     </div>
                   </div>
                   <div className="num mt-2 flex flex-wrap gap-1.5">
                     {e.sets.map((s) => (
                       <span key={s.id} className="rounded-lg bg-s3 px-2 py-1 text-[12px]">
-                        {fmtN(s.kg ?? 0, 1)}×{s.reps}
+                        {kindOf(e.exId).measure === 'reps' ? `${fmtN(s.kg ?? 0, 1)}×${s.reps}` : setText(kindOf(e.exId).measure, s)}
                       </span>
                     ))}
                   </div>
@@ -363,6 +373,10 @@ export default function WorkoutDetail({ id, fresh }: { id: string; fresh?: boole
   )
 }
 
+/** un allenamento ripetuto o salvato come routine: stesse serie, con gli obiettivi della prima */
+const asRoutine = (w: Workout) =>
+  w.exercises.map((e) => ({ exId: e.exId, sets: e.sets.length, reps: e.sets[0]?.reps ?? 10, sec: e.sets[0]?.sec ?? undefined, km: e.sets[0]?.km ?? undefined, rest: e.rest }))
+
 /* ------------------------------ condivisione come immagine ------------------------------ */
 
 function ShareSheet({ onClose, accent, w, prs, byId, worked }: { onClose: () => void; accent: string; w: Workout; prs: PREvent[]; byId: Record<string, Exercise>; worked: string[] }) {
@@ -377,11 +391,14 @@ function ShareSheet({ onClose, accent, w, prs, byId, worked }: { onClose: () => 
       name: w.name,
       date: fmtDay(dayKey(w.start)),
       duration: fmtMin((w.end ?? w.start) - w.start),
-      volume: `${fmtN(wVolume(w))} kg`,
+      volume: workText(w),
       sets: wSets(w),
       exercises: w.exercises.map((e) => {
         const b = bestSet(e)
-        return { name: exName(byId[e.exId]), best: b ? (b.kg ? `${fmtN(b.kg, 1)} kg × ${b.reps}` : `${b.reps} rip.`) : '–', sets: e.sets.length, pr: prs.some((p) => p.exId === e.exId) }
+        const measure = kindOf(e.exId).measure
+        const longest = [...e.sets].sort((a, c) => (c.km ?? 0) - (a.km ?? 0) || (c.sec ?? 0) - (a.sec ?? 0))[0]
+        const best = measure !== 'reps' ? (longest ? setText(measure, longest) : '–') : b ? (b.kg ? `${fmtN(b.kg, 1)} kg × ${b.reps}` : `${b.reps} rip.`) : '–'
+        return { name: exName(byId[e.exId]), best, sets: e.sets.length, pr: prs.some((p) => p.exId === e.exId) }
       }),
       records: prs.map((p) => ({ name: exName(byId[p.exId]), what: p.kinds.map((k) => PR_LABEL[k].toLowerCase()).join(', ') })),
       muscles: worked,
@@ -411,7 +428,11 @@ function ShareSheet({ onClose, accent, w, prs, byId, worked }: { onClose: () => 
     const lines = [`${w.name} · ${data.date}`, `Durata ${data.duration} · ${data.volume} · ${data.sets} serie`]
     for (const e of w.exercises) {
       lines.push('', exName(byId[e.exId]))
-      e.sets.forEach((s, i) => lines.push(`  ${s.type === 'w' ? 'R' : i + 1}. ${s.kg ? `${fmtN(s.kg, 1)} kg × ` : ''}${s.reps ?? 0}${s.kg ? '' : ' rip.'}${s.side ? ` (${s.side === 'sx' ? 'sinistro' : 'destro'})` : ''}${s.rpe != null ? ` · RPE ${fmtN(s.rpe, 1)}` : ''}`))
+      const measure = kindOf(e.exId).measure
+      e.sets.forEach((s, i) => {
+        const value = measure !== 'reps' ? setText(measure, s) : `${s.kg ? `${fmtN(s.kg, 1)} kg × ` : ''}${s.reps ?? 0}${s.kg ? '' : ' rip.'}`
+        lines.push(`  ${s.type === 'w' ? 'R' : i + 1}. ${value}${s.side ? ` (${s.side === 'sx' ? 'sinistro' : 'destro'})` : ''}${s.rpe != null ? ` · RPE ${fmtN(s.rpe, 1)}` : ''}`)
+      })
     }
     if (data.records.length) lines.push('', 'Record: ' + data.records.map((r) => `${r.name} (${r.what})`).join(', '))
     lines.push('', 'Flex')

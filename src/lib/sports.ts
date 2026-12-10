@@ -5,6 +5,8 @@
  */
 import type { WorkoutIconId } from '../ui/workout-icons'
 import { dayKey } from './calc'
+import { fmtSec, kindOf, setKcal, setSeconds } from './measure'
+import { workoutVolume } from './training'
 import type { Activity, RoutineActivity, Workout } from './types'
 
 export const SPORT_GROUPS = ['Cardio', 'Arti marziali', 'Sport di squadra', 'Racchetta', 'All’aperto e acqua', 'Corpo e mente'] as const
@@ -122,8 +124,42 @@ export const minutesOf = (w: Workout) => Math.max(0, Math.round(((w.end ?? w.sta
 
 /** pesi: allenamento di forza generale, MET 5 */
 export const strengthKcal = (minutes: number, weightKg: number) => Math.round(5 * weightKg * (minutes / 60))
-/** stima di Flex per una sessione */
-export const estimatedKcal = (w: Workout, weightKg: number) => w.activity?.kcal ?? strengthKcal(minutesOf(w), weightKg)
+/** serie completate a tempo o a distanza (e il cardio a ripetizioni): secondi, km e calorie medie */
+export function timedWork(w: Workout, weightKg: number) {
+  let sec = 0
+  let kcal = 0
+  let km = 0
+  for (const e of w.exercises) {
+    const k = kindOf(e.exId)
+    for (const s of e.sets) {
+      if (!s.done) continue
+      const t = setSeconds(k, s)
+      if (!t) continue
+      sec += t
+      kcal += setKcal(k, s, weightKg)
+      km += k.measure === 'distance' ? (s.km ?? 0) : 0
+    }
+  }
+  return { sec, kcal, km }
+}
+
+/** quello che riassume il lavoro fatto: il volume; senza pesi, la distanza o il tempo */
+export function workText(w: Workout): string {
+  const vol = workoutVolume(w)
+  const t = timedWork(w, 0)
+  if (vol > 0 || !t.sec) return `${Math.round(vol).toLocaleString('it-IT')} kg`
+  return t.km > 0 ? fmtKm(t.km) : fmtSec(t.sec)
+}
+
+/**
+ * Stima di Flex per una sessione: gli esercizi a tempo e a distanza contano per la loro durata
+ * con il proprio consumo medio, il resto della seduta come allenamento con i pesi.
+ */
+export function estimatedKcal(w: Workout, weightKg: number) {
+  if (w.activity) return w.activity.kcal
+  const t = timedWork(w, weightKg)
+  return Math.round(t.kcal) + strengthKcal(Math.max(0, minutesOf(w) - t.sec / 60), weightKg)
+}
 /** calorie di una sessione: quelle scritte a mano, altrimenti la stima */
 export const workoutKcal = (w: Workout, weightKg: number) => w.kcal ?? estimatedKcal(w, weightKg)
 

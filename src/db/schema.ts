@@ -144,6 +144,9 @@ CREATE TABLE IF NOT EXISTS template_exercises (
   exercise_id  TEXT NOT NULL,
   target_sets  INTEGER NOT NULL DEFAULT 3,
   target_reps  INTEGER NOT NULL DEFAULT 10,
+  target_sec   INTEGER,
+  target_km    REAL,
+  rest_sec     INTEGER,
   PRIMARY KEY (template_id, position)
 );
 
@@ -169,6 +172,7 @@ CREATE TABLE IF NOT EXISTS workout_exercises (
   position     INTEGER NOT NULL,
   exercise_id  TEXT NOT NULL,
   note         TEXT,
+  rest_sec     INTEGER,
   PRIMARY KEY (workout_id, position)
 );
 
@@ -183,7 +187,9 @@ CREATE TABLE IF NOT EXISTS workout_sets (
   rpe                REAL CHECK (rpe IS NULL OR (rpe >= 1 AND rpe <= 10)),
   set_type           TEXT NOT NULL DEFAULT 'normal' CHECK (set_type IN ('warmup', 'normal', 'dropset', 'failure')),
   is_completed       INTEGER NOT NULL DEFAULT 0 CHECK (is_completed IN (0, 1)),
-  completed_at       INTEGER
+  completed_at       INTEGER,
+  duration_sec       INTEGER,
+  distance_km        REAL
 );
 CREATE INDEX IF NOT EXISTS workout_sets_workout ON workout_sets(workout_id);
 CREATE INDEX IF NOT EXISTS workout_sets_exercise ON workout_sets(exercise_id);

@@ -2,6 +2,57 @@
 
 La versione si aggiorna a ogni modifica: `src/lib/version.ts`, `android/app/build.gradle` (versionName/versionCode), `package.json`.
 
+## Alpha 1.12 — Flex
+
+**Pasti**
+- Non ci sono più orari prestabiliti: un alimento registrato oggi prende l’ora attuale.
+- Se dall’ultimo alimento dello stesso pasto sono passati più di 45 minuti si apre un pasto nuovo; il pulsante «+» di un pasto aggiunge sempre a quel pasto.
+
+**Ruota delle calorie**
+- In Nutrizione la ruota delle calorie, come nel widget, con le calorie rimaste al centro.
+- In Home una ruota piccola accanto alle calorie rimanenti.
+
+**Layout**
+- Il nuovo pulsante in Home e in ogni scheda permette di spostare e nascondere le sezioni e di ripristinare l’ordine iniziale.
+
+**Ricette**
+- Molte più proposte: prima quelle dei gusti, poi altre diverse; «Altre ricette» ne carica ancora.
+- Le ricette con cibi non graditi, o escluse da dieta e intolleranze, non vengono proposte: se ne controllano gli ingredienti.
+- La ricerca con la dispensa esamina il doppio delle ricette.
+
+**Esercizi di cardio**
+- Non si dividono più per muscolo: hanno la categoria «Cardio», con il cuore. Vale anche per gli esercizi personali, come «box».
+- Ogni esercizio ha la sua misura: ripetizioni, tempo, peso e tempo (plank e trasporti) o distanza e tempo (corsa, camminata, bici, vogatore, ellittica).
+- Ogni serie a tempo o a distanza ha un cronometro proprio; al tempo previsto il telefono avvisa.
+- Le routine accettano tempo e distanza come obiettivo e mostrano durata e calorie medie.
+- Calorie con i consumi medi del Compendium of Physical Activities 2024, il peso e la durata di ogni esercizio.
+- Creando un esercizio si scelgono «Cardio» e la misura; gli esercizi personali si possono modificare.
+- Il CSV esporta e importa anche durata e distanza delle serie.
+
+**Allenamento in corso**
+- Barra di avanzamento in alto con le serie completate.
+- Recupero proprio per ogni esercizio, anche nelle routine. Quello predefinito è di 1:00.
+- Toccando volume, serie o esercizi si aprono la mappa dei muscoli allenati, i muscoli più allenati, le ripetizioni e le calorie, aggiornati a ogni serie.
+
+**Riordino col trascinamento**
+- Esercizi (allenamento in corso, routine, storico) e sezioni delle schede si spostano tenendo premuto e trascinando: le frecce non ci sono più.
+
+**Ricerca e scheda degli esercizi**
+- Si possono scegliere più muscoli e più attrezzi insieme.
+- Immagini del movimento per altri 170 esercizi (circa 550 in tutto), visibili aprendo la scheda; serve la connessione.
+
+**Backup**
+- Comprende anche gli esercizi personali.
+
+**Modifica degli allenamenti**
+- Il nome dell’esercizio si vede sempre per intero: sugli schermi dei telefoni la riga dei comandi lo nascondeva.
+
+**Rimossi**
+- Il caricamento dei dati demo e la notifica di prova.
+
+**Guida**
+- Le immagini mostrano le schermate aggiornate.
+
 ## Alpha 1.11 — Flex
 
 **Sonno**

@@ -7,6 +7,7 @@ import { ACTIVITY, age, bmr, fmtN, pal, sleepGoalOf, tdee } from '../lib/calc'
 import { APP_NAME, APP_VERSION } from '../lib/version'
 import type { Goal, Targets } from '../lib/types'
 import Avatar, { toAvatar } from '../ui/Avatar'
+import { useSections } from '../ui/layout'
 import { AVOID, DIETS, EXPERIENCE, JOBS } from '../ui/profile-options'
 import Changelog from './Changelog'
 import { BigTitle, Btn, Card, cx, NumField, Segmented, SectionTitle, Sheet, Tile } from '../ui/kit'
@@ -37,89 +38,139 @@ export default function Profile() {
   const [edit, setEdit] = useState<null | 'profilo' | 'target' | 'tdee'>(null)
   const [csv, setCsv] = useState(false)
 
+  const layout = useSections('profilo', [
+    {
+      id: 'scheda',
+      label: 'Scheda personale',
+      node: (
+        <>
+            <Card className="mt-3" onClick={() => setEdit('profilo')}>
+              <div className="flex items-center gap-4">
+                <Avatar p={p} size={56} />
+                <div className="min-w-0 flex-1">
+                  <div className="truncate text-[19px] font-semibold">{p.name || 'Il tuo profilo'}</div>
+                  <div className="text-[13px] text-mute">
+                    {age(p)} anni · {p.height} cm · {fmtN(w, 1)} kg
+                  </div>
+                </div>
+                <span className="rounded-full bg-s3 px-3 py-1 text-[12px] font-semibold">{GOAL_L[p.goal]}</span>
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-2 border-t border-line pt-4">
+                <div>
+                  <div className="text-[12px] text-mute">Metabolismo basale</div>
+                  <div className="num text-[18px] font-semibold">
+                    {fmtN(bmr(p, w, bf))} <span className="text-[12px] text-mute">kcal</span>
+                  </div>
+                </div>
+                <button
+                  onClick={(e) => {
+                    e.stopPropagation()
+                    setEdit('tdee')
+                  }}
+                  aria-label="Modifica il fabbisogno"
+                  className="press text-left"
+                >
+                  <div className="flex items-center gap-1.5 text-[12px] text-mute">
+                    Fabbisogno
+                    <Pencil size={11} />
+                  </div>
+                  <div className="num text-[18px] font-semibold">
+                    {fmtN(p.tdeeOverride ?? tdee(p, w, bf))} <span className="text-[12px] text-mute">kcal</span>
+                  </div>
+                </button>
+              </div>
+            </Card>
+        </>
+      ),
+    },
+    {
+      id: 'medaglie',
+      label: 'Obiettivi raggiunti',
+      node: (
+        <>
+            <MedalsCard />
+        </>
+      ),
+    },
+    {
+      id: 'riepiloghi',
+      label: 'Riepiloghi',
+      node: (
+        <>
+            <div data-tour="riepiloghi">
+              <Card className="mt-2.5" onClick={() => nav.push(<Summaries />)}>
+                <div className="flex items-center gap-3">
+                  <Tile icon={FileText} color="#d65cff" size={40} />
+                  <div className="min-w-0 flex-1">
+                    <div className="text-[15px] font-semibold">Riepiloghi</div>
+                    <div className="text-[12.5px] text-mute">Settimana, mese e anno · PDF, PNG, testo o CSV</div>
+                  </div>
+                  <ChevronRight size={18} className="text-dim" />
+                </div>
+              </Card>
+            </div>
+        </>
+      ),
+    },
+    {
+      id: 'giornalieri',
+      label: 'Obiettivi giornalieri',
+      node: (
+        <>
+            <SectionTitle action="Modifica" onAction={() => setEdit('target')}>
+              Obiettivi giornalieri
+            </SectionTitle>
+            <Card className="!py-1.5">
+              <Item icon={Flame} color="#ff6b5a" label="Calorie" value={`${fmtN(s.targets.kcal)} kcal`} onClick={() => setEdit('target')} />
+              <Item icon={Beef} color="var(--color-pro)" label="Proteine" value={`${s.targets.p} g`} onClick={() => setEdit('target')} />
+              <Item icon={Wheat} color="var(--color-carb)" label="Carboidrati" value={`${s.targets.c} g`} onClick={() => setEdit('target')} />
+              <Item icon={Droplet} color="var(--color-fat)" label="Grassi" value={`${s.targets.f} g`} onClick={() => setEdit('target')} />
+              <Item icon={Sparkles} color="var(--color-fib)" label="Fibre" value={`${s.targets.fib} g`} onClick={() => setEdit('target')} />
+              <Item icon={Candy} color="var(--color-sug)" label="Zuccheri" value={`Max ${s.targets.sug} g`} onClick={() => setEdit('target')} />
+              <Item icon={CircleDot} color="var(--color-salt)" label="Sale" value={`Max ${s.targets.salt} g`} onClick={() => setEdit('target')} />
+              <Item icon={Droplets} color="#22b8f0" label="Acqua" value={`${fmtN(s.targets.water / 1000, 2)} L`} onClick={() => setEdit('target')} />
+            </Card>
+            <div className="mt-2 px-1 text-[12px] text-dim">{s.autoTargets ? 'Calcolati automaticamente dal peso attuale' : 'Personalizzati'}</div>
+        </>
+      ),
+    },
+    {
+      id: 'altro',
+      label: 'Altro',
+      node: (
+        <>
+            <SectionTitle>Altro</SectionTitle>
+            <Card className="!py-1.5">
+              <Item icon={Cog} color="#8f7bff" label="Impostazioni" onClick={() => nav.push(<Settings />)} />
+              <Item icon={FileSpreadsheet} color="#2fd27a" label="Importa / esporta CSV" onClick={() => setCsv(true)} />
+              <Item icon={Info} color="#8a8a8a" label="Versione" value={`${APP_NAME} ${APP_VERSION}`} onClick={() => nav.push(<Changelog />)} />
+            </Card>
+        </>
+      ),
+    },
+  ])
+
   return (
     <div className="px-5">
-      <BigTitle right={<button data-tour="impostazioni" aria-label="Impostazioni" onClick={() => nav.push(<Settings />)} className="press flex h-10 w-10 items-center justify-center rounded-full bg-s2"><Cog size={20} strokeWidth={2.2} /></button>}>
+      <BigTitle
+        right={
+          <div className="flex gap-2">
+            <button data-tour="impostazioni" aria-label="Impostazioni" onClick={() => nav.push(<Settings />)} className="press flex h-10 w-10 items-center justify-center rounded-full bg-s2">
+              <Cog size={20} strokeWidth={2.2} />
+            </button>
+            {layout.button}
+          </div>
+        }
+      >
         Profilo
       </BigTitle>
 
-      <Card className="mt-3" onClick={() => setEdit('profilo')}>
-        <div className="flex items-center gap-4">
-          <Avatar p={p} size={56} />
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-[19px] font-semibold">{p.name || 'Il tuo profilo'}</div>
-            <div className="text-[13px] text-mute">
-              {age(p)} anni · {p.height} cm · {fmtN(w, 1)} kg
-            </div>
-          </div>
-          <span className="rounded-full bg-s3 px-3 py-1 text-[12px] font-semibold">{GOAL_L[p.goal]}</span>
-        </div>
-        <div className="mt-4 grid grid-cols-2 gap-2 border-t border-line pt-4">
-          <div>
-            <div className="text-[12px] text-mute">Metabolismo basale</div>
-            <div className="num text-[18px] font-semibold">
-              {fmtN(bmr(p, w, bf))} <span className="text-[12px] text-mute">kcal</span>
-            </div>
-          </div>
-          <button
-            onClick={(e) => {
-              e.stopPropagation()
-              setEdit('tdee')
-            }}
-            aria-label="Modifica il fabbisogno"
-            className="press text-left"
-          >
-            <div className="flex items-center gap-1.5 text-[12px] text-mute">
-              Fabbisogno
-              <Pencil size={11} />
-            </div>
-            <div className="num text-[18px] font-semibold">
-              {fmtN(p.tdeeOverride ?? tdee(p, w, bf))} <span className="text-[12px] text-mute">kcal</span>
-            </div>
-          </button>
-        </div>
-      </Card>
-
-      <MedalsCard />
-
-      <div data-tour="riepiloghi">
-        <Card className="mt-2.5" onClick={() => nav.push(<Summaries />)}>
-          <div className="flex items-center gap-3">
-            <Tile icon={FileText} color="#d65cff" size={40} />
-            <div className="min-w-0 flex-1">
-              <div className="text-[15px] font-semibold">Riepiloghi</div>
-              <div className="text-[12.5px] text-mute">Settimana, mese e anno · PDF, PNG, testo o CSV</div>
-            </div>
-            <ChevronRight size={18} className="text-dim" />
-          </div>
-        </Card>
-      </div>
-
-      <SectionTitle action="Modifica" onAction={() => setEdit('target')}>
-        Obiettivi giornalieri
-      </SectionTitle>
-      <Card className="!py-1.5">
-        <Item icon={Flame} color="#ff6b5a" label="Calorie" value={`${fmtN(s.targets.kcal)} kcal`} onClick={() => setEdit('target')} />
-        <Item icon={Beef} color="var(--color-pro)" label="Proteine" value={`${s.targets.p} g`} onClick={() => setEdit('target')} />
-        <Item icon={Wheat} color="var(--color-carb)" label="Carboidrati" value={`${s.targets.c} g`} onClick={() => setEdit('target')} />
-        <Item icon={Droplet} color="var(--color-fat)" label="Grassi" value={`${s.targets.f} g`} onClick={() => setEdit('target')} />
-        <Item icon={Sparkles} color="var(--color-fib)" label="Fibre" value={`${s.targets.fib} g`} onClick={() => setEdit('target')} />
-        <Item icon={Candy} color="var(--color-sug)" label="Zuccheri" value={`Max ${s.targets.sug} g`} onClick={() => setEdit('target')} />
-        <Item icon={CircleDot} color="var(--color-salt)" label="Sale" value={`Max ${s.targets.salt} g`} onClick={() => setEdit('target')} />
-        <Item icon={Droplets} color="#22b8f0" label="Acqua" value={`${fmtN(s.targets.water / 1000, 2)} L`} onClick={() => setEdit('target')} />
-      </Card>
-      <div className="mt-2 px-1 text-[12px] text-dim">{s.autoTargets ? 'Calcolati automaticamente dal peso attuale' : 'Personalizzati'}</div>
-
-      <SectionTitle>Altro</SectionTitle>
-      <Card className="!py-1.5">
-        <Item icon={Cog} color="#8f7bff" label="Impostazioni" onClick={() => nav.push(<Settings />)} />
-        <Item icon={FileSpreadsheet} color="#2fd27a" label="Importa / esporta CSV" onClick={() => setCsv(true)} />
-        <Item icon={Info} color="#8a8a8a" label="Versione" value={`${APP_NAME} ${APP_VERSION}`} onClick={() => nav.push(<Changelog />)} />
-      </Card>
+      {layout.sections}
       <div className="mt-4 px-1 text-[11.5px] leading-relaxed text-dim">
         I valori nutrizionali sono indicativi. {APP_NAME} non sostituisce il parere di un medico o di un nutrizionista.
       </div>
 
+      {layout.sheet}
       <ProfileSheet open={edit === 'profilo'} onClose={() => setEdit(null)} />
       <TargetSheet open={edit === 'target'} onClose={() => setEdit(null)} />
       {edit === 'tdee' && <TdeeSheet onClose={() => setEdit(null)} />}

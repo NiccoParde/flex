@@ -41,8 +41,8 @@ export function bootData() {
     const [user, foods] = await Promise.all([repo.loadUserData(), repo.loadGenericFoods()])
     generic = foods
     setNlpFoods(foods)
-    useStore.getState().hydrate(user)
     await useExDB.getState().load()
+    useStore.getState().hydrate(user)
     // i prodotti italiani sono dentro l'app: si installano in sottofondo al primo avvio e agli aggiornamenti
     void ensurePack(info.pack?.version).catch((e) => console.warn('[db] pacchetto prodotti', e))
     console.info(`[db] ${info.mode} · seed ${info.seedVersion} · ${foods.length} alimenti${info.pack ? ` · pacchetto ${info.pack.products}` : ''}`)

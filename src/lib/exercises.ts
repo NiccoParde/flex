@@ -1,6 +1,8 @@
 import { create } from 'zustand'
 import { loadExercises, saveCustomExercise } from '../db/repo'
 import { MUSCLE_COLOR as M_COLOR, MUSCLE_GROUPS, MUSCLE_IT as M_IT } from './muscles'
+import { classify } from './measure'
+import { EXTRA_IMAGES } from './exercise-images'
 import { normText } from './rank'
 import type { Exercise } from './types'
 
@@ -58,16 +60,27 @@ export const useExDB = create<ExState>((set, get) => ({
   gifs: new Set<string>(),
   load: async () => {
     if (get().loaded) return
-    const list = await loadExercises()
+    const list = (await loadExercises()).map(withImages).map(classify)
     set({ list, byId: Object.fromEntries(list.map((e) => [e.id, e])), loaded: true })
     void loadGifPack().then((gifs) => gifs.size && set({ gifs }))
   },
   addCustom: (e) => {
+    // si salva quello che è stato scelto; la classificazione si rifà a ogni avvio
     void saveCustomExercise(e)
-    const list = [e, ...get().list]
-    set({ list, byId: { ...get().byId, [e.id]: e } })
+    const c = classify(e)
+    const old = get().list
+    const list = old.some((x) => x.id === c.id) ? old.map((x) => (x.id === c.id ? c : x)) : [c, ...old]
+    set({ list, byId: { ...get().byId, [c.id]: c } })
   },
 }))
+
+/** fotogrammi per gli esercizi della libreria rimasti senza (vedi exercise-images.ts) */
+const withImages = (e: Exercise): Exercise => {
+  if (e.custom || e.images.length) return e
+  // il nome inglese manca quando coincide con quello italiano
+  const folder = EXTRA_IMAGES.get((e.nameEn ?? e.name).toLowerCase())
+  return folder ? { ...e, images: [`${folder}/0.jpg`, `${folder}/1.jpg`] } : e
+}
 
 export const exName = (e?: Exercise) => (e ? e.name : '…')
 
@@ -92,12 +105,23 @@ export const exGif = (e: Exercise, gifs: Set<string>) => e.animation || (gifs.ha
 
 export const exImg = (e: Exercise, i = 0) => (e.images[i] ? IMG_BASE + e.images[i] : '')
 
-/** ricerca nella libreria già in memoria (1.300 voci): token su nome IT + EN + muscolo */
-export const searchEx = (list: Exercise[], q: string, cat?: string, equipment?: string) => {
+/** filtri per zona del corpo: a differenza delle categorie comprendono anche gli esercizi a corpo libero */
+export const EX_ZONES = EX_CATS.filter((c) => c !== 'Corpo libero' && c !== 'Altro')
+export const exZone = (e: Exercise): ExCat => {
+  const m = e.primaryMuscles[0]
+  if (m === 'cardio' || e.category === 'Cardio') return 'Cardio'
+  return (MUSCLE_GROUPS.find((g) => (g.muscles as string[]).includes(m))?.label as ExCat | undefined) ?? 'Altro'
+}
+
+/**
+ * Ricerca nella libreria già in memoria (1.300 voci): token su nome IT + EN + muscolo.
+ * Zone e attrezzi si possono scegliere in più d'uno: dentro lo stesso gruppo si sommano, tra i due si incrociano.
+ */
+export const searchEx = (list: Exercise[], q: string, zones: string[] = [], tools: string[] = []) => {
   const toks = normText(q).split(' ').filter(Boolean)
   const out = list.filter((e) => {
-    if (cat && exCategory(e) !== cat) return false
-    if (equipment && e.category !== equipment) return false
+    if (zones.length && !zones.includes(exZone(e))) return false
+    if (tools.length && !tools.includes(e.category)) return false
     if (!toks.length) return true
     const hay = normText(`${e.name} ${e.nameEn ?? ''} ${e.primaryMuscles.map((m) => MUSCLE_IT[m] ?? '').join(' ')} ${e.equipment ?? ''}`)
     return toks.every((t) => hay.includes(t))

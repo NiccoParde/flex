@@ -1,9 +1,13 @@
 import { HeartPulse, Minus, Plus, Trash2, X } from 'lucide-react'
 import { useState } from 'react'
 import { useNav } from '../nav'
-import { useStore } from '../store'
+import { currentWeight, useStore } from '../store'
 import { exName, useExDB } from '../lib/exercises'
-import { uid } from '../lib/calc'
+import { fmtN, uid } from '../lib/calc'
+import { defaultTarget, kindOf, routineEstimate } from '../lib/measure'
+import TimeInput from '../ui/TimeInput'
+import Sortable, { moved } from '../ui/Sortable'
+import { ExerciseRest } from '../ui/RestPicker'
 import type { Routine } from '../lib/types'
 import { Btn, cx, Header, IconBtn, NumInput } from '../ui/kit'
 import { iconOfRoutine, WorkoutIconPicker } from '../ui/workout-icons'
@@ -32,12 +36,34 @@ function Mini({ value, onChange, label }: { value: number; onChange: (v: number)
   )
 }
 
+/** obiettivo di tempo: ± 15 secondi per le tenute, ± 1 minuto per la distanza */
+function TimeMini({ value, onChange, unit, step }: { value: number; onChange: (v: number) => void; unit: 'sec' | 'min'; step: number }) {
+  return (
+    <div className="flex items-center gap-1.5">
+      <button aria-label="Meno tempo" onClick={() => onChange(Math.max(step, value - step))} className="press flex h-7 w-7 items-center justify-center rounded-full bg-s3">
+        <Minus size={13} />
+      </button>
+      <div className="w-12 text-center">
+        <TimeInput value={value} unit={unit} onChange={(v) => v && onChange(v)} className="num w-full bg-transparent text-center text-[15px] font-semibold outline-none" />
+        <div className="-mt-0.5 text-[9.5px] font-medium text-mute">tempo</div>
+      </div>
+      <button aria-label="Più tempo" onClick={() => onChange(value + step)} className="press flex h-7 w-7 items-center justify-center rounded-full bg-s3">
+        <Plus size={13} />
+      </button>
+    </div>
+  )
+}
+
 export default function RoutineEditor({ routine }: { routine?: Routine }) {
   const nav = useNav()
   const byId = useExDB((s) => s.byId)
+  const weight = useStore((s) => currentWeight(s.body, s.profile))
+  const restSec = useStore((s) => s.restSec)
   const [r, setR] = useState<Routine>(routine ?? { id: uid(), name: '', color: COLORS[5], icon: 'dumbbell', exercises: [] })
   const up = (i: number, patch: Partial<Routine['exercises'][number]>) =>
     setR((x) => ({ ...x, exercises: x.exercises.map((e, j) => (j === i ? { ...e, ...patch } : e)) }))
+  // la chiave segue l'esercizio quando cambia posto (lo stesso può comparire due volte)
+  const keyOf = (i: number) => `${r.exercises[i].exId}#${r.exercises.slice(0, i).filter((e) => e.exId === r.exercises[i].exId).length}`
 
   return (
     <div className="min-h-full pb-32">
@@ -96,27 +122,64 @@ export default function RoutineEditor({ routine }: { routine?: Routine }) {
           ))}
         </div>
 
-        <div className="mt-6 flex flex-col gap-2">
-          {r.exercises.map((e, i) => (
-            <div key={i} className="flex items-center gap-3 rounded-3xl bg-s2 p-3">
-              <button aria-label={`Scheda di ${exName(byId[e.exId])}`} onClick={() => nav.push(<ExerciseDetail id={e.exId} />)} className="press">
-                <ExThumb ex={byId[e.exId]} size={40} />
-              </button>
-              <div className="min-w-0 flex-1 truncate text-[14.5px] font-semibold">{exName(byId[e.exId])}</div>
-              <Mini value={e.sets} label="serie" onChange={(v) => up(i, { sets: v })} />
-              <Mini value={e.reps} label="rip" onChange={(v) => up(i, { reps: v })} />
-              <button
-                aria-label="Rimuovi esercizio"
-                onClick={() =>
-                  confirmDelete({ title: 'Rimuovere l’esercizio?', sub: exName(byId[e.exId]), action: 'Rimuovi', onOk: () => setR((x) => ({ ...x, exercises: x.exercises.filter((_, j) => j !== i) })) })
-                }
-                className="press text-dim"
-              >
-                <X size={18} />
-              </button>
+        {r.exercises.length > 1 && <div className="mt-6 -mb-4 text-[12px] text-dim">Tenere premuto un esercizio per spostarlo</div>}
+        <Sortable
+          items={r.exercises}
+          keyOf={(_, i) => keyOf(i)}
+          onReorder={(from, to) => setR((x) => ({ ...x, exercises: moved(x.exercises, from, to) }))}
+          className="mt-6 flex flex-col gap-2"
+        >
+          {(e, i, { compact, lifted, handle }) => (
+            // due righe: il nome ha tutta la larghezza, i comandi stanno sotto
+            <div className={cx('rounded-3xl bg-s2 p-3', lifted && 'shadow-2xl ring-1 ring-accent')}>
+              <div className="flex items-center gap-3" {...handle()}>
+                <button aria-label={`Scheda di ${exName(byId[e.exId])}`} onClick={() => nav.push(<ExerciseDetail id={e.exId} />)} className="press shrink-0">
+                  <ExThumb ex={byId[e.exId]} size={40} />
+                </button>
+                <div onClick={() => nav.push(<ExerciseDetail id={e.exId} />)} className="min-w-0 flex-1 text-[14.5px] leading-snug font-semibold break-words">{exName(byId[e.exId])}</div>
+                <button
+                  aria-label="Rimuovi esercizio"
+                  onClick={() =>
+                    confirmDelete({ title: 'Rimuovere l’esercizio?', sub: exName(byId[e.exId]), action: 'Rimuovi', onOk: () => setR((x) => ({ ...x, exercises: x.exercises.filter((_, j) => j !== i) })) })
+                  }
+                  className="press flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-dim"
+                >
+                  <X size={18} />
+                </button>
+              </div>
+              {!compact && (
+              <>
+              <div className="mt-1">
+                <ExerciseRest value={e.rest} fallback={restSec} onChange={(rest) => up(i, { rest })} />
+              </div>
+              {/* sugli schermi molto stretti serie e ripetizioni vanno a capo */}
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+                <div className="ml-auto flex items-center gap-2">
+                  <Mini value={e.sets} label="serie" onChange={(v) => up(i, { sets: v })} />
+                  {kindOf(e.exId).measure === 'reps' ? (
+                    <Mini value={e.reps} label="rip" onChange={(v) => up(i, { reps: v })} />
+                  ) : (
+                    <TimeMini
+                      value={e.sec ?? defaultTarget(kindOf(e.exId)).sec!}
+                      unit={kindOf(e.exId).measure === 'distance' ? 'min' : 'sec'}
+                      step={kindOf(e.exId).measure === 'distance' ? 60 : 15}
+                      onChange={(v) => up(i, { sec: v })}
+                    />
+                  )}
+                </div>
+                {kindOf(e.exId).measure === 'distance' && (
+                  <label className="ml-auto flex items-center gap-1.5 rounded-full bg-s3 px-3 py-1">
+                    <span className="text-[12px] text-mute">Distanza</span>
+                    <NumInput optional value={e.km} placeholder="–" onChange={(v) => up(i, { km: v ?? undefined })} className="num w-10 bg-transparent text-center text-[15px] font-semibold outline-none" />
+                    <span className="text-[12px] text-mute">km</span>
+                  </label>
+                )}
+              </div>
+              </>
+              )}
             </div>
-          ))}
-        </div>
+          )}
+        </Sortable>
 
         <Btn
           variant="dark"
@@ -125,13 +188,22 @@ export default function RoutineEditor({ routine }: { routine?: Routine }) {
           onClick={() =>
             nav.push(
               <ExercisePicker
-                onPick={(ids) => setR((x) => ({ ...x, exercises: [...x.exercises, ...ids.map((exId) => ({ exId, sets: 3, reps: 10 }))] }))}
+                onPick={(ids) => setR((x) => ({ ...x, exercises: [...x.exercises, ...ids.map((exId) => ({ exId, ...defaultTarget(kindOf(exId)) }))] }))}
               />,
             )
           }
         >
           Aggiungi esercizi
         </Btn>
+        {r.exercises.length > 0 &&
+          (() => {
+            const est = routineEstimate(r.exercises, weight, restSec)
+            return (
+              <div className="num mt-3 text-center text-[12.5px] text-mute">
+                Stima media: circa {est.minutes} min · {fmtN(est.kcal)} kcal
+              </div>
+            )
+          })()}
       </div>
 
       <div className="pb-safe fixed inset-x-0 bottom-0 mx-auto max-w-[480px] bg-gradient-to-t from-black via-black to-transparent px-5 pt-6 pb-4">

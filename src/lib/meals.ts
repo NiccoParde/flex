@@ -1,4 +1,5 @@
-/** Pasti della giornata: i quattro predefiniti (id = tipo) più quelli aggiunti dall'utente, ognuno con il suo orario. */
+/** Pasti della giornata: i quattro predefiniti (id = tipo) più quelli aggiunti, ognuno con l'ora in cui è stato registrato. */
+import { dayKey } from './calc'
 import type { LogEntry, Meal, MealSlot } from './types'
 import type { NotifSettings } from './theme'
 
@@ -17,16 +18,45 @@ export interface DaySlot extends MealSlot {
   extra: boolean
 }
 
+const hhmm = (t: number) => {
+  const d = new Date(t)
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+/** due aggiunte a meno di 45 minuti l'una dall'altra fanno parte dello stesso pasto */
+const SAME_MEAL_MS = 45 * 60_000
+
 /**
- * Pasti di un giorno, in ordine di orario.
- * `saved` contiene solo le modifiche: orari cambiati dei predefiniti e pasti extra.
- * Un pasto extra senza voci registrate e di un giorno passato resta comunque visibile finché non viene eliminato.
+ * Dove va un alimento aggiunto oggi senza scegliere un pasto: in quello dello stesso tipo in cui si è appena
+ * aggiunto qualcosa; altrimenti nel predefinito, se è vuoto; altrimenti in un pasto nuovo con l'ora attuale.
+ * `day` sono le voci già registrate oggi.
  */
-export function slotsFor(saved: MealSlot[] | undefined, times: NotifSettings['mealTimes']): DaySlot[] {
+export function placeFood(day: LogEntry[], type: Meal, now = Date.now()): { slot?: string; create?: MealSlot } {
+  const recent = day.filter((e) => e.meal === type && e.at <= now && now - e.at < SAME_MEAL_MS).sort((a, b) => b.at - a.at)[0]
+  if (recent) return { slot: recent.slot }
+  if (!day.some((e) => slotOf(e) === type)) return {}
+  const id = `m${now.toString(36)}`
+  return { slot: id, create: { id, type, time: hhmm(now) } }
+}
+
+/**
+ * Pasti di un giorno, in ordine di orario. `saved` contiene gli orari scritti a mano e i pasti aggiunti; gli altri
+ * prendono l'ora della prima voce di `day` registrata quel giorno stesso. Senza nessuna delle due, l'orario è vuoto.
+ */
+export function slotsFor(saved: MealSlot[] | undefined, times: NotifSettings['mealTimes'], day: LogEntry[] = []): DaySlot[] {
   const byId = new Map((saved ?? []).map((s) => [s.id, s]))
-  const list: MealSlot[] = MEAL_TYPES.map((t) => ({ id: t, type: t, time: byId.get(t)?.time ?? times[t] }))
+  const list: MealSlot[] = MEAL_TYPES.map((t) => ({ id: t, type: t, time: byId.get(t)?.time ?? '' }))
   for (const s of saved ?? []) if (!MEAL_TYPES.includes(s.id as Meal)) list.push(s)
-  list.sort((a, b) => toMin(a.time) - toMin(b.time) || MEAL_TYPES.indexOf(a.type) - MEAL_TYPES.indexOf(b.type))
+  const ids = new Set(list.map((s) => s.id))
+  for (const s of list) {
+    if (s.time) continue
+    // una voce aggiunta in un altro giorno non dice a che ora si è mangiato
+    const first = day.filter((e) => (ids.has(slotOf(e)) ? slotOf(e) : e.meal) === s.id && e.at && dayKey(e.at) === e.date).sort((a, b) => a.at - b.at)[0]
+    if (first) s.time = hhmm(first.at)
+  }
+  // un pasto senza orario si ordina come il suo promemoria, senza mostrarlo
+  const when = (s: MealSlot) => toMin(s.time || times[s.type])
+  list.sort((a, b) => when(a) - when(b) || MEAL_TYPES.indexOf(a.type) - MEAL_TYPES.indexOf(b.type))
   const seen: Partial<Record<Meal, number>> = {}
   return list.map((s) => {
     const n = (seen[s.type] = (seen[s.type] ?? 0) + 1)

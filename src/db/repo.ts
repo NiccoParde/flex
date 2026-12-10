@@ -167,6 +167,8 @@ interface ExRow {
   animation_url: string | null
   popularity: number
   is_custom: number
+  /** solo nel database utente: tipo scelto per un esercizio personale */
+  measure?: Exercise['measure'] | null
 }
 
 const rowToEx = (r: ExRow): Exercise => ({
@@ -182,6 +184,7 @@ const rowToEx = (r: ExRow): Exercise => ({
   animation: r.animation_url,
   popularity: r.popularity,
   custom: !!r.is_custom,
+  measure: r.measure ?? undefined,
 })
 
 const EX_COLS = `id, name, name_en, category, equipment, primary_muscle, secondary_muscles_json, instructions_json,
@@ -189,19 +192,23 @@ const EX_COLS = `id, name, name_en, category, equipment, primary_muscle, seconda
 
 export async function loadExercises(): Promise<Exercise[]> {
   const [custom, ref] = await Promise.all([
-    db.all<ExRow>('main', `SELECT ${EX_COLS} FROM exercises ORDER BY created_at DESC`),
+    db.all<ExRow>('main', `SELECT ${EX_COLS}, measure FROM exercises ORDER BY created_at DESC`),
     db.all<ExRow>('ref', `SELECT ${EX_COLS} FROM exercises ORDER BY popularity DESC, name`),
   ])
   return [...custom, ...ref].map(rowToEx)
 }
 
+/** solo gli esercizi personali, come sono stati scritti (per il backup) */
+export const loadCustomExercises = async (): Promise<Exercise[]> =>
+  (await db.all<ExRow>('main', `SELECT ${EX_COLS}, measure FROM exercises WHERE is_custom = 1 ORDER BY created_at`)).map(rowToEx)
+
 export const saveCustomExercise = (e: Exercise) =>
   db.run(
     'main',
     `INSERT INTO exercises (id, name, category, equipment, primary_muscle, secondary_muscles_json, instructions_json,
-     animation_url, name_en, images_json, is_custom, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, NULL, '[]', 1, ?)
+     animation_url, name_en, images_json, is_custom, created_at, measure) VALUES (?, ?, ?, ?, ?, ?, ?, NULL, NULL, '[]', 1, ?, ?)
      ON CONFLICT(id) DO UPDATE SET name = excluded.name, category = excluded.category, equipment = excluded.equipment,
-     primary_muscle = excluded.primary_muscle`,
+     primary_muscle = excluded.primary_muscle, measure = excluded.measure`,
     [
       e.id,
       e.name,
@@ -211,6 +218,7 @@ export const saveCustomExercise = (e: Exercise) =>
       JSON.stringify(e.secondaryMuscles),
       JSON.stringify(e.instructions),
       Date.now(),
+      e.measure ?? null,
     ],
   )
 
@@ -240,12 +248,12 @@ export function workoutStmts(w: Workout, prs: PREvent[] = []): [string, Params][
     ],
   ]
   w.exercises.forEach((e, pos) => {
-    s.push(['INSERT INTO workout_exercises (workout_id, position, exercise_id, note) VALUES (?, ?, ?, ?)', [w.id, pos, e.exId, e.note ?? null]])
+    s.push(['INSERT INTO workout_exercises (workout_id, position, exercise_id, note, rest_sec) VALUES (?, ?, ?, ?, ?)', [w.id, pos, e.exId, e.note ?? null, e.rest ?? null]])
     e.sets.forEach((st, i) =>
       s.push([
-        `INSERT INTO workout_sets (id, workout_id, exercise_id, exercise_position, set_index, weight_kg, reps, rpe, set_type, is_completed, completed_at, side)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [st.id, w.id, e.exId, pos, i, st.kg, st.reps, st.rpe ?? null, SET_TYPE_DB[st.type], st.done ? 1 : 0, st.at ?? null, st.side ?? null],
+        `INSERT INTO workout_sets (id, workout_id, exercise_id, exercise_position, set_index, weight_kg, reps, rpe, set_type, is_completed, completed_at, side, duration_sec, distance_km)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [st.id, w.id, e.exId, pos, i, st.kg, st.reps, st.rpe ?? null, SET_TYPE_DB[st.type], st.done ? 1 : 0, st.at ?? null, st.side ?? null, st.sec ?? null, st.km ?? null],
       ]),
     )
   })
@@ -284,8 +292,8 @@ export function templateStmts(r: Routine): [string, Params][] {
     ...r.exercises.map(
       (e, i) =>
         [
-          'INSERT INTO template_exercises (template_id, position, exercise_id, target_sets, target_reps) VALUES (?, ?, ?, ?, ?)',
-          [r.id, i, e.exId, e.sets, e.reps],
+          'INSERT INTO template_exercises (template_id, position, exercise_id, target_sets, target_reps, target_sec, target_km, rest_sec) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+          [r.id, i, e.exId, e.sets, e.reps, e.sec ?? null, e.km ?? null, e.rest ?? null],
         ] as [string, Params],
     ),
   ]
@@ -314,9 +322,9 @@ export async function loadUserData() {
       'main',
       'SELECT id, template_id, name, start_time, end_time, icon, photos, activity, kcal FROM workouts ORDER BY start_time',
     ),
-    db.all<{ workout_id: string; position: number; exercise_id: string; note: string | null }>(
+    db.all<{ workout_id: string; position: number; exercise_id: string; note: string | null; rest_sec: number | null }>(
       'main',
-      'SELECT workout_id, position, exercise_id, note FROM workout_exercises ORDER BY workout_id, position',
+      'SELECT workout_id, position, exercise_id, note, rest_sec FROM workout_exercises ORDER BY workout_id, position',
     ),
     db.all<{
       id: string
@@ -330,14 +338,16 @@ export async function loadUserData() {
       is_completed: number
       completed_at: number | null
       side: 'sx' | 'dx' | null
+      duration_sec: number | null
+      distance_km: number | null
     }>('main', 'SELECT * FROM workout_sets ORDER BY workout_id, exercise_position, set_index'),
     db.all<{ id: string; title: string; color: string | null; created_at: number; icon: string | null; activity: string | null }>(
       'main',
       'SELECT id, title, color, created_at, icon, activity FROM workout_templates ORDER BY created_at',
     ),
-    db.all<{ template_id: string; exercise_id: string; target_sets: number; target_reps: number }>(
+    db.all<{ template_id: string; exercise_id: string; target_sets: number; target_reps: number; target_sec: number | null; target_km: number | null; rest_sec: number | null }>(
       'main',
-      'SELECT template_id, exercise_id, target_sets, target_reps FROM template_exercises ORDER BY template_id, position',
+      'SELECT template_id, exercise_id, target_sets, target_reps, target_sec, target_km, rest_sec FROM template_exercises ORDER BY template_id, position',
     ),
   ])
   const foods = new Map(foodRows.map((r) => [r.id, rowToFood(r)]))
@@ -349,7 +359,7 @@ export async function loadUserData() {
   const exBy = new Map<string, WExercise[]>()
   for (const r of weRows) {
     const list = exBy.get(r.workout_id) ?? []
-    list[r.position] = { id: `${r.workout_id}:${r.position}`, exId: r.exercise_id, sets: [], note: r.note ?? undefined }
+    list[r.position] = { id: `${r.workout_id}:${r.position}`, exId: r.exercise_id, sets: [], note: r.note ?? undefined, rest: r.rest_sec ?? undefined }
     exBy.set(r.workout_id, list)
   }
   for (const s of sRows) {
@@ -364,6 +374,8 @@ export async function loadUserData() {
         type: SET_TYPE_APP[s.set_type] ?? 'n',
         at: s.completed_at ?? undefined,
         side: s.side ?? undefined,
+        sec: s.duration_sec ?? undefined,
+        km: s.distance_km ?? undefined,
       })
   }
   const workouts: Workout[] = wRows.map((w) => ({
@@ -384,7 +396,9 @@ export async function loadUserData() {
     color: t.color ?? '#4f8cff',
     icon: t.icon ?? undefined,
     activity: safeJson<Routine['activity']>(t.activity, undefined),
-    exercises: teRows.filter((e) => e.template_id === t.id).map((e) => ({ exId: e.exercise_id, sets: e.target_sets, reps: e.target_reps })),
+    exercises: teRows
+      .filter((e) => e.template_id === t.id)
+      .map((e) => ({ exId: e.exercise_id, sets: e.target_sets, reps: e.target_reps, sec: e.target_sec ?? undefined, km: e.target_km ?? undefined, rest: e.rest_sec ?? undefined })),
   }))
   const custom = foodRows.filter((r) => r.is_custom).map(rowToFood)
   return { log, workouts, routines, custom }

@@ -5,6 +5,8 @@ import { detectPRs, type PREvent } from './lib/training'
 import * as repo from './db/repo'
 import { DEFAULT_SETTINGS, MACRO_DEFAULT, type Settings } from './lib/theme'
 import { deleteMedia } from './lib/media'
+import { placeFood } from './lib/meals'
+import { defaultTarget, kindOf } from './lib/measure'
 import { upgradeKitchen, upgradeTastes } from './lib/upgrade'
 import type { Preset } from './lib/presets'
 import { forgetHealthLedger } from './lib/healthWrite'
@@ -204,6 +206,10 @@ const newSet = (kg: number | null = null, reps: number | null = null): WSet => (
 })
 export const makeSet = newSet
 
+/** ferma il cronometro di una serie: il tempo trascorso diventa la sua durata e la serie è fatta */
+export const stopSet = ({ t0, ...s }: WSet, at = Date.now()): WSet =>
+  t0 == null ? s : { ...s, sec: Math.max(1, Math.round((at - t0) / 1000)), done: true, at }
+
 export const useStore = create<State>()(
   persist(
     (set, get) => ({
@@ -279,7 +285,7 @@ export const useStore = create<State>()(
       dismiss: (key) => set((s) => ({ dismissed: { ...s.dismissed, [key]: dayKey() } })),
       tourSeen: false,
       setTourSeen: () => set({ tourSeen: true }),
-      restSec: 120,
+      restSec: 60,
       settings: DEFAULT_SETTINGS,
       setSettings: (p) => set((s) => ({ settings: { ...s.settings, ...p } })),
       presets: [],
@@ -311,7 +317,14 @@ export const useStore = create<State>()(
       finishOnboarding: () => set({ onboarded: true }),
 
       addFood: (food, grams, meal, date = dayKey(), slot) => {
-        const entry: LogEntry = { id: uid(), date, meal, food, grams, at: Date.now(), slot: slot && slot !== meal ? slot : undefined }
+        let target = slot
+        // senza un pasto scelto, oggi la voce prende l'ora attuale: se è passato un po', apre un pasto nuovo
+        if (!slot && date === dayKey()) {
+          const place = placeFood(get().log.filter((e) => e.date === date), meal)
+          if (place.create) get().setMealSlot(date, place.create)
+          target = place.slot
+        }
+        const entry: LogEntry = { id: uid(), date, meal, food, grams, at: Date.now(), slot: target && target !== meal ? target : undefined }
         bg(repo.saveLog(entry))
         set((s) => ({
           log: [...s.log, entry],
@@ -396,7 +409,13 @@ export const useStore = create<State>()(
             return {
               id: uid(),
               exId: re.exId,
-              sets: Array.from({ length: re.sets }, (_, i) => newSet(prev?.[i]?.kg ?? null, prev?.[i]?.reps ?? re.reps)),
+              rest: re.rest,
+              sets: Array.from({ length: re.sets }, (_, i): WSet => {
+                const p = prev?.[i]
+                const k = kindOf(re.exId)
+                if (k.measure === 'reps') return newSet(p?.kg ?? null, p?.reps ?? re.reps)
+                return { ...newSet(p?.kg ?? null), sec: p?.sec ?? re.sec ?? defaultTarget(k).sec ?? null, km: p?.km ?? re.km ?? null }
+              }),
             }
           }) ?? []
         set({ active: { id: uid(), name, start: Date.now(), exercises, routineId: routine?.id, icon: opts?.icon ?? routine?.icon } })
@@ -415,8 +434,9 @@ export const useStore = create<State>()(
         const done: Workout = {
           ...base,
           end: Math.max(a.start + 1000, now - paused),
+          // un cronometro ancora acceso si ferma qui
           exercises: a.exercises
-            .map((e) => ({ ...e, sets: e.sets.filter((s) => s.done) }))
+            .map((e) => ({ ...e, sets: e.sets.map((s) => stopSet(s, a.pausedAt ?? now)).filter((s) => s.done) }))
             .filter((e) => e.sets.length),
         }
         // record personali rispetto allo storico, salvati insieme alla sessione
@@ -432,7 +452,10 @@ export const useStore = create<State>()(
         set((s) => {
           const a = s.active
           if (!a?.pausedAt) return {}
-          return { active: { ...a, pausedMs: (a.pausedMs ?? 0) + (Date.now() - a.pausedAt), pausedAt: undefined, autoPaused: false } }
+          const gap = Date.now() - a.pausedAt
+          // i cronometri delle serie non contano la pausa
+          const exercises = a.exercises.map((e) => ({ ...e, sets: e.sets.map((s) => (s.t0 ? { ...s, t0: s.t0 + gap } : s)) }))
+          return { active: { ...a, exercises, pausedMs: (a.pausedMs ?? 0) + gap, pausedAt: undefined, autoPaused: false } }
         }),
       updateWorkout: (id, patch) => {
         const cur = get().workouts.find((w) => w.id === id)
@@ -566,7 +589,7 @@ export const useStore = create<State>()(
     }),
     {
       name: 'forma-v1',
-      version: 6,
+      version: 7,
       // diario, allenamenti e routine vivono in SQLite; qui solo impostazioni, profilo, corpo e bozza attiva
       partialize: (s) => ({
         onboarded: s.onboarded,
@@ -616,6 +639,8 @@ export const useStore = create<State>()(
           if (o.kitchen) o.kitchen = upgradeKitchen(o.kitchen)
           if (o.tastes) o.tastes = upgradeTastes(o.tastes)
         }
+        // il recupero predefinito passa da 2:00 a 1:00 (chi ne aveva scelto un altro lo tiene)
+        if (version < 7 && o.restSec === 120) o.restSec = 60
         return o as State
       },
       // unisce le impostazioni salvate con i valori predefiniti (nuove chiavi nelle versioni future)
@@ -668,6 +693,15 @@ export const currentWeight = (body: BodyEntry[], p: Profile) => {
 /** ultima massa grassa % registrata (per il metabolismo basale) */
 export const currentBF = (body: BodyEntry[]) => {
   for (let i = body.length - 1; i >= 0; i--) if (body[i].bf) return body[i].bf!
+  return undefined
+}
+
+/** recupero usato l'ultima volta con un esercizio, se ne era stato scelto uno */
+export const lastRestFor = (workouts: Workout[], exId: string) => {
+  for (let i = workouts.length - 1; i >= 0; i--) {
+    const e = workouts[i].exercises.find((x) => x.exId === exId)
+    if (e) return e.rest
+  }
   return undefined
 }
 

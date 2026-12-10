@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react'
 import { useNav } from '../nav'
 import { currentWeight, useStore } from '../store'
 import { burnedOn } from '../lib/sports'
+import { useSections } from '../ui/layout'
 import { addDays, dayKey, dayTotals, dow, entryN, fmtDay, fmtN, fmtShort, sumN } from '../lib/calc'
 import { guessMeal } from '../lib/nlp'
 import { shoppingList } from '../lib/recipes'
@@ -17,7 +18,7 @@ import { TimeSheet } from '../ui/extras'
 import WaterCard from '../ui/WaterCard'
 import { GradeRow, GradeSheet } from '../ui/Grade'
 import { gradeMeal } from '../lib/grade'
-import { BigTitle, Btn, Card, cx, Progress, Segmented, SectionTitle, Sheet, Tile } from '../ui/kit'
+import { BigTitle, Btn, Card, cx, Progress, Ring, Segmented, SectionTitle, Sheet, Tile } from '../ui/kit'
 import Recipes from './Recipes'
 import Shopping from './Shopping'
 import Dish from './Dish'
@@ -43,7 +44,7 @@ export default function Nutrition() {
   const [pendingTime, setPendingTime] = useState(nowTime())
 
   const entries = log.filter((e) => e.date === date)
-  const slots = useMemo(() => slotsFor(mealSlots[date], mealTimes), [mealSlots, date, mealTimes])
+  const slots = useMemo(() => slotsFor(mealSlots[date], mealTimes, log.filter((e) => e.date === date)), [mealSlots, date, mealTimes, log])
   const slotIds = new Set(slots.map((x) => x.id))
   // una voce il cui pasto non esiste più torna al pasto predefinito del suo tipo
   const inSlot = (id: string) => entries.filter((e) => (slotIds.has(slotOf(e)) ? slotOf(e) : e.meal) === id)
@@ -78,9 +79,264 @@ export default function Nutrition() {
     { l: 'Sale', v: tot.salt, max: t.salt, c: MC.salt, dec: 1, limit: true },
   ]
 
+  const layout = useSections('cibo', [
+    {
+      id: 'ruota',
+      label: 'Ruota delle calorie',
+      node: (
+        <>
+            {/* ruota delle calorie, come nel widget */}
+            <div className="mt-6 flex items-center justify-center gap-6">
+              <Ring value={tot.kcal} max={budget} size={164} stroke={13} color={left >= 0 ? 'var(--color-accent)' : 'var(--color-down)'}>
+                <div className="text-center">
+                  <div className="num text-[36px] leading-none font-bold tracking-tighter">{fmtN(Math.abs(left))}</div>
+                  <div className="mt-1 text-[12px] font-medium text-mute">{left >= 0 ? 'kcal rimaste' : 'kcal in più'}</div>
+                </div>
+              </Ring>
+              <div className="flex min-w-0 flex-col gap-3">
+                {[
+                  { l: 'Mangiate', v: fmtN(tot.kcal) },
+                  { l: 'Obiettivo', v: fmtN(t.kcal) },
+                  ...(burned > 0 ? [{ l: 'Allenamento', v: `+${fmtN(burned)}` }] : []),
+                ].map((x) => (
+                  <div key={x.l}>
+                    <div className="text-[12px] text-mute">{x.l}</div>
+                    <div className="num text-[20px] leading-tight font-semibold">{x.v}</div>
+                  </div>
+                ))}
+              </div>
+            </div>
+        </>
+      ),
+    },
+    {
+      id: 'nutrienti',
+      label: 'Nutrienti',
+      node: (
+        <>
+            <Card className="mt-4">
+              <div className="flex flex-col gap-3.5">
+                {nutrients.map((m) => {
+                  const over = m.limit && m.v > m.max
+                  return (
+                    <div key={m.l}>
+                      <div className="mb-1.5 flex items-baseline justify-between text-[13px]">
+                        <span className="flex items-center gap-2 font-medium">
+                          <span className="h-2 w-2 rounded-full" style={{ background: m.c }} />
+                          {m.l}
+                        </span>
+                        <span className="num text-mute">
+                          <b className={cx('font-semibold', over ? 'text-down' : 'text-white')}>{fmtN(m.v, m.dec ?? 0)}</b> / {m.max} g{m.limit ? ' max' : ''}
+                        </span>
+                      </div>
+                      <Progress value={m.v} max={m.max} color={over ? 'var(--color-down)' : m.c} />
+                    </div>
+                  )
+                })}
+              </div>
+            </Card>
+        </>
+      ),
+    },
+    {
+      id: 'inserimento',
+      label: 'Inserimento rapido',
+      node: (
+        <>
+            {/* input testo rapido */}
+            <button
+              data-tour="scrivi"
+              onClick={() => nav.push(<AddFood meal={guessMeal()} date={date} />)}
+              className="press mt-3 flex w-full items-center gap-3 rounded-full bg-s2 px-5 py-3.5 text-left"
+            >
+              <Sparkles size={18} className="text-[#ffd23d]" />
+              <span className="flex-1 text-[15px] text-mute">Aggiungi cosa hai mangiato…</span>
+            </button>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              {[
+                { icon: Store, color: '#ff6b5a', label: 'Fuori casa', on: () => nav.push(<AddFood meal={guessMeal()} date={date} start="fuori" />) },
+                { icon: CookingPot, color: '#8f5cf7', label: 'Piatto composto', on: () => nav.push(<Dish />) },
+              ].map((x) => (
+                <button key={x.label} onClick={x.on} className="press flex items-center gap-2.5 rounded-2xl bg-s2 px-3.5 py-3 text-left">
+                  <Tile icon={x.icon} color={x.color} size={28} />
+                  <span className="text-[13.5px] font-semibold">{x.label}</span>
+                </button>
+              ))}
+            </div>
+        </>
+      ),
+    },
+    {
+      id: 'pasti',
+      label: 'Pasti',
+      node: (
+        <>
+            {/* pasti */}
+            <div className="stagger">
+            {slots.map((m) => {
+              const list = inSlot(m.id)
+              const mt = sumN(list.map(entryN))
+              const grade = gradeMeal(list, m.type, goal, t, burned)
+              const Icon = MEALS.find((x) => x.v === m.type)!.icon
+              return (
+                <div key={m.id} className="mt-5">
+                  <div className="mb-2 flex items-center justify-between px-1">
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+                      <Icon size={18} strokeWidth={2.1} className="shrink-0 text-mute" />
+                      <span className="text-[17px] font-semibold">{m.label}</span>
+                      {(m.time || list.length > 0) && (
+                        <button
+                          onClick={() => setTimeFor(m.id)}
+                          aria-label={`Orario ${m.label}`}
+                          className="press num flex shrink-0 items-center gap-1 rounded-full bg-s2 px-2.5 py-1 text-[12px] font-semibold text-mute"
+                        >
+                          <Clock size={12} />
+                          {m.time || 'Orario'}
+                        </button>
+                      )}
+                      {list.length > 0 && <span className="num shrink-0 text-[13px] text-mute">{fmtN(mt.kcal)} kcal</span>}
+                    </div>
+                    <div className="flex shrink-0 items-center gap-1.5">
+                      {m.extra && (
+                        <button aria-label="Elimina pasto" onClick={() => confirmDelete({ title: `Eliminare «${m.label}»?`, sub: list.length ? 'Gli alimenti registrati passano al pasto principale dello stesso tipo.' : undefined, onOk: () => removeMealSlot(date, m.id) })} className="press flex h-8 w-8 items-center justify-center rounded-full bg-s2 text-mute">
+                          <Trash2 size={14} />
+                        </button>
+                      )}
+                      <button
+                        aria-label={`Aggiungi a ${m.label}`}
+                        onClick={() => nav.push(<AddFood meal={m.type} slot={m.id} date={date} />)}
+                        className="press flex h-8 w-8 items-center justify-center rounded-full bg-s2"
+                      >
+                        <Plus size={16} />
+                      </button>
+                    </div>
+                  </div>
+                  {list.length > 0 && (
+                    <Card className="!py-1">
+                      {list.map((e, i) => {
+                        const n = entryN(e)
+                        return (
+                          <button
+                            key={e.id}
+                            onClick={() => setEdit(e)}
+                            className={cx('press flex w-full items-center gap-3 py-2.5 text-left', i > 0 && 'border-t border-line')}
+                          >
+                            <CatDot food={e.food} size={36} />
+                            <div className="min-w-0 flex-1">
+                              <div className="truncate text-[14.5px] font-medium">{e.food.name}</div>
+                              <div className="num truncate text-[12px] text-mute">
+                                {e.grams} g · P {fmtN(n.p)} · C {fmtN(n.c)} · G {fmtN(n.f)}
+                              </div>
+                            </div>
+                            <span className="num text-[14px] font-semibold">{fmtN(n.kcal)}</span>
+                          </button>
+                        )
+                      })}
+                      <div className="pb-2.5 pt-1">
+                        <MacroSplit p={mt.p} c={mt.c} f={mt.f} labels />
+                      </div>
+                      {grade && <GradeRow result={grade} onClick={() => setGradeFor(m.id)} />}
+                    </Card>
+                  )}
+                </div>
+              )
+            })}
+            </div>
+
+            <button onClick={() => { setPendingTime(nowTime()); setNewMeal({ type: guessMeal() }) }} className="press mt-5 flex w-full items-center justify-center gap-2 rounded-full border border-dashed border-line py-3 text-[14px] font-semibold text-mute">
+              <Plus size={17} /> Aggiungi un altro pasto
+            </button>
+        </>
+      ),
+    },
+    {
+      id: 'acqua',
+      label: 'Acqua',
+      node: (
+        <>
+            {/* acqua */}
+            <SectionTitle>Acqua</SectionTitle>
+            <div data-tour="acqua">
+              <WaterCard date={date} />
+            </div>
+        </>
+      ),
+    },
+    {
+      id: 'andamento',
+      label: 'Andamento',
+      node: (
+        <>
+            {/* storico */}
+            <SectionTitle>Andamento</SectionTitle>
+            <Card>
+              <div className="num text-[28px] font-bold tracking-tight">
+                {fmtN(avg)}
+                <span className="ml-1 text-[13px] font-medium text-mute">kcal / giorno</span>
+              </div>
+              <div className="mb-3 text-[12px] text-mute">Media giorni registrati</div>
+              <Chart id={`nutri-kcal-${range}`} data={hist} goal={t.kcal} highlight={hist.length - 1} height={150} />
+              <Segmented
+                className="mt-3"
+                value={range}
+                onChange={setRange}
+                options={[
+                  { v: '7', label: '7 giorni' },
+                  { v: '30', label: '30 giorni' },
+                ]}
+              />
+            </Card>
+        </>
+      ),
+    },
+    {
+      id: 'ricette',
+      label: 'Ricette e spesa',
+      node: (
+        <>
+            {/* ricette */}
+            <SectionTitle>Ricette</SectionTitle>
+            <div data-tour="ricette">
+            <Card onClick={() => nav.push(<Recipes />)}>
+              <div className="flex items-center gap-3">
+                <Tile icon={ChefHat} color="#ff9f2f" size={40} />
+                <div className="min-w-0 flex-1">
+                  <div className="text-[15px] font-semibold">Ricette per te</div>
+                  <div className="text-[12.5px] text-mute">Dispensa, gusti, calorie e tempo</div>
+                </div>
+                <ChevronRight size={18} className="text-dim" />
+              </div>
+            </Card>
+            </div>
+            <Card className="mt-2" onClick={() => nav.push(<Shopping />)}>
+              <div className="flex items-center gap-3">
+                <Tile icon={ShoppingCart} color="#2fd27a" size={40} />
+                <div className="min-w-0 flex-1">
+                  <div className="text-[15px] font-semibold">Lista della spesa</div>
+                  <div className="num text-[12.5px] text-mute">{toBuy === 0 ? 'Nessuna voce da acquistare' : toBuy === 1 ? '1 voce da acquistare' : `${toBuy} voci da acquistare`}</div>
+                </div>
+                <ChevronRight size={18} className="text-dim" />
+              </div>
+            </Card>
+        </>
+      ),
+    },
+    {
+      id: 'confronto',
+      label: 'Confronto alimenti',
+      node: (
+        <>
+            {/* confronto */}
+            <SectionTitle>Confronto alimenti</SectionTitle>
+            <Compare />
+        </>
+      ),
+    },
+  ])
+
   return (
     <div className="px-5">
-      <BigTitle>Nutrizione</BigTitle>
+      <BigTitle right={layout.button}>Nutrizione</BigTitle>
 
       {/* data */}
       <div className="mt-1 flex items-center justify-between">
@@ -99,195 +355,7 @@ export default function Nutrition() {
         </button>
       </div>
 
-      {/* hero */}
-      <div className="mt-6">
-        <div className="flex items-end justify-between">
-          <div>
-            <div className="num text-[48px] leading-none font-bold tracking-tighter">{fmtN(tot.kcal)}</div>
-            <div className="mt-1.5 text-[13px] text-mute">di {fmtN(budget)} kcal</div>
-            {burned > 0 && <div className="num mt-0.5 text-[12px] text-dim">{fmtN(t.kcal)} + {fmtN(burned)} di allenamento</div>}
-          </div>
-          <div className={cx('num text-right text-[15px] font-semibold', left >= 0 ? 'text-up' : 'text-down')}>
-            {left >= 0 ? fmtN(left) : '+' + fmtN(-left)}
-            <div className="text-[12px] font-medium text-mute">{left >= 0 ? 'Rimanenti' : 'In eccesso'}</div>
-          </div>
-        </div>
-        <div className="mt-3">
-          <Progress value={tot.kcal} max={budget} color={left >= 0 ? 'var(--color-accent)' : 'var(--color-down)'} h={8} />
-        </div>
-      </div>
-
-      <Card className="mt-4">
-        <div className="flex flex-col gap-3.5">
-          {nutrients.map((m) => {
-            const over = m.limit && m.v > m.max
-            return (
-              <div key={m.l}>
-                <div className="mb-1.5 flex items-baseline justify-between text-[13px]">
-                  <span className="flex items-center gap-2 font-medium">
-                    <span className="h-2 w-2 rounded-full" style={{ background: m.c }} />
-                    {m.l}
-                  </span>
-                  <span className="num text-mute">
-                    <b className={cx('font-semibold', over ? 'text-down' : 'text-white')}>{fmtN(m.v, m.dec ?? 0)}</b> / {m.max} g{m.limit ? ' max' : ''}
-                  </span>
-                </div>
-                <Progress value={m.v} max={m.max} color={over ? 'var(--color-down)' : m.c} />
-              </div>
-            )
-          })}
-        </div>
-      </Card>
-
-      {/* input testo rapido */}
-      <button
-        data-tour="scrivi"
-        onClick={() => nav.push(<AddFood meal={guessMeal()} date={date} />)}
-        className="press mt-3 flex w-full items-center gap-3 rounded-full bg-s2 px-5 py-3.5 text-left"
-      >
-        <Sparkles size={18} className="text-[#ffd23d]" />
-        <span className="flex-1 text-[15px] text-mute">Aggiungi cosa hai mangiato…</span>
-      </button>
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        {[
-          { icon: Store, color: '#ff6b5a', label: 'Fuori casa', on: () => nav.push(<AddFood meal={guessMeal()} date={date} start="fuori" />) },
-          { icon: CookingPot, color: '#8f5cf7', label: 'Piatto composto', on: () => nav.push(<Dish />) },
-        ].map((x) => (
-          <button key={x.label} onClick={x.on} className="press flex items-center gap-2.5 rounded-2xl bg-s2 px-3.5 py-3 text-left">
-            <Tile icon={x.icon} color={x.color} size={28} />
-            <span className="text-[13.5px] font-semibold">{x.label}</span>
-          </button>
-        ))}
-      </div>
-
-      {/* pasti */}
-      <div className="stagger">
-      {slots.map((m) => {
-        const list = inSlot(m.id)
-        const mt = sumN(list.map(entryN))
-        const grade = gradeMeal(list, m.type, goal, t, burned)
-        const Icon = MEALS.find((x) => x.v === m.type)!.icon
-        return (
-          <div key={m.id} className="mt-5">
-            <div className="mb-2 flex items-center justify-between px-1">
-              <div className="flex min-w-0 items-center gap-2">
-                <Icon size={18} strokeWidth={2.1} className="shrink-0 text-mute" />
-                <span className="truncate text-[17px] font-semibold">{m.label}</span>
-                <button
-                  onClick={() => setTimeFor(m.id)}
-                  aria-label={`Orario ${m.label}`}
-                  className="press num flex shrink-0 items-center gap-1 rounded-full bg-s2 px-2.5 py-1 text-[12px] font-semibold text-mute"
-                >
-                  <Clock size={12} />
-                  {m.time}
-                </button>
-                {list.length > 0 && <span className="num shrink-0 text-[13px] text-mute">{fmtN(mt.kcal)} kcal</span>}
-              </div>
-              <div className="flex shrink-0 items-center gap-1.5">
-                {m.extra && (
-                  <button aria-label="Elimina pasto" onClick={() => confirmDelete({ title: `Eliminare «${m.label}»?`, sub: list.length ? 'Gli alimenti registrati passano al pasto principale dello stesso tipo.' : undefined, onOk: () => removeMealSlot(date, m.id) })} className="press flex h-8 w-8 items-center justify-center rounded-full bg-s2 text-mute">
-                    <Trash2 size={14} />
-                  </button>
-                )}
-                <button
-                  aria-label={`Aggiungi a ${m.label}`}
-                  onClick={() => nav.push(<AddFood meal={m.type} slot={m.id} date={date} />)}
-                  className="press flex h-8 w-8 items-center justify-center rounded-full bg-s2"
-                >
-                  <Plus size={16} />
-                </button>
-              </div>
-            </div>
-            {list.length > 0 && (
-              <Card className="!py-1">
-                {list.map((e, i) => {
-                  const n = entryN(e)
-                  return (
-                    <button
-                      key={e.id}
-                      onClick={() => setEdit(e)}
-                      className={cx('press flex w-full items-center gap-3 py-2.5 text-left', i > 0 && 'border-t border-line')}
-                    >
-                      <CatDot food={e.food} size={36} />
-                      <div className="min-w-0 flex-1">
-                        <div className="truncate text-[14.5px] font-medium">{e.food.name}</div>
-                        <div className="num truncate text-[12px] text-mute">
-                          {e.grams} g · P {fmtN(n.p)} · C {fmtN(n.c)} · G {fmtN(n.f)}
-                        </div>
-                      </div>
-                      <span className="num text-[14px] font-semibold">{fmtN(n.kcal)}</span>
-                    </button>
-                  )
-                })}
-                <div className="pb-2.5 pt-1">
-                  <MacroSplit p={mt.p} c={mt.c} f={mt.f} labels />
-                </div>
-                {grade && <GradeRow result={grade} onClick={() => setGradeFor(m.id)} />}
-              </Card>
-            )}
-          </div>
-        )
-      })}
-      </div>
-
-      <button onClick={() => { setPendingTime(nowTime()); setNewMeal({ type: guessMeal() }) }} className="press mt-5 flex w-full items-center justify-center gap-2 rounded-full border border-dashed border-line py-3 text-[14px] font-semibold text-mute">
-        <Plus size={17} /> Aggiungi un altro pasto
-      </button>
-
-      {/* acqua */}
-      <SectionTitle>Acqua</SectionTitle>
-      <div data-tour="acqua">
-        <WaterCard date={date} />
-      </div>
-
-      {/* storico */}
-      <SectionTitle>Andamento</SectionTitle>
-      <Card>
-        <div className="num text-[28px] font-bold tracking-tight">
-          {fmtN(avg)}
-          <span className="ml-1 text-[13px] font-medium text-mute">kcal / giorno</span>
-        </div>
-        <div className="mb-3 text-[12px] text-mute">Media giorni registrati</div>
-        <Chart id={`nutri-kcal-${range}`} data={hist} goal={t.kcal} highlight={hist.length - 1} height={150} />
-        <Segmented
-          className="mt-3"
-          value={range}
-          onChange={setRange}
-          options={[
-            { v: '7', label: '7 giorni' },
-            { v: '30', label: '30 giorni' },
-          ]}
-        />
-      </Card>
-
-      {/* ricette */}
-      <SectionTitle>Ricette</SectionTitle>
-      <div data-tour="ricette">
-      <Card onClick={() => nav.push(<Recipes />)}>
-        <div className="flex items-center gap-3">
-          <Tile icon={ChefHat} color="#ff9f2f" size={40} />
-          <div className="min-w-0 flex-1">
-            <div className="text-[15px] font-semibold">Ricette per te</div>
-            <div className="text-[12.5px] text-mute">Dispensa, gusti, calorie e tempo</div>
-          </div>
-          <ChevronRight size={18} className="text-dim" />
-        </div>
-      </Card>
-      </div>
-      <Card className="mt-2" onClick={() => nav.push(<Shopping />)}>
-        <div className="flex items-center gap-3">
-          <Tile icon={ShoppingCart} color="#2fd27a" size={40} />
-          <div className="min-w-0 flex-1">
-            <div className="text-[15px] font-semibold">Lista della spesa</div>
-            <div className="num text-[12.5px] text-mute">{toBuy === 0 ? 'Nessuna voce da acquistare' : toBuy === 1 ? '1 voce da acquistare' : `${toBuy} voci da acquistare`}</div>
-          </div>
-          <ChevronRight size={18} className="text-dim" />
-        </div>
-      </Card>
-
-      {/* confronto */}
-      <SectionTitle>Confronto alimenti</SectionTitle>
-      <Compare />
+      {layout.sections}
       <div className="h-16" />
 
       {/* pulsante fisso: aggiungi pasto */}
@@ -305,13 +373,15 @@ export default function Nutrition() {
         </button>
       </div>
 
+      {layout.sheet}
+
       {/* orario di un pasto */}
       {timeFor && (
         <TimeSheet
           open
           onClose={() => setTimeFor(null)}
           title={slots.find((x) => x.id === timeFor)?.label ?? 'Orario'}
-          value={slots.find((x) => x.id === timeFor)?.time ?? '12:00'}
+          value={slots.find((x) => x.id === timeFor)?.time || nowTime()}
           onChange={(time) => {
             const sl = slots.find((x) => x.id === timeFor)
             if (sl) setMealSlot(date, { id: sl.id, type: sl.type, time })

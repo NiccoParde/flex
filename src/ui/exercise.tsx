@@ -1,4 +1,4 @@
-import { Dumbbell } from 'lucide-react'
+import { ImageOff } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { exCategory, exGif, exImg, MUSCLE_COLOR, useExDB } from '../lib/exercises'
 import type { Exercise } from '../lib/types'
@@ -23,6 +23,8 @@ export function ExAnim({ ex, className }: { ex: Exercise; className?: string }) 
   const [playing, setPlaying] = useState(true)
   const gifs = useExDB((s) => s.gifs)
   const [gifErr, setGifErr] = useState(false)
+  // le immagini arrivano da internet: senza rete si avvisa invece di mostrare un riquadro vuoto
+  const [imgErr, setImgErr] = useState(false)
   const gif = gifErr ? '' : exGif(ex, gifs)
   useEffect(() => {
     if (!playing || ex.images.length < 2) return
@@ -35,10 +37,11 @@ export function ExAnim({ ex, className }: { ex: Exercise; className?: string }) 
         <img src={gif} alt="" draggable={false} onError={() => setGifErr(true)} className="absolute inset-0 h-full w-full object-contain" />
       </div>
     )
-  if (!ex.images.length)
+  if (!ex.images.length || imgErr)
     return (
-      <div className={cx('flex items-center justify-center rounded-3xl bg-s2', className)}>
-        <Dumbbell size={48} className="text-dim" />
+      <div className="flex items-center justify-center gap-2 rounded-3xl bg-s2 px-4 py-4 text-center text-[13px] text-mute">
+        <ImageOff size={18} className="shrink-0" />
+        {imgErr ? 'Immagine non disponibile senza connessione' : 'Immagine non disponibile per questo esercizio'}
       </div>
     )
   return (
@@ -49,6 +52,7 @@ export function ExAnim({ ex, className }: { ex: Exercise; className?: string }) 
           src={exImg(ex, i)}
           alt=""
           draggable={false}
+          onError={() => setImgErr(true)}
           className="absolute inset-0 h-full w-full object-contain transition-opacity duration-500"
           style={{ opacity: f === i ? 1 : 0 }}
         />

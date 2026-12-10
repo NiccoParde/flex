@@ -120,12 +120,12 @@ function rowsOf(site: IndexedSite): Promise<Row[]> {
   return p
 }
 
-/** prepara gli elenchi mentre l'utente guarda la schermata, uno dopo l'altro */
-export const warmIndex = () => {
-  void (async () => {
-    for (const site of Object.keys(SOURCES) as IndexedSite[]) await rowsOf(site).catch(() => {})
-  })()
+/** si risolve quando gli elenchi dei siti sono pronti (o non si possono avere): si preparano uno dopo l'altro */
+export const indexReady = async () => {
+  for (const site of Object.keys(SOURCES) as IndexedSite[]) await rowsOf(site).catch(() => {})
 }
+/** prepara gli elenchi mentre l'utente guarda la schermata */
+export const warmIndex = () => void indexReady()
 
 /* ---------- nomi ---------- */
 

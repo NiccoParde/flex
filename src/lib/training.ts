@@ -26,8 +26,8 @@ export function e1rm(kg: number | null | undefined, reps: number | null | undefi
   return epley(kg, reps)
 }
 
-/** una serie conta per volume/record se completata con peso e ripetizioni */
-export const isValidSet = (s: WSet) => s.done && (s.reps ?? 0) > 0 && (s.kg ?? 0) >= 0
+/** una serie conta se completata: con le ripetizioni, oppure con un tempo o una distanza */
+export const isValidSet = (s: WSet) => s.done && ((s.reps ?? 0) > 0 || (s.sec ?? 0) > 0 || (s.km ?? 0) > 0) && (s.kg ?? 0) >= 0
 
 /** il riscaldamento conta nel volume ma non nei record né nella heatmap */
 export const isWorkSet = (s: WSet) => isValidSet(s) && s.type !== 'w'

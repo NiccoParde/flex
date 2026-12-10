@@ -3,6 +3,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useNav } from '../nav'
 import { makeSet, useStore } from '../store'
 import { exName, useExDB } from '../lib/exercises'
+import { kindOf, startingSets, type Measure } from '../lib/measure'
+import TimeInput from '../ui/TimeInput'
 import { dayKey, fmtDay, uid, fmtFrom } from '../lib/calc'
 import { photoToJpeg } from '../lib/files'
 import { SET_TYPE_UI } from '../lib/training'
@@ -10,6 +12,7 @@ import { success, tap } from '../lib/native'
 import type { SetType, WExercise, Workout, WSet } from '../lib/types'
 import { ExThumb } from '../ui/exercise'
 import ExerciseDetail from './ExerciseDetail'
+import Sortable, { moved } from '../ui/Sortable'
 import { TimeField } from '../ui/extras'
 import { iconOfWorkout, WorkoutIconPicker } from '../ui/workout-icons'
 import { Btn, ConfirmSheet, cx, Header, NumField, NumInput, SectionTitle } from '../ui/kit'
@@ -22,6 +25,18 @@ const hhmm = (t: number) => {
   const d = new Date(t)
   return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
 }
+
+/** colonne delle serie: numero, valori, lato (non per le distanze), elimina */
+const COLS: Record<Measure, string> = {
+  reps: 'grid-cols-[40px_1fr_1fr_40px_36px]',
+  time: 'grid-cols-[40px_1fr_40px_36px]',
+  load: 'grid-cols-[40px_1fr_1fr_40px_36px]',
+  distance: 'grid-cols-[40px_1fr_1fr_36px]',
+}
+const FIELD = 'h-9 w-full min-w-0 rounded-lg !bg-s3 text-center text-[15px] font-semibold'
+
+/** una serie si salva se ha il suo valore: ripetizioni (anche quelle di prima), oppure tempo o distanza */
+const filled = (measure: Measure, s: WSet) => (s.reps ?? 0) > 0 || (measure !== 'reps' && ((s.sec ?? 0) > 0 || (measure === 'distance' && (s.km ?? 0) > 0)))
 
 /** Modifica di un allenamento già salvato: nome, data, foto, esercizi e serie */
 export default function WorkoutEditor({ id }: { id: string }) {
@@ -74,7 +89,7 @@ export default function WorkoutEditor({ id }: { id: string }) {
   }
 
   const addExercises = (ids: string[]) =>
-    edit((x) => ({ ...x, exercises: [...x.exercises, ...ids.map((exId) => ({ id: uid(), exId, sets: [1, 2, 3].map(() => makeSet()) }))] }))
+    edit((x) => ({ ...x, exercises: [...x.exercises, ...ids.map((exId) => ({ id: uid(), exId, sets: Array.from({ length: startingSets(kindOf(exId)) }, () => makeSet()) }))] }))
 
   const addPhotos = async (files: FileList | null) => {
     if (!files?.length) return
@@ -89,9 +104,12 @@ export default function WorkoutEditor({ id }: { id: string }) {
     setBusy(false)
   }
 
-  // si salvano solo le serie con le ripetizioni
+  // si salvano solo le serie compilate
   const cleaned = w.exercises
-    .map((e) => ({ ...e, sets: e.sets.filter((s) => (s.reps ?? 0) > 0).map((s) => ({ ...s, kg: s.kg ?? 0, done: true })) }))
+    .map((e) => {
+      const measure = kindOf(e.exId).measure
+      return { ...e, sets: e.sets.filter((s) => filled(measure, s)).map((s) => ({ ...s, kg: measure === 'reps' || measure === 'load' || s.reps ? (s.kg ?? 0) : null, done: true })) }
+    })
     .filter((e) => e.sets.length)
 
   const save = () => {
@@ -188,15 +206,22 @@ export default function WorkoutEditor({ id }: { id: string }) {
         />
 
         <SectionTitle>Esercizi</SectionTitle>
-        {w.exercises.map((e) => {
+        <Sortable
+          items={w.exercises}
+          keyOf={(e) => e.id}
+          onReorder={(from, to) => edit((x) => ({ ...x, exercises: moved(x.exercises, from, to) }))}
+          className="mb-3 flex flex-col gap-3"
+        >
+        {(e, _, { compact, lifted, handle }) => {
+          const measure = kindOf(e.exId).measure
           let n = 0
           return (
-            <div key={e.id} className="mb-3 rounded-3xl bg-s2 p-3">
-              <div className="flex items-center gap-3">
+            <div className={cx('rounded-3xl bg-s2 p-3', lifted && 'shadow-2xl ring-1 ring-accent')}>
+              <div className="flex items-center gap-3" {...handle()}>
                 <button aria-label={`Scheda di ${exName(byId[e.exId])}`} onClick={() => nav.push(<ExerciseDetail id={e.exId} />)} className="press">
                   <ExThumb ex={byId[e.exId]} size={44} />
                 </button>
-                <div className="min-w-0 flex-1 truncate text-[15.5px] font-semibold">{exName(byId[e.exId])}</div>
+                <div onClick={() => nav.push(<ExerciseDetail id={e.exId} />)} className="min-w-0 flex-1 text-[15.5px] leading-snug font-semibold break-words">{exName(byId[e.exId])}</div>
                 <button
                   aria-label="Rimuovi esercizio"
                   onClick={() => confirmDelete({ title: 'Rimuovere l’esercizio?', sub: exName(byId[e.exId]), action: 'Rimuovi', onOk: () => edit((x) => ({ ...x, exercises: x.exercises.filter((y) => y.id !== e.id) })) })}
@@ -205,18 +230,21 @@ export default function WorkoutEditor({ id }: { id: string }) {
                   <X size={18} />
                 </button>
               </div>
-              <div className="mt-2 grid grid-cols-[40px_1fr_1fr_40px_36px] items-center gap-x-2 text-[11px] font-medium text-dim uppercase">
+              {!compact && (
+              <>
+              <div className={cx('mt-2 grid items-center gap-x-2 text-[11px] font-medium text-dim uppercase', COLS[measure])}>
                 <span className="text-center">Serie</span>
-                <span className="text-center">kg</span>
-                <span className="text-center">Rip</span>
-                <span className="text-center">Lato</span>
+                {(measure === 'reps' || measure === 'load') && <span className="text-center">kg</span>}
+                {measure === 'distance' && <span className="text-center">km</span>}
+                <span className="text-center">{measure === 'reps' ? 'Rip' : 'Tempo'}</span>
+                {measure !== 'distance' && <span className="text-center">Lato</span>}
                 <span />
               </div>
               {e.sets.map((s) => {
                 const ui = SET_TYPE_UI[s.type]
                 const label = s.type === 'n' ? String(++n) : ui.short
                 return (
-                  <div key={s.id} className="mt-1.5 grid grid-cols-[40px_1fr_1fr_40px_36px] items-center gap-x-2">
+                  <div key={s.id} className={cx('mt-1.5 grid items-center gap-x-2', COLS[measure])}>
                     <button
                       aria-label={`Tipo di serie: ${ui.long}. Tocca per cambiare`}
                       onClick={() => {
@@ -228,9 +256,14 @@ export default function WorkoutEditor({ id }: { id: string }) {
                     >
                       {label}
                     </button>
-                    <NumInput optional value={s.kg} onChange={(kg) => upSet(e.id, s.id, { kg })} placeholder="0" className="h-9 w-full rounded-lg !bg-s3 text-center text-[15px] font-semibold" />
-                    <NumInput optional int value={s.reps} onChange={(reps) => upSet(e.id, s.id, { reps })} placeholder="0" className="h-9 w-full rounded-lg !bg-s3 text-center text-[15px] font-semibold" />
-                    <button
+                    {(measure === 'reps' || measure === 'load') && <NumInput optional value={s.kg} onChange={(kg) => upSet(e.id, s.id, { kg })} placeholder="0" className={FIELD} />}
+                    {measure === 'distance' && <NumInput optional value={s.km} onChange={(km) => upSet(e.id, s.id, { km })} placeholder="0" className={FIELD} />}
+                    {measure === 'reps' ? (
+                      <NumInput optional int value={s.reps} onChange={(reps) => upSet(e.id, s.id, { reps })} placeholder="0" className={FIELD} />
+                    ) : (
+                      <TimeInput value={s.sec} unit={measure === 'distance' ? 'min' : 'sec'} placeholder={s.reps ? `${s.reps} rip.` : '0:00'} onChange={(sec) => upSet(e.id, s.id, { sec })} className={cx(FIELD, 'num outline-none')} />
+                    )}
+                    {measure !== 'distance' && <button
                       aria-label={`Lato: ${s.side === 'sx' ? 'sinistro' : s.side === 'dx' ? 'destro' : 'entrambi'}. Tocca per cambiare`}
                       onClick={() => {
                         tap()
@@ -239,7 +272,7 @@ export default function WorkoutEditor({ id }: { id: string }) {
                       className={cx('h-9 rounded-lg bg-s3 text-[13px] font-semibold', !s.side && 'text-dim')}
                     >
                       {s.side === 'sx' ? 'Sx' : s.side === 'dx' ? 'Dx' : '–'}
-                    </button>
+                    </button>}
                     <button
                       aria-label="Elimina serie"
                       onClick={() => confirmDelete({ title: 'Eliminare la serie?', onOk: () => upEx(e.id, (x) => ({ ...x, sets: x.sets.filter((y) => y.id !== s.id) })) })}
@@ -254,16 +287,19 @@ export default function WorkoutEditor({ id }: { id: string }) {
                 onClick={() => {
                   tap()
                   const last = e.sets[e.sets.length - 1]
-                  upEx(e.id, (x) => ({ ...x, sets: [...x.sets, { ...makeSet(last?.kg ?? null, last?.reps ?? null), done: true }] }))
+                  upEx(e.id, (x) => ({ ...x, sets: [...x.sets, { ...makeSet(last?.kg ?? null, last?.reps ?? null), sec: last?.sec ?? null, km: last?.km ?? null, done: true }] }))
                 }}
                 className="press mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl bg-s3 py-2.5 text-[13px] font-semibold"
               >
                 <Plus size={16} /> Serie
               </button>
+              </>
+              )}
             </div>
           )
-        })}
-        <div className="mb-2 px-1 text-[11.5px] text-dim">Tocca il numero della serie per cambiarne il tipo (R riscaldamento, D drop set, C cedimento) e «Lato» per gli esercizi con un arto alla volta. Le serie senza ripetizioni non vengono salvate.</div>
+        }}
+        </Sortable>
+        <div className="mb-2 px-1 text-[11.5px] text-dim">Tocca il numero della serie per cambiarne il tipo (R riscaldamento, D drop set, C cedimento) e «Lato» per gli esercizi con un arto alla volta. Le serie vuote non vengono salvate.</div>
         <Btn variant="dark" icon={Plus} className="w-full" onClick={() => nav.push(<ExercisePicker onPick={addExercises} />)}>
           Aggiungi esercizio
         </Btn>

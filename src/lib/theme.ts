@@ -52,7 +52,12 @@ export interface MacroColors {
   salt: string
 }
 
+/** schede componibili */
+export type ScreenId = 'oggi' | 'allena' | 'cibo' | 'corpo' | 'profilo'
+
 export interface Settings {
+  /** ordine delle sezioni e sezioni nascoste di ogni scheda */
+  layout?: Partial<Record<ScreenId, { order: string[]; hidden: string[] }>>
   accent: string
   bg: BgTone
   /** sfondo chiaro o scuro come il telefono */

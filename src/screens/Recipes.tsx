@@ -28,6 +28,9 @@ import {
   SITE_LIST,
   SITE_NAMES,
   siteOf,
+  checkHits,
+  hasLimits,
+  indexReady,
   suggestions,
   toPlanned,
   warmIndex,
@@ -43,6 +46,9 @@ import { confirmDelete } from '../ui/confirm'
 import { Btn, Card, cx, Empty, Header, Segmented, SectionTitle, Sheet, Stepper, Tile, Toggle } from '../ui/kit'
 import FoodSheet from './FoodSheet'
 import Shopping from './Shopping'
+
+/** quante proposte si mostrano alla volta */
+const IDEAS = 20
 
 const credit = `Ricette di ${SITE_NAMES}, consultate online: nell’app ingredienti, porzioni, spesa e valori; il procedimento si legge sul sito.`
 
@@ -425,6 +431,8 @@ export default function Recipes() {
   const [ideas, setIdeas] = useState<Hit[] | null>(null)
   const [ideasFail, setIdeasFail] = useState<RecipeFail | null>(null)
   const [ideasTry, setIdeasTry] = useState(0)
+  const [count, setCount] = useState(IDEAS)
+  const [verdict, setVerdict] = useState<Record<string, boolean>>({})
   const [q, setQ] = useState('')
   const [res, setRes] = useState<SearchResult | null>(null)
   const [busy, setBusy] = useState(false)
@@ -447,13 +455,52 @@ export default function Recipes() {
     let live = true
     setIdeas(null)
     setIdeasFail(null)
-    suggestions(tastes, dayKey())
+    setCount(IDEAS)
+    setVerdict({})
+    const load = () => suggestions(tastes, profile, dayKey())
+    load()
       .then((r) => live && setIdeas(r))
       .catch((e) => live && setIdeasFail(failOf(e)))
+      // gli elenchi dei siti più lenti arrivano dopo: quando sono pronti si aggiungono anche le loro ricette
+      .then(indexReady)
+      .then(load)
+      .then((r) => {
+        if (!live) return
+        setIdeasFail(null)
+        setIdeas((old) => (old ? [...old, ...r.filter((h) => !old.some((o) => o.url === h.url))] : r))
+      })
+      .catch(() => {})
     return () => {
       live = false
     }
-  }, [tastes, ideasTry])
+  }, [tastes, profile, ideasTry])
+
+  // con cibi esclusi, dieta o intolleranze si mostrano solo le ricette di cui si sono controllati gli ingredienti
+  const strict = hasLimits(profile, tastes)
+  useEffect(() => {
+    if (!strict || !ideas) return
+    let live = true
+    let passed = ideas.filter((h) => verdict[h.url]).length
+    checkHits(
+      ideas.filter((h) => !(h.url in verdict)),
+      profile,
+      tastes,
+      (url, ok) => {
+        if (!live) return
+        if (ok) passed++
+        setVerdict((v) => ({ ...v, [url]: ok }))
+      },
+      () => !live || passed >= count,
+    ).catch((e) => live && setIdeasFail(failOf(e)))
+    return () => {
+      live = false
+    }
+    // `verdict` non è tra le dipendenze: cambia a ogni esito e il controllo ripartirebbe ogni volta
+  }, [strict, ideas, count, profile, tastes])
+  const proposals = strict ? (ideas ?? []).filter((h) => verdict[h.url]) : (ideas ?? [])
+  const unchecked = strict && !!ideas?.some((h) => !(h.url in verdict))
+  const checking = unchecked && proposals.length < count && !ideasFail
+  const more = !checking && !ideasFail && (unchecked || proposals.length > count)
 
   const find = async (e?: FormEvent) => {
     e?.preventDefault()
@@ -562,11 +609,11 @@ export default function Recipes() {
             </SectionTitle>
             {!ideas && !ideasFail && <Spinner text="Ricerca sui siti…" />}
             {ideasFail && <Fail kind={ideasFail} q="pasta" onRetry={() => setIdeasTry(ideasTry + 1)} />}
-            {ideas && !ideas.length && <div className="px-1 text-[13px] text-mute">Nessuna proposta: prova a cambiare i gusti.</div>}
-            {ideas && ideas.length > 0 && (
-              <div className="no-scrollbar -mx-5 flex gap-2.5 overflow-x-auto px-5">
-                {ideas.map((h) => (
-                  <button key={h.url} onClick={() => open(h)} className="press w-[150px] shrink-0 overflow-hidden rounded-3xl bg-s2 text-left">
+            {ideas && !checking && !ideasFail && !proposals.length && <div className="px-1 text-[13px] text-mute">Nessuna proposta: prova a cambiare i gusti.</div>}
+            {proposals.length > 0 && (
+              <div className="no-scrollbar -mx-5 grid grid-flow-col grid-rows-2 justify-start gap-2.5 overflow-x-auto px-5">
+                {proposals.slice(0, count).map((h) => (
+                  <button key={h.url} onClick={() => open(h)} className="press w-[150px] overflow-hidden rounded-3xl bg-s2 text-left">
                     <div className="relative">
                       <Photo src={h.image} className="h-[104px] w-full" />
                       <SiteTag url={h.url} className="absolute bottom-1.5 left-1.5 max-w-[138px]" />
@@ -576,8 +623,17 @@ export default function Recipes() {
                     </div>
                   </button>
                 ))}
+                {more && (
+                  <button onClick={() => setCount(count + IDEAS)} className="press row-span-2 flex w-[110px] flex-col items-center justify-center gap-2 rounded-3xl bg-s2 text-[13px] font-semibold">
+                    <span className="flex h-10 w-10 items-center justify-center rounded-full bg-s3">
+                      <Plus size={18} />
+                    </span>
+                    Altre ricette
+                  </button>
+                )}
               </div>
             )}
+            {checking && <Spinner text="Controllo degli ingredienti…" />}
           </>
         )}
 

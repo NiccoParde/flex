@@ -148,22 +148,6 @@ export async function cancelRestEnd() {
   await ln.cancel({ notifications: [{ id: ID_REST }] }).catch(() => {})
 }
 
-/** Notifica di prova: dice subito se Android le lascia passare. */
-export async function testNotification(): Promise<{ ok: boolean; msg: string }> {
-  if (!native) return { ok: false, msg: 'Disponibile solo nell’app Android' }
-  const st = await notifStatus()
-  if (st !== 'granted') return { ok: false, msg: 'Android blocca le notifiche di Flex: consentile e riprova' }
-  try {
-    await channels()
-      await ln.schedule({
-      notifications: [{ id: 3, title: 'Flex', body: 'Le notifiche funzionano correttamente', channelId: 'medals', schedule: { at: new Date(Date.now() + 1500), allowWhileIdle: true }, smallIcon: 'ic_stat_flex' }],
-    })
-    return { ok: true, msg: 'Notifica inviata: arriva tra un secondo' }
-  } catch (e) {
-    return { ok: false, msg: 'Invio non riuscito' + (e instanceof Error && e.message ? ': ' + e.message : '') }
-  }
-}
-
 /** apre l'app al riepilogo toccato: 0 = settimana, 1 = mese, 2 = anno */
 export function onSummaryTap(open: (kind: number) => void) {
   if (!native) return () => {}

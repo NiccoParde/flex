@@ -95,6 +95,13 @@ async function init() {
   addCol('workouts', 'activity', 'TEXT')
   addCol('workouts', 'kcal', 'INTEGER')
   addCol('workout_templates', 'activity', 'TEXT')
+  // 1.0: esercizi a tempo e a distanza (durata e km delle serie, obiettivi delle routine, tipo dei personali)
+  addCol('workout_sets', 'duration_sec', 'INTEGER')
+  addCol('workout_sets', 'distance_km', 'REAL')
+  addCol('template_exercises', 'target_sec', 'INTEGER')
+  addCol('template_exercises', 'target_km', 'REAL')
+  addCol('exercises', 'measure', 'TEXT')
+  for (const t of ['template_exercises', 'workout_exercises']) addCol(t, 'rest_sec', 'INTEGER')
   main.exec({ sql: 'INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)', bind: ['schema_version', String(SCHEMA_VERSION)] })
   return {
     mode,

@@ -1,14 +1,16 @@
-import { Medal, Trophy, Weight, Zap } from 'lucide-react'
+import { Medal, Pencil, Route, Timer, Trophy, Weight, Zap } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { useStore } from '../store'
+import { currentWeight, useStore } from '../store'
 import { EX_CAT_COLOR, MUSCLE_COLOR, MUSCLE_IT, exCategory, exName, useExDB } from '../lib/exercises'
 import { CAT_ICON, EQUIPMENT_ICON } from '../ui/exercise-icons'
 import { bestSet, dayKey, e1rm, fmtN, fmtShort } from '../lib/calc'
 import { bestsOf } from '../lib/training'
 import type { MuscleId, PrimaryMuscle } from '../lib/muscles'
+import { fmtSec, kindOf, MEASURE_LABEL, setKcal, setText } from '../lib/measure'
+import { NewExercise } from './ExercisePicker'
 import MuscleMap from '../ui/heatmap/MuscleMap'
 import { Chart, type Pt } from '../ui/charts'
-import { Btn, Card, Header, Segmented, Tile } from '../ui/kit'
+import { Btn, Card, Header, IconBtn, Segmented, Tile } from '../ui/kit'
 import { ExAnim } from '../ui/exercise'
 import ExerciseGallery from '../ui/ExerciseGallery'
 
@@ -21,6 +23,8 @@ export default function ExerciseDetail({ id }: { id: string }) {
   const [metric, setMetric] = useState<Metric>('e1rm')
   const [scrub, setScrub] = useState<Pt | null>(null)
   const [shown, setShown] = useState(10)
+  const [editing, setEditing] = useState(false)
+  const weight = useStore((s) => currentWeight(s.body, s.profile))
 
   const sessions = useMemo(
     () =>
@@ -47,6 +51,24 @@ export default function ExerciseDetail({ id }: { id: string }) {
 
   if (!ex) return <Header title="Esercizio" />
 
+  const kind = kindOf(id)
+  const timed = kind.measure !== 'reps'
+  const isDistance = kind.measure === 'distance'
+  // per tempo e distanza: totale di ogni seduta e valori migliori di una serie
+  const done = sessions.flatMap(({ e }) => e.sets)
+  const best = (f: (s: (typeof done)[number]) => number) => Math.max(0, ...done.map(f))
+  const total = (f: (s: (typeof done)[number]) => number) => done.reduce((a, s) => a + f(s), 0)
+  const sums: Pt[] = sessions
+    .map(({ w, e }) => {
+      const sec = e.sets.reduce((a, s) => a + (s.sec ?? 0), 0)
+      const km = e.sets.reduce((a, s) => a + (s.km ?? 0), 0)
+      return { x: fmtShort(dayKey(w.start)), y: Math.round((isDistance && km ? km : sec / 60) * 100) / 100 }
+    })
+    .filter((p) => p.y > 0)
+  const sumUnit = isDistance && total((s) => s.km ?? 0) > 0 ? 'km' : 'min'
+  // consumo medio di dieci minuti, col peso attuale
+  const per10 = Math.round(setKcal({ ...kind, measure: 'time' }, { sec: 600 }, weight))
+
   const unit = 'kg'
   const headline = scrub?.y ?? series[series.length - 1]?.y
   const cat = exCategory(ex)
@@ -55,7 +77,7 @@ export default function ExerciseDetail({ id }: { id: string }) {
 
   return (
     <div className="min-h-full pb-10">
-      <Header title={exName(ex)} />
+      <Header title={exName(ex)} right={ex.custom && <IconBtn icon={Pencil} label="Modifica esercizio" onClick={() => setEditing(true)} />} />
       <div className="px-5">
         <ExAnim ex={ex} className="aspect-[4/3] w-full" />
         <h1 className="mt-5 text-[26px] leading-tight font-bold tracking-tight">{exName(ex)}</h1>
@@ -75,7 +97,7 @@ export default function ExerciseDetail({ id }: { id: string }) {
             </span>
           )}
         </div>
-        <div className="mt-2 flex flex-wrap gap-1.5">
+        {!kind.cardio && <div className="mt-2 flex flex-wrap gap-1.5">
           {ex.primaryMuscles.map((m) => (
             <span key={m} className="flex items-center gap-1.5 rounded-full bg-s2 px-3 py-1 text-[12.5px] font-medium">
               <span className="h-2 w-2 rounded-full" style={{ background: MUSCLE_COLOR[m as PrimaryMuscle] }} />
@@ -87,8 +109,13 @@ export default function ExerciseDetail({ id }: { id: string }) {
               {MUSCLE_IT[m as PrimaryMuscle] ?? m}
             </span>
           ))}
-        </div>
+        </div>}
         {ex.equipment && ex.equipment !== ex.category && <div className="mt-2 text-[12.5px] text-dim">{ex.equipment}</div>}
+        {timed && (
+          <div className="num mt-2 text-[12.5px] text-mute">
+            Si misura a {MEASURE_LABEL[kind.measure].toLowerCase()} · consumo medio circa {per10} kcal ogni 10 minuti
+          </div>
+        )}
 
         <Segmented
           className="mt-5"
@@ -118,7 +145,7 @@ export default function ExerciseDetail({ id }: { id: string }) {
             ) : (
               <div className="py-8 text-center text-mute">Esercizio personalizzato</div>
             )}
-            <Card className="mt-5">
+            {!kind.cardio && <Card className="mt-5">
               <MuscleMap
                 fills={Object.fromEntries([
                   ...ex.secondaryMuscles.map((m) => [m as MuscleId, '#1f5a96']),
@@ -135,11 +162,44 @@ export default function ExerciseDetail({ id }: { id: string }) {
                   Secondari
                 </span>
               </div>
+            </Card>}
+          </div>
+        )}
+
+        {tab === 'grafici' && timed && (
+          <div className="mt-4">
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                ...(isDistance
+                  ? [
+                      { l: 'Distanza massima', v: `${fmtN(best((s) => s.km ?? 0), 2)} km`, i: Route, c: '#4f8cff' },
+                      { l: 'Distanza totale', v: `${fmtN(total((s) => s.km ?? 0), 1)} km`, i: Zap, c: '#ff4fa0' },
+                    ]
+                  : kind.measure === 'load'
+                    ? [{ l: 'Peso massimo', v: `${fmtN(best((s) => s.kg ?? 0), 1)} kg`, i: Weight, c: '#4f8cff' }]
+                    : []),
+                { l: 'Tempo massimo', v: fmtSec(best((s) => s.sec ?? 0)), i: Trophy, c: '#ffa53d' },
+                { l: 'Tempo totale', v: fmtSec(total((s) => s.sec ?? 0)), i: Timer, c: '#2fd27a' },
+              ].map((r) => (
+                <Card key={r.l} className="!p-3.5">
+                  <Tile icon={r.i} color={r.c} size={24} />
+                  <div className="num mt-2 text-[20px] font-semibold">{r.v}</div>
+                  <div className="text-[12px] text-mute">{r.l}</div>
+                </Card>
+              ))}
+            </div>
+            <Card className="mt-3">
+              <div className="num text-[28px] font-bold tracking-tight">
+                {(scrub?.y ?? sums[sums.length - 1]?.y) != null ? fmtN(scrub?.y ?? sums[sums.length - 1].y, 1) : '–'}
+                <span className="ml-1 text-[14px] font-medium text-mute">{sumUnit}</span>
+              </div>
+              <div className="mb-3 text-[12px] text-mute">{scrub ? scrub.x : 'Ultima sessione'}</div>
+              <Chart id="ex-time" data={sums.map((p) => ({ label: p.x, value: p.y }))} kinds={['area', 'line', 'bar']} def="area" onScrub={(p) => setScrub(p)} height={170} />
             </Card>
           </div>
         )}
 
-        {tab === 'grafici' && (
+        {tab === 'grafici' && !timed && (
           <div className="mt-4">
             <div className="grid grid-cols-2 gap-2">
               {[
@@ -193,9 +253,7 @@ export default function ExerciseDetail({ id }: { id: string }) {
                 {e.sets.map((s, i) => (
                   <div key={s.id} className="num flex justify-between py-0.5 text-[14px]">
                     <span className="text-mute">{s.type === 'w' ? 'R' : i + 1}</span>
-                    <span>
-                      {fmtN(s.kg ?? 0, 1)} kg × {s.reps}
-                    </span>
+                    <span>{timed ? setText(kind.measure, s) : `${fmtN(s.kg ?? 0, 1)} kg × ${s.reps}`}</span>
                     <span className="text-dim">{s.kg && s.reps ? fmtN(e1rm(s.kg, s.reps), 0) : ''}</span>
                   </div>
                 ))}
@@ -209,6 +267,7 @@ export default function ExerciseDetail({ id }: { id: string }) {
           </div>
         )}
       </div>
+      {editing && <NewExercise open edit={ex} onClose={() => setEditing(false)} onSave={(e) => (useExDB.getState().addCustom(e), setEditing(false))} />}
     </div>
   )
 }

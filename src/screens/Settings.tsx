@@ -1,14 +1,13 @@
-import { Award, Bell, BookOpen, BellRing, CalendarCheck, ChevronRight, Database, Download, Droplets, FileJson, FileSpreadsheet, HeartPulse, Info, LayoutGrid, PhoneCall, Palette, Scale, GraduationCap, ShieldCheck, Smartphone, Music, Heart, FileText, CalendarRange, CalendarDays, Share2, Sparkles, Timer, Trash2, Upload, Utensils, Vibrate, Volume2, Dumbbell, type LucideIcon } from 'lucide-react'
+import { Award, Bell, BookOpen, BellRing, CalendarCheck, ChevronRight, Database, Download, Droplets, FileJson, FileSpreadsheet, HeartPulse, Info, LayoutGrid, PhoneCall, Palette, Scale, GraduationCap, ShieldCheck, Smartphone, Music, Heart, FileText, CalendarRange, CalendarDays, Share2, Timer, Trash2, Upload, Utensils, Vibrate, Volume2, Dumbbell, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useStore } from '../store'
 import { useExDB } from '../lib/exercises'
 import { muscleHeatmap } from '../lib/heatmap'
-import { demoState } from '../lib/demo'
 import { exportBackup, importBackup } from '../lib/backup'
 import { readTextFile, saveTextFile } from '../lib/files'
 import { connectHealth, healthAvailable, openHealthSettings, openHealthStore, showHealthPrivacy, syncHealth, type HealthAvail } from '../lib/health'
 import { pushHealth, requestHealthWrite } from '../lib/healthWrite'
-import { canNotify, notifStatus, requestNotif, testNotification, type NotifStatus } from '../lib/notify'
+import { canNotify, notifStatus, requestNotif, type NotifStatus } from '../lib/notify'
 import { canExactAlarms, openExactAlarmSettings, openNotificationSettings } from '../lib/flex'
 import { ICON_COLORS, ICON_GLYPHS } from '../lib/appIcon'
 import type { PlanMode } from '../lib/types'
@@ -101,7 +100,6 @@ export default function Settings() {
   const restSec = useStore((x) => x.restSec)
   const setRest = useStore((x) => x.setRest)
   const reset = useStore((x) => x.reset)
-  const importData = useStore((x) => x.importData)
   const workouts = useStore((x) => x.workouts)
   const appendData = useStore((x) => x.appendData)
   const setProfile = useStore((x) => x.setProfile)
@@ -109,7 +107,6 @@ export default function Settings() {
 
   const [csv, setCsv] = useState(false)
   const [confirm, setConfirm] = useState(false)
-  const [askDemo, setAskDemo] = useState(false)
   const [msg, setMsg] = useState('')
   const [hv, setHv] = useState<HealthAvail | null>(null)
   const [busy, setBusy] = useState(false)
@@ -121,7 +118,6 @@ export default function Settings() {
   const locked = useStore((x) => x.lock.on)
   const glyph = ICON_GLYPHS.find((g) => g.id === s.icon.glyph) ?? ICON_GLYPHS[0]
   const iconColor = ICON_COLORS.find((c) => c.id === s.icon.color) ?? ICON_COLORS[0]
-  const [tmsg, setTmsg] = useState('')
   const [exact, setExact] = useState(true)
   const file = useRef<HTMLInputElement>(null)
   const n = s.notif
@@ -160,13 +156,6 @@ export default function Settings() {
     setNs(r)
     // se Android non mostra più la richiesta, porta alle impostazioni di sistema
     if (r !== 'granted') await openNotificationSettings()
-  }
-
-  const testNotif = async () => {
-    setTmsg('')
-    const r = await testNotification()
-    setTmsg(r.msg)
-    if (!r.ok) void refreshNotif()
   }
 
   const connect = async () => {
@@ -492,9 +481,6 @@ export default function Settings() {
                   <Line icon={Timer} color="#ffa53d" label="Orari precisi" sub="Android li nega: i promemoria possono arrivare in ritardo" onClick={openExactAlarmSettings} right={<span className="rounded-full bg-s3 px-3 py-1 text-[12.5px] font-semibold">Consenti</span>} />
                 </>
               )}
-              <div className="border-t border-line" />
-              <Line icon={BellRing} color="#4f8cff" label="Notifica di prova" sub="Controlla che arrivino" onClick={testNotif} />
-              {tmsg && <div className="pb-2 pl-[42px] text-[12.5px] text-warn">{tmsg}</div>}
             </>
           )}
         </Card>
@@ -563,7 +549,6 @@ export default function Settings() {
           <Line icon={Download} color="#338ced" label="Esporta backup" onClick={() => exportBackup()} />
           <Line icon={Upload} color="#4f8cff" label="Importa backup" onClick={() => file.current?.click()} />
           <Line icon={FileJson} color="#a78bfa" label="Esporta mappa muscoli" sub="JSON" onClick={exportHeat} />
-          <Line icon={Sparkles} color="#ffa53d" label="Carica dati demo" onClick={() => setAskDemo(true)} />
           <Line icon={Trash2} color="#ff5a5f" label="Cancella tutto" onClick={() => setConfirm(true)} />
         </Card>
         {msg && <div className="mt-2 px-1 text-[12.5px] text-warn">{msg}</div>}
@@ -627,19 +612,6 @@ export default function Settings() {
         title="Cancellare tutti i dati?"
         sub="Allenamenti, pasti e misure verranno eliminati da questo dispositivo."
         action="Cancella"
-      />
-      <ConfirmSheet
-        open={askDemo}
-        onClose={() => setAskDemo(false)}
-        onConfirm={() => {
-          // i dati di esempio non devono finire in Health Connect
-          set({ healthWrite: false })
-          importData(demoState())
-        }}
-        icon={Sparkles}
-        title="Caricare i dati demo?"
-        sub="Profilo, peso, sonno e passi vengono sostituiti da dati di prova; allenamenti e pasti di prova si aggiungono ai tuoi."
-        action="Carica"
       />
     </div>
   )

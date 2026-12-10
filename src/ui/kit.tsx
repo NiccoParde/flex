@@ -185,6 +185,28 @@ export function Segmented<T extends string>({
   )
 }
 
+/** come Chips, ma se ne possono accendere più d'una */
+export function MultiChips<T extends string>({ values, options, onChange }: { values: T[]; options: { v: T; label: string; color?: string; icon?: ReactNode }[]; onChange: (v: T[]) => void }) {
+  return (
+    <div className="no-scrollbar -mx-5 flex gap-2 overflow-x-auto px-5">
+      {options.map((o) => {
+        const on = values.includes(o.v)
+        return (
+          <button
+            key={o.v}
+            aria-pressed={on}
+            onClick={() => onChange(on ? values.filter((x) => x !== o.v) : [...values, o.v])}
+            className={cx('press flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-semibold', on ? 'bg-accent text-on-accent' : 'bg-s2')}
+          >
+            {o.icon && <span style={on || !o.color ? undefined : { color: o.color }}>{o.icon}</span>}
+            {o.label}
+          </button>
+        )
+      })}
+    </div>
+  )
+}
+
 export function Chips<T extends string>({
   value,
   options,

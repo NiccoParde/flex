@@ -172,7 +172,7 @@ export function workoutsToCSV(workouts: Workout[], byId: Record<string, Exercise
       const title = ex?.nameEn || ex?.name || e.exId
       e.sets
         .filter((s) => s.done)
-        .forEach((s, i) => rows.push([w.name, hevyDate(w.start), hevyDate(w.end ?? w.start), '', title, '', e.note ?? '', i, HEVY_TYPE[s.type], s.kg, s.reps, '', '', s.rpe ?? '']))
+        .forEach((s, i) => rows.push([w.name, hevyDate(w.start), hevyDate(w.end ?? w.start), '', title, '', e.note ?? '', i, HEVY_TYPE[s.type], s.kg, s.reps, s.km ?? '', s.sec ?? '', s.rpe ?? '']))
     }
   }
   return toCSV(rows)
@@ -296,7 +296,7 @@ const setType = (s: string): SetType => {
 const sameWorkout = (a: Workout, b: Workout) => Math.abs(a.start - b.start) < 90_000
 
 function groupWorkouts(
-  rows: { title: string; start: number; end: number; ex: string; note: string; kg: number | null; reps: number | null; type: SetType; rpe: number | null }[],
+  rows: { title: string; start: number; end: number; ex: string; note: string; kg: number | null; reps: number | null; sec: number | null; km: number | null; type: SetType; rpe: number | null }[],
   ctx: ImportCtx,
   created: Exercise[],
 ) {
@@ -315,7 +315,10 @@ function groupWorkouts(
       e = found ?? { id: uid(), exId: match(r.ex).id, sets: [], note: r.note || undefined }
       if (!found) w.exercises.push(e)
     }
-    const s: WSet = { id: uid(), kg: r.kg, reps: r.reps, done: true, type: r.type, rpe: r.rpe }
+    const s: WSet = { id: uid(), kg: r.kg, reps: r.reps, sec: r.sec || undefined, km: r.km || undefined, done: true, type: r.type, rpe: r.rpe }
+    // un esercizio nuovo senza ripetizioni si misura a tempo o a distanza
+    const made = created.find((x) => x.id === e.exId)
+    if (made && !r.reps && (r.sec || r.km)) made.measure = r.km ? 'distance' : made.measure === 'distance' ? 'distance' : 'time'
     e.sets.push(s)
   }
   const all = [...byKey.values()].sort((a, b) => a.start - b.start)
@@ -338,6 +341,8 @@ function importWorkoutRows(head: string[], rows: string[][], kind: 'hevy' | 'str
         reps: col(head, 'reps'),
         rpe: col(head, 'rpe'),
         dur: -1,
+        sec: col(head, 'duration_seconds'),
+        km: col(head, 'distance_km', 'distance_miles'),
       }
     : {
         title: col(head, 'workout_name'),
@@ -350,8 +355,12 @@ function importWorkoutRows(head: string[], rows: string[][], kind: 'hevy' | 'str
         reps: col(head, 'reps'),
         rpe: col(head, 'rpe'),
         dur: col(head, 'duration'),
+        sec: col(head, 'seconds'),
+        km: col(head, 'distance'),
       }
   const lb = kind === 'hevy' ? head.includes('weight_lbs') && !head.includes('weight_kg') : !!ctx.lbs
+  // Hevy dice l'unità nel nome della colonna; Strong usa quella dell'app (con le libbre, le miglia)
+  const miles = kind === 'hevy' ? head.includes('distance_miles') && !head.includes('distance_km') : !!ctx.lbs
   const warnings: string[] = []
   const out: Parameters<typeof groupWorkouts>[0] = []
   let bad = 0
@@ -374,7 +383,9 @@ function importWorkoutRows(head: string[], rows: string[][], kind: 'hevy' | 'str
       ex,
       note: get(r, k.note).trim(),
       kg: kgRaw == null ? null : Math.round((lb ? kgRaw * 0.45359237 : kgRaw) * 100) / 100,
-      reps: num(get(r, k.reps)),
+      reps: num(get(r, k.reps)) || null,
+      sec: Math.round(num(get(r, k.sec)) ?? 0) || null,
+      km: Math.round((num(get(r, k.km)) ?? 0) * (miles ? 1.609344 : 1) * 1000) / 1000 || null,
       type: kind === 'hevy' ? setType(typeRaw) : /^[wdf]$/i.test(typeRaw.trim()) ? setType(typeRaw) : 'n',
       rpe: num(get(r, k.rpe)),
     })

@@ -3,7 +3,7 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNav } from '../nav'
 import { currentWeight, lastRestFor, lastSetsFor, makeSet, stopSet, useStore } from '../store'
 import { exName, MUSCLE_IT, useExDB } from '../lib/exercises'
-import { fmtSec, kindOf, startingSets, type Measure } from '../lib/measure'
+import { fmtSec, kindOf, startingSets, trackOf, type Measure, type Track } from '../lib/measure'
 import { activeMs, fmtDur, fmtN, uid } from '../lib/calc'
 import WorkoutStats from '../ui/WorkoutStats'
 import Sortable, { moved } from '../ui/Sortable'
@@ -17,7 +17,7 @@ import { Btn, cx, NumInput, Sheet } from '../ui/kit'
 import TimeInput from '../ui/TimeInput'
 import { ExThumb } from '../ui/exercise'
 import { ExerciseRest } from '../ui/RestPicker'
-import { cancelRestEnd, scheduleRestEnd } from '../lib/notify'
+import { useRest } from '../lib/restTimer'
 import IntervalTimer, { TimerChip } from '../ui/IntervalTimer'
 import ExercisePicker from './ExercisePicker'
 import ExerciseDetail from './ExerciseDetail'
@@ -28,22 +28,25 @@ const TYPE_LABEL = SET_TYPE_UI
 const RPE = [6, 6.5, 7, 7.5, 8, 8.5, 9, 9.5, 10]
 
 /** colonne della tabella delle serie: serie, precedente, valori, cronometro, spunta */
-const COLS: Record<Measure, string> = {
+const COLS: Record<Track, string> = {
   reps: 'grid-cols-[34px_1fr_64px_56px_40px] gap-x-2',
+  count: 'grid-cols-[34px_1fr_72px_40px] gap-x-2',
   time: 'grid-cols-[34px_1fr_76px_36px_40px] gap-x-2',
   load: 'grid-cols-[30px_1fr_54px_66px_34px_36px] gap-x-1.5',
   distance: 'grid-cols-[30px_1fr_54px_66px_34px_36px] gap-x-1.5',
 }
-const BIG_COLS: Record<Measure, string> = {
+const BIG_COLS: Record<Track, string> = {
   reps: 'grid-cols-[48px_1fr_1fr_60px] gap-x-2',
+  count: 'grid-cols-[48px_1fr_60px] gap-x-2',
   time: 'grid-cols-[48px_1fr_60px_60px] gap-x-2',
   load: 'grid-cols-[40px_1fr_1fr_52px_52px] gap-x-1.5',
   distance: 'grid-cols-[40px_1fr_1fr_52px_52px] gap-x-1.5',
 }
 
 /** la serie dell'ultima volta, in breve (la colonna è stretta) */
-function prevText(measure: Measure, p?: WSet) {
+function prevText(measure: Track, p?: WSet) {
   if (!p) return '—'
+  if (measure === 'count') return p.reps != null ? `${p.reps} rip.` : '—'
   if (measure === 'reps') return `${fmtN(p.kg ?? 0, 1)} × ${p.reps}`
   return p.sec ? fmtSec(p.sec) : p.km ? `${fmtN(p.km, 2)} km` : '—'
 }
@@ -69,8 +72,10 @@ export default function ActiveWorkout() {
   const weight = useStore((s) => currentWeight(s.body, s.profile))
   const { updateActive, finishWorkout, discardWorkout } = useStore.getState()
   const byId = useExDB((s) => s.byId)
-  const [restEnd, setRestEnd] = useState<number | null>(null)
-  const [restTotal, setRestTotal] = useState(restSec)
+  // il recupero vive fuori da questa schermata: continua anche quando la si riduce
+  const restEnd = useRest((r) => r.end)
+  const restTotal = useRest((r) => r.total)
+  const { setEnd: setRestEnd, setTotal: setRestTotal } = useRest.getState()
   const [finishOpen, setFinishOpen] = useState(false)
   const [setMenu, setSetMenu] = useState<{ ex: string; set: string } | null>(null)
   const [exMenu, setExMenu] = useState<string | null>(null)
@@ -82,49 +87,7 @@ export default function ActiveWorkout() {
   const setSettings = useStore((s) => s.setSettings)
   const soundRef = useRef<'set' | null>(null)
   const announced = useRef<Set<string> | null>(null)
-  const frozenRest = useRef<number | null>(null)
   const paused = !!active?.pausedAt
-
-  const notifRest = useStore((s) => s.settings.notif.rest)
-  // avviso di fine recupero anche con l'app in background (+1 s: in primo piano ci pensa il timer)
-  useEffect(() => {
-    if (restEnd && notifRest) void scheduleRestEnd(Math.max(1, Math.round((restEnd - Date.now()) / 1000)) + 1)
-    else void cancelRestEnd()
-  }, [restEnd, notifRest])
-  // fine del recupero con l'app aperta
-  useEffect(() => {
-    if (!restEnd) return
-    const t = setTimeout(() => {
-      success()
-      playSound('rest')
-      setRestEnd(null)
-    }, Math.max(0, restEnd - Date.now()))
-    return () => clearTimeout(t)
-  }, [restEnd])
-
-  // in pausa il recupero si ferma e riparte da dove era
-  useEffect(() => {
-    if (paused && restEnd) {
-      frozenRest.current = Math.max(0, restEnd - Date.now())
-      setRestEnd(null)
-    } else if (!paused && frozenRest.current != null) {
-      setRestEnd(Date.now() + frozenRest.current)
-      frozenRest.current = null
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [paused])
-
-  // il cronometro della serie ha raggiunto il tempo previsto: suono e vibrazione
-  const running = active?.exercises.flatMap((e) => e.sets).find((s) => s.t0 != null)
-  const goalAt = running?.sec && !paused ? running.t0! + running.sec * 1000 : null
-  useEffect(() => {
-    if (!goalAt || goalAt <= Date.now()) return
-    const t = setTimeout(() => {
-      success()
-      playSound('rest')
-    }, goalAt - Date.now())
-    return () => clearTimeout(t)
-  }, [goalAt])
 
   // serie che battono un record (stessi criteri del salvataggio): mostrano il trofeo giallo
   const prSets = useMemo(() => {
@@ -216,7 +179,7 @@ export default function ActiveWorkout() {
       if (measure === 'reps') {
         const reps = s.reps ?? prev?.reps ?? null
         if (reps == null) return
-        upSet(e.id, s.id, { done: true, kg, reps, at: Date.now() })
+        upSet(e.id, s.id, { done: true, kg: kindOf(e.exId).bare ? null : kg, reps, at: Date.now() })
       } else {
         const sec = s.sec ?? prev?.sec ?? null
         const km = measure === 'distance' ? (s.km ?? prev?.km ?? null) : null
@@ -367,7 +330,10 @@ export default function ActiveWorkout() {
           const ex = byId[e.exId]
           const prev = lastSetsFor(workouts, e.exId)
           const measure = kindOf(e.exId).measure
-          const cols = big ? BIG_COLS[measure] : COLS[measure]
+          const track = trackOf(e.exId)
+          const cardio = kindOf(e.exId).cardio
+          const weighted = track === 'reps' || track === 'load'
+          const cols = big ? BIG_COLS[track] : COLS[track]
           const inputCls = cx('w-full min-w-0 rounded-lg !bg-s3 text-center font-semibold focus:!bg-white/15', big ? (measure === 'reps' ? 'h-14 text-[24px]' : 'h-14 text-[20px]') : 'h-9 text-[15px]')
           let n = 0
           return (
@@ -393,9 +359,9 @@ export default function ActiveWorkout() {
               </div>
 
               <div className={cx('mt-1.5 grid items-center px-1 text-[11px] font-medium text-dim uppercase', cols)}>
-                <span className="text-center">Serie</span>
+                <span className="text-center">{cardio ? 'N.' : 'Serie'}</span>
                 {!big && <span>Prec.</span>}
-                {(measure === 'reps' || measure === 'load') && <span className="text-center">kg</span>}
+                {weighted && <span className="text-center">kg</span>}
                 {measure === 'distance' && <span className="text-center">km</span>}
                 <span className="text-center">{measure === 'reps' ? 'Rip' : 'Tempo'}</span>
                 {measure !== 'reps' && <span />}
@@ -429,8 +395,8 @@ export default function ActiveWorkout() {
                       )}
                       {prSets.has(s.id) && <Trophy key="pr" size={13} className="trophy-in absolute -top-1 -right-1.5 text-[#ffd60a]" fill="currentColor" />}
                     </button>
-                    {!big && <span className="num truncate text-[13px] text-dim">{prevText(measure, p)}</span>}
-                    {(measure === 'reps' || measure === 'load') && (
+                    {!big && <span className="num truncate text-[13px] text-dim">{prevText(track, p)}</span>}
+                    {weighted && (
                       <NumInput optional value={s.kg} placeholder={p?.kg != null ? String(p.kg) : '0'} onChange={(kg) => upSet(e.id, s.id, { kg })} className={inputCls} />
                     )}
                     {measure === 'reps' && (
@@ -491,7 +457,7 @@ export default function ActiveWorkout() {
                 }}
                 className={cx('press mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl bg-s3 font-semibold', big ? 'py-4 text-[17px]' : 'py-2.5 text-[13px]')}
               >
-                <Plus size={big ? 22 : 16} /> Serie
+                <Plus size={big ? 22 : 16} /> {cardio ? 'Intervallo' : 'Serie'}
               </button>
               </>
               )}
@@ -594,7 +560,7 @@ export default function ActiveWorkout() {
               </span>
               <span className="num block truncate text-[14px] font-semibold opacity-70">
                 {exName(byId[next.e.exId])}
-                {!nextTimed && nextReps != null && ` · ${fmtN(next.s.kg ?? next.prev?.kg ?? 0, 1)} kg × ${nextReps}`}
+                {!nextTimed && nextReps != null && (kindOf(next.e.exId).bare ? ` · ${nextReps} rip.` : ` · ${fmtN(next.s.kg ?? next.prev?.kg ?? 0, 1)} kg × ${nextReps}`)}
               </span>
             </span>
           </button>

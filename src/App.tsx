@@ -11,7 +11,9 @@ import { applyTheme, BG_TONES, toneOf } from './lib/theme'
 import { useSystemDark, watchSystemTheme } from './lib/systemTheme'
 import { setWeekStartDay } from './lib/calc'
 import { App as CapApp } from '@capacitor/app'
-import { clearWorkout, notifStatus, notifyMedal, onNotifReady, onSummaryTap, requestNotif, showWorkout, syncReminders } from './lib/notify'
+import { channels, clearWorkout, notifStatus, notifyMedal, onNotifReady, onSummaryTap, requestNotif, setNotifVolume, showWorkout, syncReminders } from './lib/notify'
+import { notifLevel } from './lib/flex'
+import { useRestAlerts } from './lib/restTimer'
 import { isInCall, isNative, setWidgetData } from './lib/flex'
 import { computeMedals } from './lib/medals'
 import { healthAvailable, syncHealth } from './lib/health'
@@ -281,9 +283,19 @@ function useGlobalSettings() {
   useEffect(() => setHaptics(haptics), [haptics])
   useEffect(() => setWeekStartDay(weekStart), [weekStart])
 
+  // volume delle notifiche: cambia il suono delle categorie, quindi i promemoria vanno ripianificati
+  const soundLevel = useStore((s) => notifLevel(s.settings.vol.master * s.settings.vol.notif))
+  useEffect(() => {
+    if (!hydrated) return
+    setNotifVolume(soundLevel)
+    // si aspetta che il cursore si fermi
+    const t = setTimeout(() => void channels(), 300)
+    return () => clearTimeout(t)
+  }, [soundLevel, hydrated])
+
   // promemoria ricorrenti
   const resting = useStore((s) => !!s.profile.mode && s.profile.mode !== 'standard')
-  const key = JSON.stringify([notif.meals, notif.mealTimes, notif.water, notif.waterEvery, notif.weigh, notif.weighDay, notif.weighTime, notif.train, notif.trainDays, notif.trainTime, notif.summary, notif.summaryDay, notif.summaryTime, notif.summaryMonth, notif.summaryYear, resting])
+  const key = JSON.stringify([notif.meals, notif.mealTimes, notif.water, notif.waterEvery, notif.weigh, notif.weighDay, notif.weighTime, notif.train, notif.trainDays, notif.trainTime, notif.summary, notif.summaryDay, notif.summaryTime, notif.summaryMonth, notif.summaryYear, resting, soundLevel])
   useEffect(() => {
     if (!hydrated) return
     const t = setTimeout(() => void syncReminders(notif, resting), 500)
@@ -447,6 +459,7 @@ export default function App() {
   const hydrated = useStore((s) => s.hydrated)
   const [err, setErr] = useState<string>()
   useGlobalSettings()
+  useRestAlerts()
   useCallPause()
   useWidgetSync()
   useMedalWatch()

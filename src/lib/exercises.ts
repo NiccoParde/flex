@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { loadExercises, saveCustomExercise } from '../db/repo'
 import { MUSCLE_COLOR as M_COLOR, MUSCLE_GROUPS, MUSCLE_IT as M_IT } from './muscles'
 import { classify } from './measure'
+import { EXTRA_EXERCISES, fixExercise } from './exercise-fixes'
 import { EXTRA_IMAGES } from './exercise-images'
 import { normText } from './rank'
 import type { Exercise } from './types'
@@ -60,7 +61,13 @@ export const useExDB = create<ExState>((set, get) => ({
   gifs: new Set<string>(),
   load: async () => {
     if (get().loaded) return
-    const list = (await loadExercises()).map(withImages).map(classify)
+    // personali in testa, poi libreria ed esercizi aggiunti da Flex, dai più usati
+    const rank = (e: Exercise) => (e.custom ? Infinity : (e.popularity ?? 0))
+    const list = [...(await loadExercises()), ...EXTRA_EXERCISES]
+      .map(fixExercise)
+      .map(withImages)
+      .map(classify)
+      .sort((a, b) => (a.custom && b.custom ? 0 : rank(b) - rank(a) || a.name.localeCompare(b.name, 'it')))
     set({ list, byId: Object.fromEntries(list.map((e) => [e.id, e])), loaded: true })
     void loadGifPack().then((gifs) => gifs.size && set({ gifs }))
   },
@@ -123,7 +130,7 @@ export const searchEx = (list: Exercise[], q: string, zones: string[] = [], tool
     if (zones.length && !zones.includes(exZone(e))) return false
     if (tools.length && !tools.includes(e.category)) return false
     if (!toks.length) return true
-    const hay = normText(`${e.name} ${e.nameEn ?? ''} ${e.primaryMuscles.map((m) => MUSCLE_IT[m] ?? '').join(' ')} ${e.equipment ?? ''}`)
+    const hay = normText(`${e.name} ${e.nameEn ?? ''} ${e.alias ?? ''} ${e.primaryMuscles.map((m) => MUSCLE_IT[m] ?? '').join(' ')} ${e.equipment ?? ''}`)
     return toks.every((t) => hay.includes(t))
   })
   if (!toks.length) return out

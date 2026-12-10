@@ -155,7 +155,8 @@ export default function RoutineEditor({ routine }: { routine?: Routine }) {
               {/* sugli schermi molto stretti serie e ripetizioni vanno a capo */}
               <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
                 <div className="ml-auto flex items-center gap-2">
-                  <Mini value={e.sets} label="serie" onChange={(v) => up(i, { sets: v })} />
+                  {/* il cardio è una sola durata: le serie compaiono solo se ce n'è più di una */}
+                  {!(kindOf(e.exId).cardio && e.sets === 1) && <Mini value={e.sets} label="serie" onChange={(v) => up(i, { sets: v })} />}
                   {kindOf(e.exId).measure === 'reps' ? (
                     <Mini value={e.reps} label="rip" onChange={(v) => up(i, { reps: v })} />
                   ) : (

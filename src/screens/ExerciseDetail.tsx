@@ -65,6 +65,9 @@ export default function ExerciseDetail({ id }: { id: string }) {
       return { x: fmtShort(dayKey(w.start)), y: Math.round((isDistance && km ? km : sec / 60) * 100) / 100 }
     })
     .filter((p) => p.y > 0)
+  const counts: Pt[] = sessions
+    .map(({ w, e }) => ({ x: fmtShort(dayKey(w.start)), y: e.sets.reduce((a, s) => a + (s.reps ?? 0), 0) }))
+    .filter((p) => p.y > 0)
   const sumUnit = isDistance && total((s) => s.km ?? 0) > 0 ? 'km' : 'min'
   // consumo medio di dieci minuti, col peso attuale
   const per10 = Math.round(setKcal({ ...kind, measure: 'time' }, { sec: 600 }, weight))
@@ -81,7 +84,7 @@ export default function ExerciseDetail({ id }: { id: string }) {
       <div className="px-5">
         <ExAnim ex={ex} className="aspect-[4/3] w-full" />
         <h1 className="mt-5 text-[26px] leading-tight font-bold tracking-tight">{exName(ex)}</h1>
-        {ex.nameEn && <div className="text-[14px] text-mute">{ex.nameEn}</div>}
+        {ex.nameEn && ex.nameEn !== exName(ex) && <div className="text-[14px] text-mute">{ex.nameEn}</div>}
         {/* categoria (la stessa icona delle liste) e attrezzo */}
         <div className="mt-3 flex flex-wrap gap-1.5">
           <span className="flex items-center gap-1.5 rounded-full bg-s2 px-3 py-1.5 text-[13px] font-semibold">
@@ -113,9 +116,10 @@ export default function ExerciseDetail({ id }: { id: string }) {
         {ex.equipment && ex.equipment !== ex.category && <div className="mt-2 text-[12.5px] text-dim">{ex.equipment}</div>}
         {timed && (
           <div className="num mt-2 text-[12.5px] text-mute">
-            Si misura a {MEASURE_LABEL[kind.measure].toLowerCase()} · consumo medio circa {per10} kcal ogni 10 minuti
+            {MEASURE_LABEL[kind.measure]} · consumo medio circa {per10} kcal ogni 10 minuti
           </div>
         )}
+        {kind.bare && <div className="mt-2 text-[12.5px] text-mute">{MEASURE_LABEL.count}</div>}
 
         <Segmented
           className="mt-5"
@@ -199,7 +203,32 @@ export default function ExerciseDetail({ id }: { id: string }) {
           </div>
         )}
 
-        {tab === 'grafici' && !timed && (
+        {tab === 'grafici' && kind.bare && (
+          <div className="mt-4">
+            <div className="grid grid-cols-2 gap-2">
+              {[
+                { l: 'Ripetizioni max', v: records.br, i: Medal, c: '#2fd27a' },
+                { l: 'Ripetizioni totali', v: total((s) => s.reps ?? 0), i: Zap, c: '#ff4fa0' },
+              ].map((r) => (
+                <Card key={r.l} className="!p-3.5">
+                  <Tile icon={r.i} color={r.c} size={24} />
+                  <div className="num mt-2 text-[20px] font-semibold">{fmtN(r.v, 0)}</div>
+                  <div className="text-[12px] text-mute">{r.l}</div>
+                </Card>
+              ))}
+            </div>
+            <Card className="mt-3">
+              <div className="num text-[28px] font-bold tracking-tight">
+                {fmtN(scrub?.y ?? counts[counts.length - 1]?.y ?? 0, 0)}
+                <span className="ml-1 text-[14px] font-medium text-mute">rip.</span>
+              </div>
+              <div className="mb-3 text-[12px] text-mute">{scrub ? scrub.x : 'Ultima sessione'}</div>
+              <Chart id="ex-count" data={counts.map((p) => ({ label: p.x, value: p.y }))} kinds={['area', 'line', 'bar']} def="bar" onScrub={(p) => setScrub(p)} height={170} />
+            </Card>
+          </div>
+        )}
+
+        {tab === 'grafici' && !timed && !kind.bare && (
           <div className="mt-4">
             <div className="grid grid-cols-2 gap-2">
               {[
@@ -253,7 +282,7 @@ export default function ExerciseDetail({ id }: { id: string }) {
                 {e.sets.map((s, i) => (
                   <div key={s.id} className="num flex justify-between py-0.5 text-[14px]">
                     <span className="text-mute">{s.type === 'w' ? 'R' : i + 1}</span>
-                    <span>{timed ? setText(kind.measure, s) : `${fmtN(s.kg ?? 0, 1)} kg × ${s.reps}`}</span>
+                    <span>{timed || kind.bare ? setText(kind.bare ? 'count' : kind.measure, s) : `${fmtN(s.kg ?? 0, 1)} kg × ${s.reps}`}</span>
                     <span className="text-dim">{s.kg && s.reps ? fmtN(e1rm(s.kg, s.reps), 0) : ''}</span>
                   </div>
                 ))}

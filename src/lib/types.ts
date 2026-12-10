@@ -160,6 +160,8 @@ export interface Workout {
   icon?: string
   /** foto (data URL JPEG), massimo 5 */
   photos?: string[]
+  /** risultati da mostrare sopra le foto (chiave: photoKey); la foto salvata resta pulita */
+  photoFx?: Record<string, PhotoStat[]>
   /** istante in cui è stato messo in pausa (solo allenamento in corso) */
   pausedAt?: number
   /** millisecondi totali di pausa già trascorsi (solo allenamento in corso) */
@@ -231,6 +233,9 @@ export const SIDE_MEASURES = ['braccio', 'avambraccio', 'coscia', 'polpaccio'] a
 export type SideMeasure = (typeof SIDE_MEASURES)[number]
 export type SideKey = `${SideMeasure}_${'sx' | 'dx'}`
 
+/** cosa mostrare sopra una foto dell'allenamento */
+export type PhotoStat = 'name' | 'date' | 'duration' | 'volume' | 'sets' | 'records' | 'exercises' | 'muscles'
+
 export interface BodyEntry {
   id: string
   date: string
@@ -264,6 +269,8 @@ export interface Exercise {
   animation?: string | null
   popularity?: number
   custom?: boolean
-  /** come si misura: ripetizioni, tempo, peso e tempo, distanza (vedi lib/measure.ts) */
-  measure?: 'reps' | 'time' | 'load' | 'distance'
+  /** come si misura: peso e ripetizioni, solo ripetizioni, durata, peso e durata, distanza (vedi lib/measure.ts) */
+  measure?: 'reps' | 'count' | 'time' | 'load' | 'distance'
+  /** altre parole con cui trovarlo nella ricerca */
+  alias?: string
 }

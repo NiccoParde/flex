@@ -3,10 +3,10 @@ import { useEffect, useRef, useState } from 'react'
 import { useNav } from '../nav'
 import { makeSet, useStore } from '../store'
 import { exName, useExDB } from '../lib/exercises'
-import { kindOf, startingSets, type Measure } from '../lib/measure'
+import { kindOf, startingSets, trackOf, type Measure, type Track } from '../lib/measure'
 import TimeInput from '../ui/TimeInput'
 import { dayKey, fmtDay, uid, fmtFrom } from '../lib/calc'
-import { photoToJpeg } from '../lib/files'
+import AddPhoto from '../ui/PhotoStudio'
 import { SET_TYPE_UI } from '../lib/training'
 import { success, tap } from '../lib/native'
 import type { SetType, WExercise, Workout, WSet } from '../lib/types'
@@ -27,8 +27,9 @@ const hhmm = (t: number) => {
 }
 
 /** colonne delle serie: numero, valori, lato (non per le distanze), elimina */
-const COLS: Record<Measure, string> = {
+const COLS: Record<Track, string> = {
   reps: 'grid-cols-[40px_1fr_1fr_40px_36px]',
+  count: 'grid-cols-[40px_1fr_40px_36px]',
   time: 'grid-cols-[40px_1fr_40px_36px]',
   load: 'grid-cols-[40px_1fr_1fr_40px_36px]',
   distance: 'grid-cols-[40px_1fr_1fr_36px]',
@@ -47,8 +48,7 @@ export default function WorkoutEditor({ id }: { id: string }) {
   const [w, setW] = useState<Workout | undefined>(() => original && structuredClone(original))
   const [dirty, setDirty] = useState(false)
   const [ask, setAsk] = useState<'delete' | 'leave' | null>(null)
-  const [busy, setBusy] = useState(false)
-  const file = useRef<HTMLInputElement>(null)
+  const [adding, setAdding] = useState(false)
 
   const edit = (fn: (x: Workout) => Workout) => {
     setDirty(true)
@@ -90,19 +90,6 @@ export default function WorkoutEditor({ id }: { id: string }) {
 
   const addExercises = (ids: string[]) =>
     edit((x) => ({ ...x, exercises: [...x.exercises, ...ids.map((exId) => ({ id: uid(), exId, sets: Array.from({ length: startingSets(kindOf(exId)) }, () => makeSet()) }))] }))
-
-  const addPhotos = async (files: FileList | null) => {
-    if (!files?.length) return
-    setBusy(true)
-    try {
-      const added: string[] = []
-      for (const f of Array.from(files).slice(0, MAX_PHOTOS - photos.length)) added.push(await photoToJpeg(f))
-      if (added.length) edit((x) => ({ ...x, photos: [...(x.photos ?? []), ...added].slice(0, MAX_PHOTOS) }))
-    } catch {
-      /* foto non leggibile: si ignora */
-    }
-    setBusy(false)
-  }
 
   // si salvano solo le serie compilate
   const cleaned = w.exercises
@@ -187,23 +174,21 @@ export default function WorkoutEditor({ id }: { id: string }) {
           ))}
           {photos.length < MAX_PHOTOS && (
             <button
-              onClick={() => file.current?.click()}
-              disabled={busy}
-              className={cx('press flex flex-col items-center justify-center gap-1.5 rounded-3xl border border-dashed border-line text-mute disabled:opacity-40', photos.length ? 'aspect-[4/5]' : 'col-span-2 h-28')}
+              onClick={() => setAdding(true)}
+              className={cx('press flex flex-col items-center justify-center gap-1.5 rounded-3xl border border-dashed border-line text-mute', photos.length ? 'aspect-[4/5]' : 'col-span-2 h-28')}
             >
               <Camera size={22} />
               <span className="text-[12.5px] font-medium">Aggiungi foto</span>
             </button>
           )}
         </div>
-        <input
-          ref={file}
-          type="file"
-          accept="image/*"
-          multiple
-          hidden
-          onChange={(e) => void addPhotos(e.target.files).then(() => { if (file.current) file.current.value = '' })}
-        />
+        {adding && (
+          <AddPhoto
+            room={MAX_PHOTOS - photos.length}
+            onClose={() => setAdding(false)}
+            onAdd={(list) => edit((x) => ({ ...x, photos: [...(x.photos ?? []), ...list.map((p) => p.photo)].slice(0, MAX_PHOTOS) }))}
+          />
+        )}
 
         <SectionTitle>Esercizi</SectionTitle>
         <Sortable
@@ -214,6 +199,8 @@ export default function WorkoutEditor({ id }: { id: string }) {
         >
         {(e, _, { compact, lifted, handle }) => {
           const measure = kindOf(e.exId).measure
+          const track = trackOf(e.exId)
+          const weighted = track === 'reps' || track === 'load'
           let n = 0
           return (
             <div className={cx('rounded-3xl bg-s2 p-3', lifted && 'shadow-2xl ring-1 ring-accent')}>
@@ -232,9 +219,9 @@ export default function WorkoutEditor({ id }: { id: string }) {
               </div>
               {!compact && (
               <>
-              <div className={cx('mt-2 grid items-center gap-x-2 text-[11px] font-medium text-dim uppercase', COLS[measure])}>
-                <span className="text-center">Serie</span>
-                {(measure === 'reps' || measure === 'load') && <span className="text-center">kg</span>}
+              <div className={cx('mt-2 grid items-center gap-x-2 text-[11px] font-medium text-dim uppercase', COLS[track])}>
+                <span className="text-center">{kindOf(e.exId).cardio ? 'N.' : 'Serie'}</span>
+                {weighted && <span className="text-center">kg</span>}
                 {measure === 'distance' && <span className="text-center">km</span>}
                 <span className="text-center">{measure === 'reps' ? 'Rip' : 'Tempo'}</span>
                 {measure !== 'distance' && <span className="text-center">Lato</span>}
@@ -244,7 +231,7 @@ export default function WorkoutEditor({ id }: { id: string }) {
                 const ui = SET_TYPE_UI[s.type]
                 const label = s.type === 'n' ? String(++n) : ui.short
                 return (
-                  <div key={s.id} className={cx('mt-1.5 grid items-center gap-x-2', COLS[measure])}>
+                  <div key={s.id} className={cx('mt-1.5 grid items-center gap-x-2', COLS[track])}>
                     <button
                       aria-label={`Tipo di serie: ${ui.long}. Tocca per cambiare`}
                       onClick={() => {
@@ -256,7 +243,7 @@ export default function WorkoutEditor({ id }: { id: string }) {
                     >
                       {label}
                     </button>
-                    {(measure === 'reps' || measure === 'load') && <NumInput optional value={s.kg} onChange={(kg) => upSet(e.id, s.id, { kg })} placeholder="0" className={FIELD} />}
+                    {weighted && <NumInput optional value={s.kg} onChange={(kg) => upSet(e.id, s.id, { kg })} placeholder="0" className={FIELD} />}
                     {measure === 'distance' && <NumInput optional value={s.km} onChange={(km) => upSet(e.id, s.id, { km })} placeholder="0" className={FIELD} />}
                     {measure === 'reps' ? (
                       <NumInput optional int value={s.reps} onChange={(reps) => upSet(e.id, s.id, { reps })} placeholder="0" className={FIELD} />
@@ -291,7 +278,7 @@ export default function WorkoutEditor({ id }: { id: string }) {
                 }}
                 className="press mt-2 flex w-full items-center justify-center gap-1.5 rounded-xl bg-s3 py-2.5 text-[13px] font-semibold"
               >
-                <Plus size={16} /> Serie
+                <Plus size={16} /> {kindOf(e.exId).cardio ? 'Intervallo' : 'Serie'}
               </button>
               </>
               )}

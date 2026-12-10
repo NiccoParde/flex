@@ -162,6 +162,7 @@ CREATE TABLE IF NOT EXISTS workouts (
   total_volume_kg   REAL NOT NULL DEFAULT 0,
   icon              TEXT,
   photos            TEXT,
+  photo_fx          TEXT,
   activity          TEXT,
   kcal              INTEGER
 );

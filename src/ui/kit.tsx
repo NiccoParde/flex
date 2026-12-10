@@ -603,6 +603,23 @@ export function Empty({ icon: I, title, sub, action }: { icon: LucideIcon; title
 }
 
 /** Interruttore */
+export function Slider({ value, onChange, onRelease, label, step = 5 }: { value: number; onChange: (v: number) => void; onRelease?: () => void; label: string; step?: number }) {
+  return (
+    <input
+      type="range"
+      min={0}
+      max={100}
+      step={step}
+      aria-label={label}
+      value={Math.round(value * 100)}
+      onChange={(e) => onChange(Number(e.target.value) / 100)}
+      onPointerUp={onRelease}
+      onKeyUp={onRelease}
+      className="h-2 w-full cursor-pointer accent-[var(--color-accent)]"
+    />
+  )
+}
+
 export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label?: string }) {
   return (
     <button

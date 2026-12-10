@@ -4,7 +4,7 @@ import { useNav } from '../nav'
 import { CATEGORIES, EX_CATS, EX_CAT_COLOR, EX_ZONES, MUSCLE_COLOR, MUSCLE_IT, exCategory, exName, exZone, searchEx, useExDB, type ExCat } from '../lib/exercises'
 import { MUSCLES as HEAT_MUSCLES, type PrimaryMuscle } from '../lib/muscles'
 import { uid } from '../lib/calc'
-import { kindFor, MEASURE_LABEL, type Measure } from '../lib/measure'
+import { kindFor, MEASURE_LABEL, TRACKS, type Track } from '../lib/measure'
 import { Btn, Chips, cx, Header, MultiChips, Sheet } from '../ui/kit'
 import { ExThumb } from '../ui/exercise'
 import { CAT_ICON, EQUIPMENT_ICON } from '../ui/exercise-icons'
@@ -15,6 +15,13 @@ import ExerciseDetail from './ExerciseDetail'
 const MUSCLES: PrimaryMuscle[] = ['cardio', ...HEAT_MUSCLES]
 /** il cardio si sceglie tra le zone: non si ripete tra gli attrezzi */
 const TOOLS = ['Corpo libero', ...CATEGORIES.filter((c) => c !== 'Corpo libero' && c !== 'Cardio')]
+const TRACK_HINT: Record<Track, string> = {
+  reps: 'In ogni serie si segnano chili e ripetizioni.',
+  count: 'In ogni serie si segnano solo le ripetizioni.',
+  time: 'In ogni serie si segna la durata, anche con il cronometro.',
+  load: 'In ogni serie si segnano chili e durata, anche con il cronometro.',
+  distance: 'In ogni serie si segnano chilometri e durata, anche con il cronometro.',
+}
 /** quanti esercizi mostra ogni categoria quando si sfoglia senza filtri */
 const PREVIEW = 4
 
@@ -79,8 +86,8 @@ export default function ExercisePicker({ onPick, browse }: { onPick?: (ids: stri
         title={browse ? 'Esercizi' : 'Aggiungi esercizi'}
         sub={loaded ? `${list.length} esercizi` : 'Caricamento…'}
         right={
-          <button onClick={() => setNewOpen(true)} className="press flex h-9 w-9 items-center justify-center rounded-full bg-s2">
-            <Plus size={18} />
+          <button onClick={() => setNewOpen(true)} className="press flex h-9 items-center gap-1 rounded-full bg-s2 pr-3.5 pl-2.5 text-[13px] font-semibold">
+            <Plus size={17} /> Nuovo
           </button>
         }
       />
@@ -166,7 +173,14 @@ export default function ExercisePicker({ onPick, browse }: { onPick?: (ids: stri
               Mostra altri ({res.length - limit})
             </button>
           )}
-          {loaded && !res.length && <div className="py-10 text-center text-mute">Nessun risultato</div>}
+          {loaded && !res.length && (
+            <div className="py-10 text-center text-mute">
+              Nessun risultato
+              <Btn variant="dark" icon={Plus} className="mt-4 w-full" onClick={() => setNewOpen(true)}>
+                Crea un nuovo esercizio
+              </Btn>
+            </div>
+          )}
         </div>
       </div>
 
@@ -187,6 +201,7 @@ export default function ExercisePicker({ onPick, browse }: { onPick?: (ids: stri
       {newOpen && (
         <NewExercise
           open
+          initialName={res.length ? '' : q.trim()}
           onClose={() => setNewOpen(false)}
           onSave={(e) => {
             addCustom(e)
@@ -200,16 +215,16 @@ export default function ExercisePicker({ onPick, browse }: { onPick?: (ids: stri
 }
 
 /** crea un esercizio personale, o ne modifica uno (`edit`) */
-export function NewExercise({ open, edit, onClose, onSave }: { open: boolean; edit?: Exercise; onClose: () => void; onSave: (e: Exercise) => void }) {
-  const [name, setName] = useState(edit?.name ?? '')
+export function NewExercise({ open, edit, initialName = '', onClose, onSave }: { open: boolean; edit?: Exercise; initialName?: string; onClose: () => void; onSave: (e: Exercise) => void }) {
+  const [name, setName] = useState(edit?.name ?? initialName)
   const [picked, setM] = useState<string | null>(edit?.primaryMuscles[0] ?? null)
   const [tool, setE] = useState<string | null>(edit?.category ?? null)
-  const [chosen, setChosen] = useState<Measure | null>(edit?.measure ?? null)
+  const [chosen, setChosen] = useState<Track | null>(edit?.measure ?? null)
   // finché non si sceglie, muscolo e misura seguono il nome ("box" → cardio, a tempo)
   const guess = kindFor({ name, category: tool ?? 'Altro', primaryMuscles: [picked ?? ''] })
   const m = picked ?? (guess.cardio ? 'cardio' : null)
-  const measure = chosen ?? guess.measure
-  const e = tool ?? (m === 'cardio' ? 'Cardio' : 'Bilanciere')
+  const track: Track = chosen ?? guess.measure
+  const e = tool ?? (m === 'cardio' ? 'Cardio' : track === 'time' || track === 'count' ? 'Corpo libero' : 'Bilanciere')
   return (
     <Sheet open={open} onClose={onClose} title={edit ? 'Modifica esercizio' : 'Nuovo esercizio'}>
       <input
@@ -224,8 +239,9 @@ export function NewExercise({ open, edit, onClose, onSave }: { open: boolean; ed
         onChange={setM}
         options={MUSCLES.map((x) => ({ v: x, label: MUSCLE_IT[x], color: MUSCLE_COLOR[x], icon: x === 'cardio' ? <HeartPulse size={14} /> : undefined }))}
       />
-      <div className="mt-4 mb-2 text-[13px] text-mute">Come si misura</div>
-      <Chips value={measure} onChange={(v) => v && setChosen(v)} options={(Object.keys(MEASURE_LABEL) as Measure[]).map((v) => ({ v, label: MEASURE_LABEL[v] }))} />
+      <div className="mt-4 mb-2 text-[13px] text-mute">Cosa registrare</div>
+      <Chips value={track} onChange={(v) => v && setChosen(v)} options={TRACKS.map((v) => ({ v, label: MEASURE_LABEL[v] }))} />
+      <div className="mt-2 text-[12.5px] text-dim">{TRACK_HINT[track]}</div>
       <div className="mt-4 mb-2 text-[13px] text-mute">Attrezzo</div>
       <Chips value={e} onChange={setE} options={CATEGORIES.map((v) => ({ v, label: v }))} />
       <Btn
@@ -242,7 +258,7 @@ export function NewExercise({ open, edit, onClose, onSave }: { open: boolean; ed
             instructions: edit?.instructions ?? [],
             images: edit?.images ?? [],
             custom: true,
-            measure,
+            measure: track,
           })
         }
       >

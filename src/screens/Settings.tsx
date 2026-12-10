@@ -8,7 +8,7 @@ import { readTextFile, saveTextFile } from '../lib/files'
 import { connectHealth, healthAvailable, openHealthSettings, openHealthStore, showHealthPrivacy, syncHealth, type HealthAvail } from '../lib/health'
 import { pushHealth, requestHealthWrite } from '../lib/healthWrite'
 import { canNotify, notifStatus, requestNotif, type NotifStatus } from '../lib/notify'
-import { canExactAlarms, openExactAlarmSettings, openNotificationSettings } from '../lib/flex'
+import { canExactAlarms, NOTIF_LEVEL_LABEL, notifLevel, openExactAlarmSettings, openNotificationSettings, previewNotifSound } from '../lib/flex'
 import { ICON_COLORS, ICON_GLYPHS } from '../lib/appIcon'
 import type { PlanMode } from '../lib/types'
 import { TastesSheet } from '../ui/Tastes'
@@ -27,7 +27,7 @@ import Colors from './Colors'
 import Guide from './Guide'
 import { APP_NAME, APP_VERSION } from '../lib/version'
 import { RestRow } from '../ui/RestPicker'
-import { Btn, Card, ConfirmSheet, cx, Header, Segmented, SectionTitle, Tile, Toggle } from '../ui/kit'
+import { Btn, Card, ConfirmSheet, cx, Header, Segmented, SectionTitle, Slider, Tile, Toggle } from '../ui/kit'
 import DataSheet from './DataTransfer'
 import Changelog from './Changelog'
 import PresetsCard from '../ui/PresetsCard'
@@ -42,23 +42,6 @@ function Line({ icon, color, label, sub, right, onClick }: { icon?: LucideIcon; 
       </div>
       {right}
     </div>
-  )
-}
-
-function Slider({ value, onChange, onRelease, label }: { value: number; onChange: (v: number) => void; onRelease?: () => void; label: string }) {
-  return (
-    <input
-      type="range"
-      min={0}
-      max={100}
-      step={5}
-      aria-label={label}
-      value={Math.round(value * 100)}
-      onChange={(e) => onChange(Number(e.target.value) / 100)}
-      onPointerUp={onRelease}
-      onKeyUp={onRelease}
-      className="h-2 w-full cursor-pointer accent-[var(--color-accent)]"
-    />
   )
 }
 
@@ -120,6 +103,7 @@ export default function Settings() {
   const iconColor = ICON_COLORS.find((c) => c.id === s.icon.color) ?? ICON_COLORS[0]
   const [exact, setExact] = useState(true)
   const file = useRef<HTMLInputElement>(null)
+  const [restore, setRestore] = useState(false)
   const n = s.notif
   const setN = (p: Partial<NotifSettings>) => set({ notif: { ...n, ...p } })
   const setVol = (p: Partial<Volumes>) => set({ vol: { ...s.vol, ...p } })
@@ -350,7 +334,6 @@ export default function Settings() {
                 [
                   ['master', 'Generale', null],
                   ['fx', 'Animazioni', 'set'],
-                  ['notif', 'Notifiche', 'rest'],
                 ] as const
               ).map(([k, label, test]) => (
                 <div key={k}>
@@ -369,6 +352,27 @@ export default function Settings() {
         <SectionTitle>Notifiche</SectionTitle>
         {!canNotify && <div className="mb-2 px-1 text-[12.5px] text-dim">Le notifiche funzionano nell’app Android. Le scelte restano salvate.</div>}
         <Card className="!py-2">
+          <div className="pt-2 pb-3">
+            <div className="mb-1 flex items-center justify-between text-[15px]">
+              <span className="font-medium">Volume delle notifiche</span>
+              <span className="num text-[13.5px] text-mute">
+                {Math.round(s.vol.notif * 100)}% · {NOTIF_LEVEL_LABEL[notifLevel(s.vol.master * s.vol.notif)]}
+              </span>
+            </div>
+            <Slider
+              value={s.vol.notif}
+              label="Volume delle notifiche"
+              onChange={(v) => setVol({ notif: v })}
+              onRelease={() => {
+                // si legge il valore appena scelto: lo stato di questa schermata può essere indietro
+                const v = useStore.getState().settings.vol
+                if (canNotify) previewNotifSound(notifLevel(v.master * v.notif))
+                else playSound('rest')
+              }}
+            />
+            <div className="mt-1 text-[12px] leading-snug text-dim">Fine recupero, obiettivi e promemoria. Contano anche il volume «Generale» e quello delle notifiche del telefono.</div>
+          </div>
+          <div className="border-t border-line" />
           {canNotify && ns !== 'granted' && (
             <div className="mb-1 flex items-center gap-3 rounded-2xl bg-warn/12 p-3">
               <BellRing size={20} className="shrink-0 text-warn" />
@@ -546,8 +550,8 @@ export default function Settings() {
         <SectionTitle>Dati</SectionTitle>
         <Card className="!py-1.5">
           <Line icon={FileSpreadsheet} color="#2fd27a" label="Importa / esporta CSV" sub="Hevy, Strong, Samsung Health, SnapCalorie, Diario" onClick={() => setCsv(true)} />
-          <Line icon={Download} color="#338ced" label="Esporta backup" onClick={() => exportBackup()} />
-          <Line icon={Upload} color="#4f8cff" label="Importa backup" onClick={() => file.current?.click()} />
+          <Line icon={Download} color="#338ced" label="Esporta backup" sub="Per conservare i dati o passare a un altro telefono" onClick={() => exportBackup()} />
+          <Line icon={Upload} color="#4f8cff" label="Importa backup" sub="Prende il posto dei dati presenti" onClick={() => setRestore(true)} />
           <Line icon={FileJson} color="#a78bfa" label="Esporta mappa muscoli" sub="JSON" onClick={exportHeat} />
           <Line icon={Trash2} color="#ff5a5f" label="Cancella tutto" onClick={() => setConfirm(true)} />
         </Card>
@@ -604,6 +608,15 @@ export default function Settings() {
 
       <DataSheet open={csv} onClose={() => setCsv(false)} />
       <TastesSheet open={tastes} onClose={() => setTastes(false)} />
+      <ConfirmSheet
+        open={restore}
+        onClose={() => setRestore(false)}
+        onConfirm={() => file.current?.click()}
+        icon={Upload}
+        title="Importare un backup?"
+        sub="Pasti, allenamenti, routine e impostazioni del file prenderanno il posto di quelli presenti."
+        action="Scegli il file"
+      />
       <ConfirmSheet
         open={confirm}
         onClose={() => setConfirm(false)}

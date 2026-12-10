@@ -233,10 +233,9 @@ const toks = (s: string) => normText(s).split(' ').filter((t) => t.length > 1 &&
 /** Abbina il nome di un esercizio importato alla libreria (nome IT/EN) o ne crea uno personalizzato. */
 function makeMatcher(list: Exercise[], created: Exercise[]) {
   const exact = new Map<string, Exercise>()
-  for (const e of list) {
-    exact.set(normText(e.name), e)
-    if (e.nameEn) exact.set(normText(e.nameEn), e)
-  }
+  // più esercizi con lo stesso nome (uno per attrezzo): vale il primo, cioè quello personale o il più comune
+  for (const e of list)
+    for (const k of [e.name, e.nameEn]) if (k && !exact.has(normText(k))) exact.set(normText(k), e)
   const hay = list.map((e) => ({ e, h: ' ' + normText(`${e.name} ${e.nameEn ?? ''}`) + ' ' }))
   const memo = new Map<string, Exercise>()
   return (name: string): Exercise => {

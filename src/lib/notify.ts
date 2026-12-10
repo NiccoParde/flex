@@ -9,6 +9,7 @@
  */
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
+import { setNotifLevel } from './flex'
 import type { NotifSettings } from './theme'
 
 const native = Capacitor.isNativePlatform()
@@ -29,24 +30,25 @@ export const canNotify = native
  */
 const ln = LocalNotifications
 
-/** categorie di notifica (come nelle impostazioni di Samsung Health) */
-export const CHANNELS = [
-  { id: 'workout', name: 'Allenamento in corso', description: 'Notifica fissa con tempo e serie', importance: 2 },
-  { id: 'rest', name: 'Fine recupero', description: 'Avviso quando il recupero è finito', importance: 4 },
-  { id: 'meals', name: 'Pasti', description: 'Promemoria per registrare i pasti', importance: 3 },
-  { id: 'water', name: 'Acqua', description: 'Promemoria per bere', importance: 3 },
-  { id: 'weigh', name: 'Pesata', description: 'Promemoria settimanale del peso', importance: 3 },
-  { id: 'train', name: 'Giorni di allenamento', description: 'Promemoria dei giorni scelti', importance: 3 },
-  { id: 'medals', name: 'Obiettivi e record', description: 'Quando raggiungi un obiettivo', importance: 3 },
-  { id: 'summary', name: 'Riepiloghi', description: 'Settimana, mese e anno', importance: 3 },
-] as const
+/*
+ * Le categorie (come nelle impostazioni di Samsung Health) le crea solo il codice nativo, in
+ * FlexChannels.java: il loro identificativo contiene il livello di volume scelto.
+ */
+type Channel = 'rest' | 'meals' | 'water' | 'weigh' | 'train' | 'medals' | 'summary'
+let level = 3
+let applied: number | null = null
+const channel = (c: Channel) => `${c}_${level}`
 
-let channelsDone = false
-/** crea le categorie (idempotente; non richiede il permesso) */
+/** volume scelto nelle impostazioni (0 muto … 3 alto) */
+export const setNotifVolume = (l: number) => {
+  level = l
+}
+
+/** allinea le categorie al volume scelto (idempotente; non richiede il permesso) */
 export async function channels() {
-  if (!native || channelsDone) return
-  for (const c of CHANNELS) await ln.createChannel({ id: c.id, name: c.name, description: c.description, importance: c.importance, vibration: c.id !== 'workout', visibility: 1 }).catch(() => {})
-  channelsDone = true
+  if (!native || applied === level) return
+  applied = level
+  await setNotifLevel(level)
 }
 
 /** chiamata quando il permesso passa a "concesso": chi la registra ripianifica promemoria e notifica fissa */
@@ -134,7 +136,7 @@ export async function scheduleRestEnd(sec: number, next?: string) {
           id: ID_REST,
           title: 'Recupero terminato',
           body: next ? `Prossima serie: ${next}` : 'Puoi iniziare la serie successiva',
-          channelId: 'rest',
+          channelId: channel('rest'),
           schedule: { at: new Date(Date.now() + sec * 1000), allowWhileIdle: true },
           smallIcon: 'ic_stat_flex',
         },
@@ -164,7 +166,7 @@ let medalSeq = 0
 export async function notifyMedal(title: string, body: string) {
   if (!(await granted())) return
   await channels()
-  await ln.schedule({ notifications: [{ id: 2000 + (medalSeq++ % 50), title, body, channelId: 'medals', smallIcon: 'ic_stat_flex' }] }).catch(() => {})
+  await ln.schedule({ notifications: [{ id: 2000 + (medalSeq++ % 50), title, body, channelId: channel('medals'), smallIcon: 'ic_stat_flex' }] }).catch(() => {})
 }
 
 /* ── promemoria ricorrenti ── */
@@ -199,28 +201,28 @@ export async function syncReminders(n: NotifSettings, rest = false): Promise<{ o
 
   if (n.meals) {
     ;(['colazione', 'pranzo', 'spuntino', 'cena'] as const).forEach((m, i) => {
-      list.push({ ...base, channelId: 'meals', id: ID_MEAL + i + 1, title: 'Flex', body: MEAL_MSG[m], schedule: { on: hm(n.mealTimes[m]), allowWhileIdle: true } })
+      list.push({ ...base, channelId: channel('meals'), id: ID_MEAL + i + 1, title: 'Flex', body: MEAL_MSG[m], schedule: { on: hm(n.mealTimes[m]), allowWhileIdle: true } })
     })
   }
   if (n.water) {
     const step = Math.max(1, n.waterEvery)
     let i = 0
     for (let h = 9; h <= 21 && i < 13; h += step, i++) {
-      list.push({ ...base, channelId: 'water', id: ID_WATER + i, title: 'Idratazione', body: 'È il momento di bere un bicchiere d’acqua', schedule: { on: { hour: h, minute: 0 }, allowWhileIdle: true } })
+      list.push({ ...base, channelId: channel('water'), id: ID_WATER + i, title: 'Idratazione', body: 'È il momento di bere un bicchiere d’acqua', schedule: { on: { hour: h, minute: 0 }, allowWhileIdle: true } })
     }
   }
   if (n.weigh) {
-    list.push({ ...base, channelId: 'weigh', id: ID_WEIGH, title: 'Peso', body: 'Registra il peso di oggi', schedule: { on: { weekday: (n.weighDay + 1) as 1, ...hm(n.weighTime) }, allowWhileIdle: true } })
+    list.push({ ...base, channelId: channel('weigh'), id: ID_WEIGH, title: 'Peso', body: 'Registra il peso di oggi', schedule: { on: { weekday: (n.weighDay + 1) as 1, ...hm(n.weighTime) }, allowWhileIdle: true } })
   }
   // in viaggio o durante un infortunio i promemoria di allenamento sono sospesi
   if (n.train && !rest) {
     for (const d of n.trainDays) {
-      list.push({ ...base, channelId: 'train', id: ID_TRAIN + d, title: 'Allenamento', body: 'Per oggi è in programma un allenamento', schedule: { on: { weekday: (d + 1) as 1, ...hm(n.trainTime) }, allowWhileIdle: true } })
+      list.push({ ...base, channelId: channel('train'), id: ID_TRAIN + d, title: 'Allenamento', body: 'Per oggi è in programma un allenamento', schedule: { on: { weekday: (d + 1) as 1, ...hm(n.trainTime) }, allowWhileIdle: true } })
     }
   }
   // (su Android il mese di "on" parte da 0, quindi 11 = dicembre)
   const summary = (id: number, title: string, on: { weekday?: 1; day?: number; month?: number }) =>
-    list.push({ ...base, channelId: 'summary', id, title, body: 'Tocca per aprire allenamenti, alimentazione e misure', schedule: { on: { ...on, ...hm(n.summaryTime) }, allowWhileIdle: true } })
+    list.push({ ...base, channelId: channel('summary'), id, title, body: 'Tocca per aprire allenamenti, alimentazione e misure', schedule: { on: { ...on, ...hm(n.summaryTime) }, allowWhileIdle: true } })
   if (n.summary) summary(ID_SUMMARY, 'Riepilogo della settimana', { weekday: (n.summaryDay + 1) as 1 })
   if (n.summaryMonth) summary(ID_SUMMARY + 1, 'Riepilogo del mese', { day: 1 })
   if (n.summaryYear) summary(ID_SUMMARY + 2, 'Riepilogo dell’anno', { month: 11, day: 31 })

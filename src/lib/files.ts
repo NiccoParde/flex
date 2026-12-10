@@ -107,7 +107,7 @@ export async function saveCanvasImage(canvas: HTMLCanvasElement, name: string): 
 }
 
 /** Foto scelta dall'utente → JPEG ridimensionato (lato lungo ≤ `max` px) come data URL. */
-export async function photoToJpeg(file: File, max = 1080): Promise<string> {
+export async function photoToJpeg(file: Blob, max = 1080): Promise<string> {
   const url = URL.createObjectURL(file)
   try {
     const img = await new Promise<HTMLImageElement>((res, rej) => {

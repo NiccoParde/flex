@@ -228,10 +228,10 @@ export function workoutStmts(w: Workout, prs: PREvent[] = []): [string, Params][
     ['DELETE FROM workout_sets WHERE workout_id = ?', [w.id]],
     ['DELETE FROM workout_exercises WHERE workout_id = ?', [w.id]],
     [
-      `INSERT INTO workouts (id, user_id, template_id, name, start_time, end_time, duration_seconds, notes, total_volume_kg, icon, photos, activity, kcal)
-       VALUES (?, 'local', (SELECT id FROM workout_templates WHERE id = ?), ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?)
+      `INSERT INTO workouts (id, user_id, template_id, name, start_time, end_time, duration_seconds, notes, total_volume_kg, icon, photos, activity, kcal, photo_fx)
+       VALUES (?, 'local', (SELECT id FROM workout_templates WHERE id = ?), ?, ?, ?, ?, NULL, ?, ?, ?, ?, ?, ?)
        ON CONFLICT(id) DO UPDATE SET icon = excluded.icon, name = excluded.name, start_time = excluded.start_time, end_time = excluded.end_time,
-       duration_seconds = excluded.duration_seconds, total_volume_kg = excluded.total_volume_kg, photos = excluded.photos, activity = excluded.activity, kcal = excluded.kcal`,
+       duration_seconds = excluded.duration_seconds, total_volume_kg = excluded.total_volume_kg, photos = excluded.photos, activity = excluded.activity, kcal = excluded.kcal, photo_fx = excluded.photo_fx`,
       [
         w.id,
         w.routineId ?? null,
@@ -244,6 +244,7 @@ export function workoutStmts(w: Workout, prs: PREvent[] = []): [string, Params][
         w.photos?.length ? JSON.stringify(w.photos) : null,
         w.activity ? JSON.stringify(w.activity) : null,
         w.kcal ?? null,
+        w.photoFx && Object.keys(w.photoFx).length ? JSON.stringify(w.photoFx) : null,
       ],
     ],
   ]
@@ -318,9 +319,9 @@ export async function loadUserData() {
       'SELECT id, food_id, meal_type, amount_grams, logged_at, log_date, slot FROM food_logs ORDER BY logged_at',
     ),
     db.all<FoodRow>('main', 'SELECT * FROM foods WHERE id IN (SELECT food_id FROM food_logs) OR is_custom = 1'),
-    db.all<{ id: string; template_id: string | null; name: string; start_time: number; end_time: number | null; icon: string | null; photos: string | null; activity: string | null; kcal: number | null }>(
+    db.all<{ id: string; template_id: string | null; name: string; start_time: number; end_time: number | null; icon: string | null; photos: string | null; activity: string | null; kcal: number | null; photo_fx: string | null }>(
       'main',
-      'SELECT id, template_id, name, start_time, end_time, icon, photos, activity, kcal FROM workouts ORDER BY start_time',
+      'SELECT id, template_id, name, start_time, end_time, icon, photos, activity, kcal, photo_fx FROM workouts ORDER BY start_time',
     ),
     db.all<{ workout_id: string; position: number; exercise_id: string; note: string | null; rest_sec: number | null }>(
       'main',
@@ -386,6 +387,7 @@ export async function loadUserData() {
     routineId: w.template_id ?? undefined,
     icon: w.icon ?? undefined,
     photos: safeJson<string[]>(w.photos, []).slice(0, 5),
+    photoFx: safeJson<Workout['photoFx']>(w.photo_fx, undefined),
     activity: safeJson<Workout['activity']>(w.activity, undefined),
     kcal: w.kcal ?? undefined,
     exercises: (exBy.get(w.id) ?? []).filter(Boolean),
@@ -412,6 +414,26 @@ export async function importAll(d: { log?: LogEntry[]; workouts?: Workout[]; rou
   for (const e of d.log ?? []) stmts.push(...logStmts(e))
   if (stmts.length) await db.tx('main', stmts)
 }
+
+/** ripristino di un backup: i dati presenti nel file prendono il posto di quelli sul telefono */
+export async function replaceAll(d: { log?: LogEntry[]; workouts?: Workout[]; routines?: Routine[] }) {
+  const stmts: [string, Params][] = []
+  if (d.log) stmts.push(['DELETE FROM food_logs', []])
+  if (d.workouts) stmts.push(['DELETE FROM workouts', []], ['DELETE FROM personal_records', []])
+  if (d.routines) stmts.push(['DELETE FROM workout_templates', []])
+  for (const r of d.routines ?? []) stmts.push(...templateStmts(r))
+  for (const w of d.workouts ?? []) stmts.push(...workoutStmts(w))
+  for (const e of d.log ?? []) stmts.push(...logStmts(e))
+  if (stmts.length) await db.tx('main', stmts)
+}
+
+/** per il backup: gli alimenti creati sul telefono e i preferiti, che altrove non esisterebbero */
+export async function backupFoods(favorites: string[]): Promise<Food[]> {
+  const own = (await db.all<FoodRow>('main', 'SELECT * FROM foods WHERE is_custom = 1')).map(rowToFood)
+  const have = new Set(own.map((f) => f.id))
+  return [...own, ...(await foodsByIds(favorites.filter((id) => !have.has(id))))]
+}
+export const saveFoods = (list: Food[]) => (list.length ? db.tx('main', list.map(upsertFoodStmt)) : Promise.resolve())
 
 /** alimenti per id da tutti i database (preferiti, recenti) */
 export async function foodsByIds(ids: string[]): Promise<Food[]> {

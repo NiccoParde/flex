@@ -1,4 +1,4 @@
-import { Bookmark, BicepsFlexed, Camera, Check, FileText, Pencil, Repeat, Share2, Trophy, X } from 'lucide-react'
+import { Bookmark, BicepsFlexed, Camera, Check, FileText, Pencil, Repeat, Share2, Trash2, Trophy, X } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNav } from '../nav'
 import { currentWeight, lastSetsFor, useStore } from '../store'
@@ -6,19 +6,22 @@ import { exName, useExDB } from '../lib/exercises'
 import { muscleHeatmap } from '../lib/heatmap'
 import { MUSCLE_IT, MUSCLES } from '../lib/muscles'
 import { detectPRs, e1rm, historyBests, isValidSet, PR_LABEL, setVolume, type PREvent, type PRKind } from '../lib/training'
-import type { Exercise, Workout } from '../lib/types'
+import type { Exercise, PhotoStat, Workout } from '../lib/types'
 import MuscleMap from '../ui/heatmap/MuscleMap'
 import { bestSet, dayKey, fmtDay, fmtMin, fmtN, uid, wSets, wVolume } from '../lib/calc'
-import { saveCanvasImage, photoToJpeg, shareText } from '../lib/files'
-import { renderWorkoutImage, type ShareOpts } from '../lib/shareImage'
+import { saveCanvasImage, shareText } from '../lib/files'
+import { composePhoto, photoKey } from '../lib/photoOverlay'
+import AddPhoto, { PhotoStudio } from '../ui/PhotoStudio'
+import { renderWorkoutImage, type ShareData, type ShareOpts } from '../lib/shareImage'
 import { success, tap } from '../lib/native'
 import { Chart } from '../ui/charts'
+import { confirmDelete } from '../ui/confirm'
 import { Btn, Card, cx, Header, IconBtn, Segmented, SectionTitle, Sheet, Toggle } from '../ui/kit'
 import { ExThumb } from '../ui/exercise'
 import ActiveWorkout from './ActiveWorkout'
 import { ActivityDetail } from './Activity'
 import { timedWork, workoutKcal, workText } from '../lib/sports'
-import { fmtSec, kindOf, setText } from '../lib/measure'
+import { fmtSec, kindOf, setText, trackOf } from '../lib/measure'
 import KcalSheet from '../ui/KcalSheet'
 import ExerciseDetail from './ExerciseDetail'
 import WorkoutEditor, { MAX_PHOTOS } from './WorkoutEditor'
@@ -35,11 +38,11 @@ export default function WorkoutDetail({ id, fresh }: { id: string; fresh?: boole
   const [askRoutine, setAskRoutine] = useState(false)
   const [tab, setTab] = useState<Tab>('vol')
   const [shareOpen, setShareOpen] = useState(false)
-  const [view, setView] = useState<string | null>(null)
+  const [view, setView] = useState<number | null>(null)
+  const [editing, setEditing] = useState<number | null>(null)
+  const [adding, setAdding] = useState(false)
   const [kcalOpen, setKcalOpen] = useState(false)
   const weight = useStore((s) => currentWeight(s.body, s.profile))
-  const [busy, setBusy] = useState(false)
-  const file = useRef<HTMLInputElement>(null)
 
   // stessi criteri del salvataggio (detectPRs): rispetto alle sessioni precedenti, riscaldamento escluso
   const events = useMemo(() => (w ? detectPRs(w, workouts.filter((x) => x.start < w.start)) : []), [w, workouts])
@@ -48,6 +51,8 @@ export default function WorkoutDetail({ id, fresh }: { id: string; fresh?: boole
   // heatmap della sessione: stessa scala della sezione Muscoli (serie ÷ 20)
   const heat = useMemo(() => (w ? muscleHeatmap([w], byId, 7, w.start) : null), [w, byId])
   const worked = heat ? MUSCLES.filter((m) => heat.muscles[m].sets > 0).sort((a, b) => heat.muscles[b].sets - heat.muscles[a].sets) : []
+
+  const results = useMemo(() => (w ? buildShareData(w, events, byId, worked.map((m) => MUSCLE_IT[m])) : undefined), [w, events, byId, heat]) // eslint-disable-line react-hooks/exhaustive-deps
 
   // dati dei grafici di fine allenamento
   const charts = useMemo(() => {
@@ -91,6 +96,7 @@ export default function WorkoutDetail({ id, fresh }: { id: string; fresh?: boole
 
   if (!w) return <Header title="Allenamento" />
   if (w.activity) return <ActivityDetail w={w} />
+  const data = results!
 
   const photos = w.photos ?? []
   const store = useStore.getState
@@ -119,19 +125,14 @@ export default function WorkoutDetail({ id, fresh }: { id: string; fresh?: boole
     success()
   }
 
-  const addPhotos = async (files: FileList | null) => {
-    if (!files?.length) return
-    setBusy(true)
-    try {
-      const room = MAX_PHOTOS - photos.length
-      const added: string[] = []
-      for (const f of Array.from(files).slice(0, room)) added.push(await photoToJpeg(f))
-      if (added.length) store().updateWorkout(w.id, { photos: [...photos, ...added] })
-    } catch {
-      /* foto non leggibile: si ignora */
-    }
-    setBusy(false)
-  }
+  const fxOf = (p: string) => w.photoFx?.[photoKey(p)]
+  /** scrive le foto e, per ognuna, i risultati che devono comparirci sopra */
+  const savePhotos = (list: { photo: string; fx: PhotoStat[] | null }[]) =>
+    store().updateWorkout(w.id, {
+      photos: list.map((p) => p.photo),
+      photoFx: Object.fromEntries(list.flatMap((p) => (p.fx ? [[photoKey(p.photo), p.fx] as const] : []))),
+    })
+  const current = () => photos.map((photo) => ({ photo, fx: fxOf(photo) ?? null }))
 
   const tabs: { v: Tab; label: string }[] = [
     { v: 'vol', label: 'Volume' },
@@ -200,20 +201,19 @@ export default function WorkoutDetail({ id, fresh }: { id: string; fresh?: boole
                 {photos.map((p, i) => (
                   <button
                     key={i}
-                    onClick={() => setView(p)}
+                    onClick={() => setView(i)}
                     aria-label={`Foto ${i + 1} di ${photos.length}`}
-                    className={cx('press aspect-[4/5] shrink-0 snap-center overflow-hidden rounded-3xl bg-s2', photos.length > 1 ? 'w-[86%]' : 'w-full')}
+                    className={cx('press shrink-0 snap-center self-start overflow-hidden rounded-3xl bg-s2', photos.length > 1 ? 'w-[86%]' : 'w-full')}
                   >
-                    <img src={p} alt="" className="h-full w-full object-cover" />
+                    <Photo photo={p} data={data} show={fxOf(p)} className="max-h-[70vh] w-full object-cover" />
                   </button>
                 ))}
               </div>
             )}
             {photos.length < MAX_PHOTOS && (
               <button
-                onClick={() => file.current?.click()}
-                disabled={busy}
-                className="press mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-line py-3.5 text-[13.5px] font-medium text-mute disabled:opacity-40"
+                onClick={() => setAdding(true)}
+                className="press mt-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed border-line py-3.5 text-[13.5px] font-medium text-mute"
               >
                 <Camera size={19} /> Aggiungi foto
                 <span className="num text-dim">
@@ -221,7 +221,9 @@ export default function WorkoutDetail({ id, fresh }: { id: string; fresh?: boole
                 </span>
               </button>
             )}
-            <input ref={file} type="file" accept="image/*" multiple hidden onChange={(e) => void addPhotos(e.target.files).then(() => { if (file.current) file.current.value = '' })} />
+            {adding && (
+              <AddPhoto room={MAX_PHOTOS - photos.length} results={data} onClose={() => setAdding(false)} onAdd={(list) => savePhotos([...current(), ...list].slice(0, MAX_PHOTOS))} />
+            )}
           </div>
 
           {/* grafici */}
@@ -302,6 +304,7 @@ export default function WorkoutDetail({ id, fresh }: { id: string; fresh?: boole
                       </div>
                       <div className="num text-[12px] text-mute">
                         {e.sets.length} serie{b ? ` · migliore ${fmtN(b.kg, 1)}×${b.reps}` : ''}
+                        {trackOf(e.exId) === 'count' && ` · migliore ${Math.max(0, ...e.sets.map((s) => s.reps ?? 0))} rip.`}
                         {e.sets.some((s) => s.sec) && ` · ${fmtSec(e.sets.reduce((a, s) => a + (s.sec ?? 0), 0))} in tutto`}
                       </div>
                     </div>
@@ -309,7 +312,7 @@ export default function WorkoutDetail({ id, fresh }: { id: string; fresh?: boole
                   <div className="num mt-2 flex flex-wrap gap-1.5">
                     {e.sets.map((s) => (
                       <span key={s.id} className="rounded-lg bg-s3 px-2 py-1 text-[12px]">
-                        {kindOf(e.exId).measure === 'reps' ? `${fmtN(s.kg ?? 0, 1)}×${s.reps}` : setText(kindOf(e.exId).measure, s)}
+                        {trackOf(e.exId) === 'reps' ? `${fmtN(s.kg ?? 0, 1)}×${s.reps}` : setText(trackOf(e.exId), s)}
                       </span>
                     ))}
                   </div>
@@ -359,16 +362,38 @@ export default function WorkoutDetail({ id, fresh }: { id: string; fresh?: boole
       </Sheet>
 
       {/* foto a tutto schermo */}
-      {view && (
-        <div className="anim-fade fixed inset-0 z-[80] flex items-center justify-center bg-[#000]/95" onClick={() => setView(null)}>
-          <img src={view} alt="" className="max-h-full max-w-full object-contain" />
-          <button aria-label="Chiudi" className="press pt-safe absolute top-3 right-4 flex h-10 w-10 items-center justify-center rounded-full bg-[#fff]/15 text-[#fff]">
-            <X size={20} />
-          </button>
-        </div>
+      {view != null && editing == null && photos[view] && (
+        <Viewer
+          photo={photos[view]}
+          data={data}
+          show={fxOf(photos[view])}
+          onClose={() => setView(null)}
+          onEdit={() => setEditing(view)}
+          onDelete={() =>
+            confirmDelete({
+              title: 'Eliminare la foto?',
+              onOk: () => {
+                savePhotos(current().filter((_, i) => i !== view))
+                setView(null)
+              },
+            })
+          }
+        />
+      )}
+      {editing != null && photos[editing] && (
+        <PhotoStudio
+          source={photos[editing]}
+          results={data}
+          initial={fxOf(photos[editing])}
+          onClose={() => setEditing(null)}
+          onSave={(p) => {
+            savePhotos(current().map((x, i) => (i === editing ? p : x)))
+            setEditing(null)
+          }}
+        />
       )}
 
-      {shareOpen && <ShareSheet onClose={() => setShareOpen(false)} accent={accent} w={w} prs={events} byId={byId} worked={worked.map((m) => MUSCLE_IT[m])} />}
+      {shareOpen && <ShareSheet data={data} onClose={() => setShareOpen(false)} accent={accent} w={w} byId={byId} />}
     </div>
   )
 }
@@ -377,35 +402,96 @@ export default function WorkoutDetail({ id, fresh }: { id: string; fresh?: boole
 const asRoutine = (w: Workout) =>
   w.exercises.map((e) => ({ exId: e.exId, sets: e.sets.length, reps: e.sets[0]?.reps ?? 10, sec: e.sets[0]?.sec ?? undefined, km: e.sets[0]?.km ?? undefined, rest: e.rest }))
 
+/** i risultati di un allenamento, per l'immagine da condividere e per le scritte sulle foto */
+function buildShareData(w: Workout, prs: PREvent[], byId: Record<string, Exercise>, worked: string[]): ShareData {
+  return {
+    name: w.name,
+    date: fmtDay(dayKey(w.start)),
+    duration: fmtMin((w.end ?? w.start) - w.start),
+    volume: workText(w),
+    sets: wSets(w),
+    exercises: w.exercises.map((e) => {
+      const b = bestSet(e)
+      const measure = kindOf(e.exId).measure
+      const longest = [...e.sets].sort((a, c) => (c.km ?? 0) - (a.km ?? 0) || (c.sec ?? 0) - (a.sec ?? 0))[0]
+      const most = Math.max(0, ...e.sets.map((s) => s.reps ?? 0))
+      const best =
+        measure !== 'reps' ? (longest ? setText(measure, longest) : '–') : b ? (b.kg ? `${fmtN(b.kg, 1)} kg × ${b.reps}` : `${b.reps} rip.`) : most ? `${most} rip.` : '–'
+      return { name: exName(byId[e.exId]), best, sets: e.sets.length, pr: prs.some((p) => p.exId === e.exId) }
+    }),
+    records: prs.map((p) => ({ name: exName(byId[p.exId]), what: p.kinds.map((k) => PR_LABEL[k].toLowerCase()).join(', ') })),
+    muscles: worked,
+    photos: w.photos ?? [],
+  }
+}
+
+/** una foto con sopra i risultati scelti, se ce ne sono */
+function usePhoto(photo: string, data: ShareData, show?: PhotoStat[]) {
+  const [url, setUrl] = useState(photo)
+  useEffect(() => {
+    let live = true
+    setUrl(photo)
+    if (show?.length) void composePhoto(photo, data, show).then((c) => live && setUrl(c.toDataURL('image/jpeg', 0.85))).catch(() => {})
+    return () => {
+      live = false
+    }
+  }, [photo, data, show])
+  return url
+}
+
+function Photo({ photo, data, show, className }: { photo: string; data: ShareData; show?: PhotoStat[]; className: string }) {
+  return <img src={usePhoto(photo, data, show)} alt="" className={className} />
+}
+
+/** foto a tutto schermo, con modifica, condivisione ed eliminazione */
+function Viewer({ photo, data, show, onEdit, onDelete, onClose }: { photo: string; data: ShareData; show?: PhotoStat[]; onEdit: () => void; onDelete: () => void; onClose: () => void }) {
+  const nav = useNav()
+  const url = usePhoto(photo, data, show)
+  useEffect(() => nav.onBack(() => (onClose(), true)), [nav, onClose])
+  const share = async () => {
+    try {
+      const c = await composePhoto(photo, data, show ?? [])
+      await saveCanvasImage(c, 'flex-foto.jpg')
+    } catch {
+      /* condivisione annullata */
+    }
+  }
+  const action = 'press flex flex-1 items-center justify-center gap-2 rounded-2xl bg-[#fff]/15 py-3 text-[14px] font-semibold'
+  return (
+    <div className="anim-fade fixed inset-0 z-[80] mx-auto flex max-w-[480px] flex-col bg-[#000] text-[#fff]">
+      <div className="pt-safe flex justify-end px-4 pt-3">
+        <button aria-label="Chiudi" onClick={onClose} className="press flex h-10 w-10 items-center justify-center rounded-full bg-[#fff]/15">
+          <X size={20} />
+        </button>
+      </div>
+      <div className="flex min-h-0 flex-1 items-center justify-center p-3">
+        <img src={url} alt="" className="max-h-full max-w-full rounded-2xl object-contain" />
+      </div>
+      <div className="pb-safe">
+        <div className="flex gap-2 px-4 pb-4">
+          <button onClick={onEdit} className={action}>
+            <Pencil size={17} /> Modifica
+          </button>
+          <button onClick={share} className={action}>
+            <Share2 size={17} /> Condividi
+          </button>
+          <button aria-label="Elimina foto" onClick={onDelete} className="press flex items-center justify-center rounded-2xl bg-down/25 px-4 text-down">
+            <Trash2 size={18} />
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 /* ------------------------------ condivisione come immagine ------------------------------ */
 
-function ShareSheet({ onClose, accent, w, prs, byId, worked }: { onClose: () => void; accent: string; w: Workout; prs: PREvent[]; byId: Record<string, Exercise>; worked: string[] }) {
+function ShareSheet({ onClose, accent, w, byId, data }: { onClose: () => void; accent: string; w: Workout; byId: Record<string, Exercise>; data: ShareData }) {
   const photos = w.photos ?? []
   const [o, setO] = useState<ShareOpts>({ format: 'story', bg: photos.length ? 'foto' : 'nero', photo: 0, showExercises: true, showRecords: true, showMuscles: true, accent })
   const [url, setUrl] = useState('')
   const [busy, setBusy] = useState(false)
   const cv = useRef<HTMLCanvasElement | null>(null)
-
-  const data = useMemo(
-    () => ({
-      name: w.name,
-      date: fmtDay(dayKey(w.start)),
-      duration: fmtMin((w.end ?? w.start) - w.start),
-      volume: workText(w),
-      sets: wSets(w),
-      exercises: w.exercises.map((e) => {
-        const b = bestSet(e)
-        const measure = kindOf(e.exId).measure
-        const longest = [...e.sets].sort((a, c) => (c.km ?? 0) - (a.km ?? 0) || (c.sec ?? 0) - (a.sec ?? 0))[0]
-        const best = measure !== 'reps' ? (longest ? setText(measure, longest) : '–') : b ? (b.kg ? `${fmtN(b.kg, 1)} kg × ${b.reps}` : `${b.reps} rip.`) : '–'
-        return { name: exName(byId[e.exId]), best, sets: e.sets.length, pr: prs.some((p) => p.exId === e.exId) }
-      }),
-      records: prs.map((p) => ({ name: exName(byId[p.exId]), what: p.kinds.map((k) => PR_LABEL[k].toLowerCase()).join(', ') })),
-      muscles: worked,
-      photos,
-    }),
-    [w, prs, byId, worked, photos],
-  )
 
   useEffect(() => {
     let live = true
@@ -428,7 +514,7 @@ function ShareSheet({ onClose, accent, w, prs, byId, worked }: { onClose: () => 
     const lines = [`${w.name} · ${data.date}`, `Durata ${data.duration} · ${data.volume} · ${data.sets} serie`]
     for (const e of w.exercises) {
       lines.push('', exName(byId[e.exId]))
-      const measure = kindOf(e.exId).measure
+      const measure = trackOf(e.exId)
       e.sets.forEach((s, i) => {
         const value = measure !== 'reps' ? setText(measure, s) : `${s.kg ? `${fmtN(s.kg, 1)} kg × ` : ''}${s.reps ?? 0}${s.kg ? '' : ' rip.'}`
         lines.push(`  ${s.type === 'w' ? 'R' : i + 1}. ${value}${s.side ? ` (${s.side === 'sx' ? 'sinistro' : 'destro'})` : ''}${s.rpe != null ? ` · RPE ${fmtN(s.rpe, 1)}` : ''}`)

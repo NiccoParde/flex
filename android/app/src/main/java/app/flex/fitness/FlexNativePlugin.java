@@ -17,6 +17,8 @@ import android.content.pm.PackageManager;
 import android.hardware.biometrics.BiometricManager;
 import android.hardware.biometrics.BiometricPrompt;
 import android.media.AudioManager;
+import android.media.Ringtone;
+import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.CancellationSignal;
@@ -405,6 +407,36 @@ public class FlexNativePlugin extends Plugin {
             else getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
         });
         call.resolve();
+    }
+
+    private Ringtone preview;
+
+    /** volume delle notifiche (0 muto, 1 basso, 2 medio, 3 alto): ricrea le categorie con il suono giusto */
+    @PluginMethod
+    public void setNotifLevel(PluginCall call) {
+        try {
+            FlexChannels.setLevel(getContext(), call.getInt("level", 3));
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Impossibile impostare il volume delle notifiche");
+        }
+    }
+
+    /** fa sentire il suono di fine recupero come arriverà con la notifica */
+    @PluginMethod
+    public void previewNotifSound(PluginCall call) {
+        try {
+            if (preview != null) preview.stop();
+            Uri sound = FlexChannels.sound(getContext(), "rest", call.getInt("level", 3));
+            preview = sound == null ? null : RingtoneManager.getRingtone(getContext(), sound);
+            if (preview != null) {
+                preview.setAudioAttributes(FlexChannels.attributes());
+                preview.play();
+            }
+            call.resolve();
+        } catch (Exception e) {
+            call.reject("Impossibile riprodurre il suono");
+        }
     }
 
     /** Impostazioni notifiche di Flex (categorie/canali) nelle impostazioni di Android. */

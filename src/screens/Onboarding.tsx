@@ -1,4 +1,4 @@
-import { ArrowRight, Camera, Dumbbell, Flame, Gauge, Minus, BicepsFlexed, Plus, TrendingDown, TrendingUp, Utensils } from 'lucide-react'
+import { ArrowRight, Camera, Dumbbell, Flame, Gauge, Minus, BicepsFlexed, Plus, TrendingDown, TrendingUp, Upload, Utensils } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { useStore } from '../store'
 import { ACTIVITY, dayKey, fmtN, pal, sleepGoalOf, suggestTargets, tdee } from '../lib/calc'
@@ -7,6 +7,8 @@ import Avatar, { toAvatar } from '../ui/Avatar'
 import { AVOID, DIETS, EXPERIENCE, JOBS } from '../ui/profile-options'
 import { Btn, cx, NumInput, Segmented, Tile } from '../ui/kit'
 import { tap } from '../lib/native'
+import { importBackup } from '../lib/backup'
+import { readTextFile } from '../lib/files'
 import { EMPTY_TASTES, TastesForm } from '../ui/Tastes'
 
 const STEPS = 7
@@ -73,6 +75,8 @@ function Page({ title, sub, button, onNext, children }: { title: string; sub?: s
 
 export default function Onboarding() {
   const [step, setStep] = useState(0)
+  const backup = useRef<HTMLInputElement>(null)
+  const [restoreError, setRestoreError] = useState(false)
   const store = useStore()
   const [p, setP] = useState<Profile>(store.profile)
   const set = (patch: Partial<Profile>) => setP((x) => ({ ...x, ...patch }))
@@ -132,6 +136,27 @@ export default function Onboarding() {
             <Btn onClick={next} icon={ArrowRight}>
               Inizia ora
             </Btn>
+            <Btn variant="dark" icon={Upload} onClick={() => backup.current?.click()}>
+              Ripristina un backup
+            </Btn>
+            {restoreError && <div className="text-center text-[13px] text-down">Il file non è un backup di Flex.</div>}
+            <input
+              ref={backup}
+              type="file"
+              accept="application/json,.json"
+              hidden
+              onChange={async (e) => {
+                const f = e.target.files?.[0]
+                e.target.value = ''
+                if (!f) return
+                setRestoreError(false)
+                try {
+                  await importBackup(await readTextFile(f))
+                } catch {
+                  setRestoreError(true)
+                }
+              }}
+            />
           </div>
         </div>
       )}

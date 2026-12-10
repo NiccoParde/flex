@@ -8,12 +8,24 @@ import type { Exercise, WSet } from './types'
 /** ripetizioni (con peso) · tempo · peso e tempo · distanza e tempo */
 export type Measure = 'reps' | 'time' | 'load' | 'distance'
 
-export const MEASURE_LABEL: Record<Measure, string> = { reps: 'Ripetizioni', time: 'Tempo', load: 'Peso e tempo', distance: 'Distanza' }
+/** quello che si può scegliere per un esercizio: «count» sono ripetizioni senza peso */
+export type Track = Measure | 'count'
+
+export const TRACKS: Track[] = ['reps', 'count', 'time', 'load', 'distance']
+export const MEASURE_LABEL: Record<Track, string> = {
+  reps: 'Peso e ripetizioni',
+  count: 'Solo ripetizioni',
+  time: 'Durata',
+  load: 'Peso e durata',
+  distance: 'Distanza e durata',
+}
 
 export interface Kind {
   cardio: boolean
   measure: Measure
   met: number
+  /** ripetizioni senza peso: la colonna dei chili non serve */
+  bare?: boolean
   /** velocità media in km/h: stima il tempo quando c'è solo la distanza */
   speed?: number
   /** per corsa e camminata il consumo si ricava dalla velocità (formule ACSM in piano) */
@@ -39,17 +51,21 @@ const CARDIO: [RegExp, RegExp | null, Kind][] = [
   [/step ?mill|stair ?(mill|master|climb)|salire le scale|\bscale\b/, null, cardio('time', 9.3)], // 02065
   [/\bbike\b|\bbici\b|bicicletta|ciclismo|cyclette|spinning|stationary cycl/, /air bike/, cardio('distance', 6.8, 20)], // 01200
   [/incline treadmill|treadmill incline|camminata in salita/, null, cardio('distance', 5.3, 5)], // 17034
-  [/\bwalk(ing)?\b|camminata|passeggiata/, /lunge|affondi|farmer|monster|crab/, cardio('distance', 3.8, 5, 'walk')], // 17190
+  [/\bwalk(ing)?\b|camminata|passeggiata/, /lunge|affondi|farmer|monster|crab|\bbear\b|\borso\b/, cardio('distance', 3.8, 5, 'walk')], // 17190
   [/\brun(ning)?\b|\bcorsa\b|\bcorrere\b|\bjog(ging)?\b|treadmill|tapis/, /wheel|push to run|release|stride|lunge|affondi/, cardio('distance', 8.5, 8, 'run')], // 12030
   [/\bswim(ming)?\b|\bnuoto\b/, null, cardio('distance', 5.8, 2.5)], // 18240
   [/\bhiit\b|tabata|circuito/, null, cardio('time', 7.5)], // 02040
+  [/wind sprints|quick feet|jumping jack|jack jump/, null, cardio('time', 7.5)], // 02020
 ]
 
 /** cardio della libreria senza una voce propria: corpo libero intenso */
 const OTHER_CARDIO = cardio('time', 7.5) // 02020
 
 const STRETCH: Kind = { cardio: false, measure: 'time', met: 2.3 } // 02101
-const HOLD: Kind = { cardio: false, measure: 'load', met: 2.8 } // 02024
+/** tenute: a corpo libero conta solo la durata, con un attrezzo o una zavorra anche il peso */
+const HOLD: Kind = { cardio: false, measure: 'time', met: 2.8 } // 02024
+const HOLD_LOADED: Kind = { cardio: false, measure: 'load', met: 2.8 } // 02024
+const LOADED = ['Bilanciere', 'Manubri', 'Macchina', 'Cavi', 'Kettlebell', 'Elastici']
 const CARRY: Kind = { cardio: false, measure: 'load', met: 6.5 } // 17019
 const REPS: Kind = { cardio: false, measure: 'reps', met: 5 } // 02052
 
@@ -63,11 +79,13 @@ type Input = Pick<Exercise, 'name' | 'nameEn' | 'category' | 'primaryMuscles' | 
 
 const byName = (text: string): Kind | undefined => CARDIO.find(([yes, no]) => yes.test(text) && !no?.test(text))?.[2]
 
-function byShape(text: string): Kind {
-  if (/\bstretch|\bpose\b|yoga|allungamento/.test(text) && !/stretch lunge/.test(text)) return STRETCH
+function byShape(text: string, category: string): Kind {
+  if (/\bstretch|\bpose\b|yoga|allungamento|sphinx|upward facing dog|one arm against wall|hug keens/.test(text) && !/stretch lunge/.test(text)) return STRETCH
   if (/farmer|\bcarry\b/.test(text)) return CARRY
-  const hold = /plank|\bhold\b|wall sit|isometric|\bl[- ]sit\b|(front|back) lever|planche|\bflag\b|handstand|dead hang|tenuta/
-  if (hold.test(text) && !/push.?up|\breps\b|press|raise|\bfly\b|adduction|\bclean\b/.test(text)) return HOLD
+  const hold =
+    /plank|\bhold\b|wall sit|march sit|sedia al muro|isometri|\b[lv][- ]sit\b|(front|back) lever|planche|maltese|\bflag\b|handstand|dead hang|sospensione alla sbarra|side bridge v|balance board|tenuta/
+  const moving = /push.?up|\breps\b|press|raise|\bfly\b|adduction|\bclean\b|\btap\b|wipers|\bcurl\b/
+  if (hold.test(text) && !moving.test(text)) return LOADED.includes(category) || /weighted|zavorrat/.test(text) ? HOLD_LOADED : HOLD
   return REPS
 }
 
@@ -77,7 +95,8 @@ export function kindFor(e: Input): Kind {
   const declared = e.primaryMuscles[0] === 'cardio' || e.category === 'Cardio'
   // chi ha scelto il tipo creando l'esercizio ha l'ultima parola; per gli altri contano anche i nomi
   const named = e.custom && e.measure ? undefined : byName(text)
-  const base = named ?? (declared ? (byName(text) ?? OTHER_CARDIO) : byShape(text))
+  const base = named ?? (declared ? (byName(text) ?? OTHER_CARDIO) : byShape(text, e.category))
+  if (e.measure === 'count') return { ...base, measure: 'reps', bare: true, gait: undefined }
   return e.measure && e.measure !== base.measure ? { ...base, measure: e.measure, gait: undefined } : base
 }
 
@@ -85,12 +104,16 @@ export function kindFor(e: Input): Kind {
 export function classify(e: Exercise): Exercise {
   const k = kindFor(e)
   KINDS.set(e.id, k)
-  return { ...e, measure: k.measure, ...(k.cardio ? { primaryMuscles: ['cardio'], secondaryMuscles: [] } : {}) }
+  return { ...e, measure: k.bare ? 'count' : k.measure, ...(k.cardio ? { primaryMuscles: ['cardio'], secondaryMuscles: [] } : {}) }
 }
 
 const KINDS = new Map<string, Kind>()
 /** tipo di un esercizio già caricato dalla libreria */
 export const kindOf = (exId: string): Kind => KINDS.get(exId) ?? REPS
+export const trackOf = (exId: string): Track => {
+  const k = kindOf(exId)
+  return k.bare ? 'count' : k.measure
+}
 
 /** valori di una serie, o gli obiettivi di una routine */
 type SetLike = Partial<Pick<WSet, 'sec' | 'km' | 'reps'>>
@@ -116,7 +139,8 @@ export const setKcal = (k: Kind, s: SetLike, weightKg: number) => (setMet(k, s) 
 export function defaultTarget(k: Kind): { sets: number; reps: number; sec?: number } {
   if (k.measure === 'distance') return { sets: 1, reps: 10, sec: 20 * 60 }
   if (k.measure === 'load') return { sets: 3, reps: 10, sec: 30 }
-  if (k.measure === 'time') return k.cardio ? { sets: 3, reps: 10, sec: 3 * 60 } : { sets: 2, reps: 10, sec: 30 }
+  // il cardio è una sola durata, non una successione di serie
+  if (k.measure === 'time') return k.cardio ? { sets: 1, reps: 10, sec: 10 * 60 } : { sets: 3, reps: 10, sec: 30 }
   return { sets: 3, reps: 10 }
 }
 
@@ -165,7 +189,8 @@ export function parseSec(text: string, unit: 'sec' | 'min'): number | null {
 const num = (n: number) => n.toLocaleString('it-IT', { maximumFractionDigits: 2 })
 
 /** una serie in breve: "80 × 8", "1:30", "20 kg · 0:45", "5 km · 25:00" */
-export function setText(measure: Measure, s: Partial<Pick<WSet, 'kg' | 'reps' | 'sec' | 'km'>>): string {
+export function setText(measure: Track, s: Partial<Pick<WSet, 'kg' | 'reps' | 'sec' | 'km'>>): string {
+  if (measure === 'count') return s.reps == null ? '' : `${s.reps} rip.`
   if (measure === 'reps') return s.reps == null ? '' : `${num(s.kg ?? 0)} × ${s.reps}`
   // serie registrate a ripetizioni prima che l'esercizio passasse a tempo o distanza
   if (!s.sec && !s.km && s.reps) return s.kg ? `${num(s.kg)} kg × ${s.reps}` : `${s.reps} rip.`

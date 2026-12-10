@@ -45,6 +45,11 @@ npm run preview        # serve dist/
 | Riepiloghi (PDF, PNG, testo, CSV) | `src/lib/report.ts`, `src/lib/pdf.ts`, `src/lib/reportImage.ts`, `src/screens/Summaries.tsx` |
 | Tendenze del peso e dispendio | `src/lib/trends.ts` |
 | Recupero, timer, galleria | `src/lib/recovery.ts`, `src/ui/IntervalTimer.tsx`, `src/ui/ExerciseGallery.tsx` |
+| Recupero tra le serie | `src/lib/restTimer.ts` |
+| Correzioni e aggiunte alla libreria degli esercizi | `src/lib/exercise-fixes.ts` |
+| Foto dell'allenamento (fotocamera, ritaglio, risultati) | `src/ui/PhotoStudio.tsx`, `src/lib/photoOverlay.ts` |
+| Suoni e volume delle notifiche | `FlexChannels.java`, `scripts/build-sounds.py` |
+| Backup e passaggio a un altro telefono | `src/lib/backup.ts` |
 | Blocco privacy | `src/lib/lock.ts`, `src/ui/LockScreen.tsx` |
 | Widget, icone, scorciatoie | `android/app/src/main/java/app/flex/fitness/`: `FlexWidgets.java`, `FlexWidgetProvider.java`, `scripts/build-android-icons.py` |
 | Tutorial interattivo | `src/ui/Tour.tsx` |

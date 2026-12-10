@@ -210,6 +210,29 @@ export const makeSet = newSet
 export const stopSet = ({ t0, ...s }: WSet, at = Date.now()): WSet =>
   t0 == null ? s : { ...s, sec: Math.max(1, Math.round((at - t0) / 1000)), done: true, at }
 
+/** dati della versione 1 (localStorage) in attesa di essere importati in SQLite */
+export const LEGACY_KEY = 'flex-legacy-v1'
+const STORE_KEY = 'flex-v1'
+/** fino alla Alpha 1.12 le impostazioni erano salvate col primo nome dell'app: si spostano una volta sola */
+function moveOldSettings() {
+  const old = 'forma-v1'
+  try {
+    const saved = localStorage.getItem(old)
+    if (!saved) return
+    if (localStorage.getItem(STORE_KEY)) return localStorage.removeItem(old)
+    // prima si libera lo spazio: le due copie insieme potrebbero non starci
+    localStorage.removeItem(old)
+    try {
+      localStorage.setItem(STORE_KEY, saved)
+    } catch {
+      localStorage.setItem(old, saved)
+    }
+  } catch {
+    /* archivio non disponibile */
+  }
+}
+moveOldSettings()
+
 export const useStore = create<State>()(
   persist(
     (set, get) => ({
@@ -512,7 +535,7 @@ export const useStore = create<State>()(
       setRest: (restSec) => set({ restSec }),
 
       importData: (d) => {
-        bg(repo.importAll(d))
+        bg(repo.replaceAll(d))
         set(d)
       },
       appendData: (d) => {
@@ -588,7 +611,7 @@ export const useStore = create<State>()(
       },
     }),
     {
-      name: 'forma-v1',
+      name: STORE_KEY,
       version: 7,
       // diario, allenamenti e routine vivono in SQLite; qui solo impostazioni, profilo, corpo e bozza attiva
       partialize: (s) => ({
@@ -662,9 +685,6 @@ export const useStore = create<State>()(
     },
   ),
 )
-
-/** dati della versione 1 (localStorage) in attesa di essere importati in SQLite */
-export const LEGACY_KEY = 'forma-legacy-v1'
 
 const mergeSameDay = (body: BodyEntry[], e: Omit<BodyEntry, 'id'>) => {
   const prev = body.find((b) => b.date === e.date)

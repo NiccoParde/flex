@@ -6,7 +6,7 @@
  * Tre database: ref (seed in sola lettura), pack (prodotti OFF scaricati), main (dati utente).
  */
 import sqlite3InitModule, { type Database, type SAHPoolUtil, type Sqlite3Static } from '@sqlite.org/sqlite-wasm'
-import { get as idbGet, set as idbSet } from 'idb-keyval'
+import { del as idbDel, get as idbGet, set as idbSet } from 'idb-keyval'
 import { MAIN_SCHEMA, SCHEMA_VERSION } from './schema'
 import { prefixQuery, rankScore, trigramQuery } from '../lib/rank'
 import type { DbName, FoodRow, Req, SearchHit } from './protocol'
@@ -49,11 +49,70 @@ const META = (db: Database, k: string) => {
   }
 }
 
+/** il primo nome dell'app: serve solo a ritrovare i dati salvati fino alla Alpha 1.12 */
+const OLD_NAME = 'forma'
+
+/**
+ * Sposta il database utente dall'archivio col vecchio nome a quello nuovo, una volta sola.
+ * L'originale si cancella soltanto dopo aver riaperto la copia e averla segnata come completa:
+ * se qualcosa va storto si continua a usare il vecchio archivio e si riprova al prossimo avvio.
+ */
+async function moveOldPool(next: SAHPoolUtil): Promise<SAHPoolUtil> {
+  const root = await navigator.storage.getDirectory()
+  const found = await root.getDirectoryHandle('.' + OLD_NAME).then(
+    () => true,
+    () => false,
+  )
+  if (!found) return next
+  const old = await sqlite3.installOpfsSAHPoolVfs({ name: OLD_NAME, initialCapacity: 12 })
+  try {
+    if (old.getFileNames().includes('/main.sqlite')) {
+      const moved = () => {
+        if (!next.getFileNames().includes('/main.sqlite')) return false
+        const db = new next.OpfsSAHPoolDb('/main.sqlite')
+        const ok = META(db, 'moved_from') === OLD_NAME
+        db.close()
+        return ok
+      }
+      if (!moved()) {
+        // aprendolo si completa un'eventuale scrittura rimasta a metà
+        const before = new old.OpfsSAHPoolDb('/main.sqlite')
+        before.selectValue('PRAGMA quick_check')
+        before.close()
+        await next.importDb('/main.sqlite', old.exportFile('/main.sqlite'))
+        const copy = new next.OpfsSAHPoolDb('/main.sqlite')
+        if (copy.selectValue('PRAGMA quick_check') !== 'ok') throw new Error('copia del database non integra')
+        copy.exec('CREATE TABLE IF NOT EXISTS meta (k TEXT PRIMARY KEY, v TEXT)')
+        copy.exec({ sql: 'INSERT OR REPLACE INTO meta (k, v) VALUES (?, ?)', bind: ['moved_from', OLD_NAME] })
+        copy.close()
+      }
+    }
+    // il pacchetto prodotti e il seed si reinstallano da soli dall'app
+    await old.removeVfs()
+    return next
+  } catch (e) {
+    console.warn('[db] trasferimento rimandato', e)
+    return old
+  }
+}
+
+/** lo stesso passaggio per chi non ha OPFS e salva in IndexedDB */
+async function oldIdb(key: 'main.sqlite' | 'pack.sqlite') {
+  const now = (await idbGet(`flex-${key}`)) as Uint8Array | undefined
+  if (now) return now
+  const before = (await idbGet(`${OLD_NAME}-${key}`)) as Uint8Array | undefined
+  if (before) {
+    await idbSet(`flex-${key}`, before)
+    await idbDel(`${OLD_NAME}-${key}`)
+  }
+  return before
+}
+
 async function init() {
   sqlite3 = await sqlite3InitModule()
   const seedInfo: { version: string; bytes: number } = await fetch(BASE + 'db/seed.json', { cache: 'no-cache' }).then((r) => r.json())
   try {
-    pool = await sqlite3.installOpfsSAHPoolVfs({ name: 'forma', initialCapacity: 12 })
+    pool = await moveOldPool(await sqlite3.installOpfsSAHPoolVfs({ name: 'flex', initialCapacity: 12 }))
     mode = 'opfs'
   } catch (e) {
     console.warn('[db] OPFS non disponibile, uso la memoria', e)
@@ -72,9 +131,9 @@ async function init() {
     if (files.includes('/pack.sqlite')) dbs.pack = new pool.OpfsSAHPoolDb('/pack.sqlite')
   } else {
     dbs.ref = memDbFrom(await fetchBytes(BASE + 'db/seed.sqlite'))
-    const saved = (await idbGet('forma-main.sqlite')) as Uint8Array | undefined
+    const saved = await oldIdb('main.sqlite')
     dbs.main = saved ? memDbFrom(saved) : new sqlite3.oo1.DB()
-    const pack = (await idbGet('forma-pack.sqlite')) as Uint8Array | undefined
+    const pack = await oldIdb('pack.sqlite')
     if (pack) dbs.pack = memDbFrom(pack)
   }
   const main = dbs.main!
@@ -88,6 +147,7 @@ async function init() {
   // 1.2: pasti multipli (slot), foto dell'allenamento, orario di completamento delle serie
   addCol('food_logs', 'slot', 'TEXT')
   addCol('workouts', 'photos', 'TEXT')
+  addCol('workouts', 'photo_fx', 'TEXT')
   addCol('workout_sets', 'completed_at', 'INTEGER')
   // 1.5: lato di una serie eseguita con un arto alla volta
   addCol('workout_sets', 'side', 'TEXT')
@@ -119,7 +179,7 @@ function persistSoon() {
   clearTimeout(saveTimer)
   saveTimer = setTimeout(() => {
     const bytes = sqlite3.capi.sqlite3_js_db_export(dbs.main!.pointer!)
-    void idbSet('forma-main.sqlite', bytes)
+    void idbSet('flex-main.sqlite', bytes)
   }, 400)
 }
 
@@ -214,7 +274,7 @@ async function installPack(stream: ReadableStream<Uint8Array>, info: PackInfo) {
     dbs.pack?.close()
     delete dbs.pack
     if (pool) pool.unlink('/pack.sqlite')
-    else await idbSet('forma-pack.sqlite', undefined)
+    else await idbSet('flex-pack.sqlite', undefined)
     throw new Error(msg)
   }
   if (pool) {
@@ -229,7 +289,7 @@ async function installPack(stream: ReadableStream<Uint8Array>, info: PackInfo) {
       bytes.set(p, o)
       o += p.byteLength
     }
-    await idbSet('forma-pack.sqlite', bytes)
+    await idbSet('flex-pack.sqlite', bytes)
     dbs.pack = memDbFrom(bytes)
   }
   if (info.size && size !== info.size) await fail(`dimensione inattesa (${size} ≠ ${info.size})`)

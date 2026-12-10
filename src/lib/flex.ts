@@ -46,6 +46,8 @@ interface FlexNativePlugin {
   biometricAuth(): Promise<{ ok: boolean }>
   setSecure(o: { on: boolean }): Promise<void>
   openNotificationSettings(): Promise<void>
+  setNotifLevel(o: { level: number }): Promise<void>
+  previewNotifSound(o: { level: number }): Promise<void>
   canExactAlarms(): Promise<{ ok: boolean }>
   openExactAlarmSettings(): Promise<void>
   openStore(o: { pkg: string }): Promise<void>
@@ -81,6 +83,13 @@ export const biometricAvailable = async () => (Plugin ? (await Plugin.biometricA
 export const biometricAuth = async () => (Plugin ? (await Plugin.biometricAuth().catch(() => ({ ok: false }))).ok : false)
 /** impedisce schermate e anteprima nelle app recenti */
 export const setSecure = (on: boolean) => Plugin?.setSecure({ on }).catch(() => {})
+/** livello delle notifiche Android per un volume tra 0 e 1 (Android non ha un volume per app) */
+export const notifLevel = (volume: number) => (volume <= 0.001 ? 0 : volume < 0.34 ? 1 : volume < 0.67 ? 2 : 3)
+export const NOTIF_LEVEL_LABEL = ['Muto', 'Basso', 'Medio', 'Alto']
+export const setNotifLevel = async (level: number) => {
+  await Plugin?.setNotifLevel({ level }).catch(() => {})
+}
+export const previewNotifSound = (level: number) => void Plugin?.previewNotifSound({ level }).catch(() => {})
 export const openNotificationSettings = async () => {
   if (Plugin) await Plugin.openNotificationSettings().catch(() => {})
 }

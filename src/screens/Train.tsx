@@ -399,7 +399,8 @@ export default function Train() {
                   </button>
                   <div className="min-w-0 flex-1 truncate text-[15px] font-medium">{exName(byId[e.exId])}</div>
                   <span className="num text-[13px] text-mute">
-                    {e.sets} × {kindOf(e.exId).measure === 'reps' ? e.reps : setText(kindOf(e.exId).measure, { sec: e.sec ?? defaultTarget(kindOf(e.exId)).sec, km: e.km })}
+                    {e.sets > 1 || !kindOf(e.exId).cardio ? `${e.sets} × ` : ''}
+                    {kindOf(e.exId).measure === 'reps' ? e.reps : setText(kindOf(e.exId).measure, { sec: e.sec ?? defaultTarget(kindOf(e.exId)).sec, km: e.km })}
                   </span>
                 </div>
               ))}

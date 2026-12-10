@@ -2,6 +2,35 @@
 
 La versione si aggiorna a ogni modifica: `src/lib/version.ts`, `android/app/build.gradle` (versionName/versionCode), `package.json`.
 
+## 1.0 — Flex
+
+Prima versione ufficiale: comprende tutte le funzioni delle versioni alfa.
+
+**Esercizi**
+- Aggiunti plank, plank laterale, sedia al muro, hollow hold, superman (tenuta), sospensione alla sbarra, face pull, hip thrust, squat bulgaro, Pallof press, posizione del bambino, cyclette, camminata, vogatore e nuoto.
+- Rivisti categoria, muscolo, nome e misura degli esercizi: plank, tenute e allungamenti si registrano a durata, non a ripetizioni.
+- «Nuovo» crea un esercizio proprio scegliendo cosa registrare: peso e ripetizioni, solo ripetizioni, durata, peso e durata, distanza e durata.
+- La ricerca riconosce anche altri nomi degli esercizi.
+
+**Foto dell’allenamento**
+- Si può scattare sul momento o scegliere dalla galleria.
+- Si ritaglia (originale, 4:5, 1:1, 9:16), con zoom e spostamento.
+- Si sceglie se mostrare i risultati sulla foto e quali; si possono cambiare o togliere in seguito.
+
+**Notifiche**
+- Il volume delle notifiche si regola a parte: Muto, Basso, Medio, Alto.
+
+**Passaggio a un altro telefono**
+- Il backup comprende anche piatti e alimenti creati a mano.
+- Al primo avvio si può scegliere «Ripristina un backup».
+- L’importazione di un backup sostituisce i dati presenti, dopo conferma.
+
+**Correzioni**
+- Il recupero continua anche riducendo l’allenamento e si ferma con la pausa.
+- Dopo l’importazione di un backup i dati precedenti non ricompaiono al riavvio.
+- Aggiornando da una versione molto vecchia i dati vengono caricati correttamente.
+- Nell’importazione CSV un nome comune a più esercizi viene abbinato al più usato.
+
 ## Alpha 1.12 — Flex
 
 **Pasti**
@@ -373,5 +402,5 @@ La versione si aggiorna a ogni modifica: `src/lib/version.ts`, `android/app/buil
 - Collegamento a Health Connect e notifiche (allenamento, recupero, pasti, acqua, pesata, allenamenti previsti), tutte attivabili a parte.
 - Pacchetto GIF opzionale per le animazioni degli esercizi (`public/anim/`).
 
-## Alpha 1.0 — Forma
+## Alpha 1.0 — Flex
 Prima versione: allenamenti, alimentazione offline (SQLite + Open Food Facts), corpo, heatmap muscolare.

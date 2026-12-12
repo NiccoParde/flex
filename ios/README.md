@@ -72,4 +72,16 @@ Registra un pasto e verifica i valori. Con il blocco privacy attivo, Flex rimuov
 5. Con Siri in italiano prova “Apri allenamento in Flex”, “Aggiungi un pasto in Flex” e “Registra il peso in Flex”, sia ad app chiusa sia già aperta. I comandi aprono la schermata corrispondente. Il salvataggio resta manuale. Ripeti da Comandi Rapidi.
 6. In Salute concedi solo i permessi desiderati. Controlla la sincronizzazione e verifica che una seconda importazione non duplichi le voci. Prova la scansione di un codice a barre e il promemoria di fine recupero.
 
-Il blocco PIN protegge l’accesso all’interfaccia. Non cifra il database e non blocca gli screenshot. Per esportare apri Impostazioni → Salute → Scrivi su Salute, seleziona giorno e valori e conferma. Per il sonno inserisci anche l’ora di risveglio. Verifica in Salute che il reinvio aggiorni la stessa voce. Controlla che la rimozione dei permessi impedisca altri invii. I passi restano in sola lettura.
+Il blocco PIN protegge l’accesso all’interfaccia. Non cifra il database e non blocca gli screenshot.
+
+## Come usare Apple Salute
+
+Apri Profilo → Impostazioni → Salute in Flex. Con **Collega** puoi consentire la lettura di peso, massa grassa, passi e sonno. Con **Importa** aggiorni i dati degli ultimi 30 giorni.
+
+La scrittura richiede un consenso separato. Tocca **Scrivi su Salute**, seleziona il giorno e i valori e conferma con **Invia a Salute**. Al primo invio scegli anche le autorizzazioni nel pannello di iOS. Per il sonno inserisci anche l’ora di risveglio. Verifica in Salute che il reinvio aggiorni la stessa voce. Controlla che la rimozione dei permessi impedisca altri invii. I passi restano in sola lettura.
+
+Peso, massa grassa, acqua, calorie alimentari, proteine, carboidrati e grassi sono valori per giorno. Per le misure senza orario Flex usa le 12 locali o l’ora corrente se è prima di mezzogiorno. Gli allenamenti conclusi conservano inizio e fine. Non esportare due volte la stessa attività da app diverse. Le cancellazioni in Flex non cancellano i campioni in Salute.
+
+Per provare l’integrazione scegli una sola voce con un valore reale, per esempio l’acqua registrata oggi. Cercala in Salute → Sfoglia → Alimentazione → Acqua → Mostra tutti i dati e controlla che la fonte sia Flex. Ripeti l’invio e verifica che la voce di Flex sia una sola. Per modificare i permessi apri Salute → Profilo → App → Flex.
+
+I test della preparazione dei dati si eseguono dalla radice con `node --test scripts/test-health-export.mjs`. Non scrivono in Salute.

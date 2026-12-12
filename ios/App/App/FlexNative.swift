@@ -1,3 +1,4 @@
+import WidgetKit
 import ActivityKit
 import Capacitor
 import LocalAuthentication
@@ -15,8 +16,32 @@ public final class FlexNative: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "FlexNative"
     public let jsName = "FlexNative"
     public let pluginMethods: [CAPPluginMethod] = [
-        "biometricAvailable", "biometricAuth", "workout", "openAppSettings", "openNotificationSettings"
+        "setWidgetData", "biometricAvailable", "biometricAuth", "workout", "openAppSettings", "openNotificationSettings"
     ].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
+
+    @objc func setWidgetData(_ call: CAPPluginCall) {
+        guard let store = WidgetStore.defaults else {
+            call.reject("App Group Flex non configurato")
+            return
+        }
+        let previous = store.dictionary(forKey: WidgetStore.key)
+        if call.getBool("locked") != false || call.getString("date") != WidgetStore.day {
+            store.removeObject(forKey: WidgetStore.key)
+        } else {
+            let keys = ["kcalLeft", "kcalPct", "workouts", "waterMl", "steps", "stepGoal",
+                        "protein", "proteinGoal", "carbs", "carbsGoal", "fat", "fatGoal"]
+            var values: [String: Int] = [:]
+            for key in keys { values[key] = call.getInt(key) ?? 0 }
+            if previous?["day"] as? String == WidgetStore.day,
+               previous?["values"] as? [String: Int] == values {
+                call.resolve()
+                return
+            }
+            store.set(["day": WidgetStore.day, "values": values] as [String: Any], forKey: WidgetStore.key)
+        }
+        WidgetCenter.shared.reloadAllTimelines()
+        call.resolve()
+    }
 
     @objc func biometricAvailable(_ call: CAPPluginCall) {
         call.resolve(["ok": LAContext().canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)])

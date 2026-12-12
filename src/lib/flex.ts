@@ -85,7 +85,7 @@ export function onSystemTheme(fn: (dark: boolean) => void): () => void {
 }
 
 export const isInCall = async () => (Plugin ? (await Plugin.isInCall().catch(() => ({ inCall: false }))).inCall : false)
-export const setWidgetData = (d: WidgetData) => Plugin?.setWidgetData(d).catch(() => {})
+export const setWidgetData = (d: WidgetData) => Native?.setWidgetData(d).catch(() => {})
 export const pinWidget = async (name: WidgetName) => (Plugin ? (await Plugin.pinWidget({ name }).catch(() => ({ ok: false }))).ok : false)
 /** icona nel launcher (es. "braccio_nero"): Android la cambia quando si esce dall'app */
 export const setAppIcon = (name: string) => Plugin?.setIcon({ name }).catch(() => {})

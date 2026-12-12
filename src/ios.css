@@ -1,0 +1,77 @@
+/* Scoped to the Capacitor iOS web view. Preserve custom palettes. */
+html.ios {
+  --font-sans: -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --ios-tint: #59adff;
+  --ios-card: color-mix(in srgb, var(--color-s2) 96%, var(--color-white));
+  --ios-hairline: color-mix(in srgb, var(--color-white) 12%, transparent);
+  --ios-material: color-mix(in srgb, var(--color-s2) 81%, transparent);
+}
+html.ios[data-theme=light] { --ios-tint: #005fc8; --ios-card: var(--color-s2); }
+.ios body { font-feature-settings: normal; }
+.ios input:not([type=range]), .ios textarea, .ios select { font-size: max(16px, 1em); }
+.ios button { touch-action: manipulation; }
+.ios button:focus-visible { outline: 2px solid var(--ios-tint); outline-offset: 2px; }
+.ios .large-heading, .ios .today-heading {
+  font-size: 34px;
+  line-height: 1.12;
+  letter-spacing: -.035em;
+  font-weight: 720;
+}
+.ios .today-date { font-size: 13px; font-weight: 600; color: var(--color-mute); text-transform: capitalize; }
+.ios .today-heading { margin: 3px 0 2px; }
+.ios .group-card, .ios .energy-card {
+  background: var(--ios-card);
+  border-radius: 21px;
+  box-shadow: inset 0 0 0 .5px var(--ios-hairline), 0 3px 14px #00000007;
+}
+.ios .energy-card {
+  background: linear-gradient(115deg, color-mix(in srgb, var(--color-warn) 11%, var(--ios-card)), var(--ios-card));
+  padding: 18px 16px;
+  margin-top: 12px;
+}
+.ios .energy-card .num:first-child { font-size: clamp(36px, 11vw, 52px); }
+.ios [data-tour=anelli] .group-card {
+  background: radial-gradient(ellipse at 10% 110%, color-mix(in srgb, var(--color-up) 13%, transparent), transparent 75%), var(--ios-card);
+}
+.ios [data-tour=rapide] { gap: 5px; margin-block: 15px; }
+.ios [data-tour=rapide] button { background: transparent; padding: 0; gap: 6px; }
+.ios [data-tour=rapide] button > span:first-child { border-radius: 50%; width: 46px !important; height: 46px !important; }
+.ios [data-tour=rapide] button > span:last-child { font-size: clamp(10px, 2.9vw, 12px); }
+.ios .section-heading h2 { font-size: 21px; font-weight: 700; }
+.ios .section-heading button { color: var(--ios-tint); font-size: 15px; }
+.ios .ios-header, .ios .flex-tabs > div:last-child, .ios .anim-sheet {
+  -webkit-backdrop-filter: saturate(160%) blur(26px);
+  backdrop-filter: saturate(160%) blur(26px);
+}
+.ios .ios-header {
+  background: color-mix(in srgb, var(--color-black) 84%, transparent);
+  border-bottom: .5px solid var(--ios-hairline);
+}
+.ios .ios-header button:first-child { color: var(--ios-tint); min-width: 44px; min-height: 44px; }
+.ios .anim-sheet { background: color-mix(in srgb, var(--color-s1) 95%, transparent); border-radius: 30px 30px 0 0; }
+.ios .anim-sheet > div:first-child > div:first-child.rounded-full { background: var(--color-dim); }
+.ios .ios-segments { border-radius: 12px; padding: 3px; background: var(--color-s3); }
+.ios .ios-segments button { min-height: 32px; border-radius: 9px; color: var(--color-white); }
+.ios .ios-segments [aria-pressed=true] {
+  background: color-mix(in srgb, var(--color-s2) 77%, var(--color-white));
+  box-shadow: 0 1px 5px #0002;
+}
+.ios[data-theme=light] .ios-segments [aria-pressed=true] { background: white; }
+.ios [role=switch][aria-checked=true] { background: #34c759; }
+.ios [role=switch] > span { background: white; box-shadow: 0 2px 4px #0003; }
+.ios .flex-tabs { padding-inline: 12px; padding-bottom: max(8px, var(--sab)); }
+.ios .flex-tabs > div:last-child {
+  padding: 4px;
+  background: var(--ios-material);
+  border-radius: 36px;
+  box-shadow: inset 0 0 0 1px var(--ios-hairline), 0 4px 18px #0002;
+}
+.ios .flex-tabs button { border-radius: 30px; color: var(--color-white); transition: background .2s, color .2s; }
+.ios .flex-tabs button[aria-current] { color: var(--ios-tint); background: color-mix(in srgb, currentColor 14%, transparent); }
+.ios .flex-tabs button :is(svg,span) { color: inherit; }
+.ios .flex-tabs button span { font-size: 11px; font-weight: 600; }
+.ios [data-shell] main { padding-bottom: calc(100px + var(--sab)); }
+.ios [data-shell]:has(> [data-float]) main { padding-bottom: calc(166px + var(--sab)); }
+@media (prefers-reduced-motion: reduce) {
+  .ios *, .ios *::before, .ios *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; animation-iteration-count: 1 !important; }
+}

@@ -16,7 +16,6 @@ private struct Clock: View {
     }
 }
 
-@main
 struct WorkoutLive: Widget {
     let destination = URL(string: "app.forma.fitness://open/workout")
     var body: some WidgetConfiguration {

@@ -55,7 +55,7 @@ const TABS: { id: Tab; icon: LucideIcon; label: string }[] = [
 function TabBar() {
   const nav = useNav()
   return (
-    <nav className="pb-safe fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[480px]">
+    <nav aria-label="Navigazione principale" className="flex-tabs pb-safe fixed inset-x-0 bottom-0 z-30 mx-auto max-w-[480px]">
       {/* nessuno stacco netto: la barra sfuma nel contenuto */}
       <div aria-hidden className="tabbar-fade pointer-events-none absolute inset-x-0 -top-9 bottom-0" />
       <div className="relative flex h-[60px] items-stretch">
@@ -64,10 +64,13 @@ function TabBar() {
           return (
             <button
               key={t.id}
+              aria-current={on ? "page" : undefined}
               data-tour={`tab-${t.id}`}
               onClick={() => {
                 tap()
-                nav.setTab(t.id)
+                if (isIOS && on) {
+                  document.querySelector('[data-shell] main')?.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' })
+                } else nav.setTab(t.id)
               }}
               className="flex flex-1 flex-col items-center justify-center gap-1"
             >
@@ -166,11 +169,13 @@ function DeepLinks() {
   const [sheet, setSheet] = useState<'workout' | 'weight' | null>(null)
   const go = useRef<(url: string) => void>(() => {})
   go.current = (url) => {
-    const action = /^app\.forma\.fitness:\/\/open\/(meal|workout|weight)/.exec(url)?.[1]
+    const action = /^app\.forma\.fitness:\/\/open\/(meal|workout|weight|oggi|cibo|corpo)$/.exec(url)?.[1]
     if (!action) return
     nav.popAll()
     setSheet(null)
-    if (action === 'meal') {
+    if (action === 'oggi' || action === 'cibo' || action === 'corpo') {
+      nav.setTab(action)
+    } else if (action === 'meal') {
       nav.setTab('cibo')
       nav.push(<AddFood meal={guessMeal()} date={dayKey()} />)
     } else if (action === 'workout') {
@@ -384,7 +389,7 @@ function useWidgetSync() {
         colorC: macro.c,
         colorF: macro.f,
       })
-    }, 1000)
+    }, isIOS ? 0 : 1000)
     return () => clearTimeout(t)
   }, [hydrated, log, water, steps, workouts, targets, weight, notif.train, notif.trainDays.length, macro, stepGoal, locked])
 }

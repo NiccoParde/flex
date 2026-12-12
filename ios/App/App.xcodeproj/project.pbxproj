@@ -17,6 +17,7 @@
 
 
 /* Begin PBXBuildFile section */
+		FEED00000000000000000014 = { isa = PBXBuildFile; fileRef = FEED00000000000000000013; };
 		FEED00000000000000000004 = { isa = PBXBuildFile; fileRef = FEED00000000000000000000; };
 		FEED00000000000000000005 = { isa = PBXBuildFile; fileRef = FEED00000000000000000001; };
 		FEED00000000000000000006 = { isa = PBXBuildFile; fileRef = FEED00000000000000000002; };
@@ -36,6 +37,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		FEED00000000000000000013 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Live/Home.swift; sourceTree = "<group>"; };
 		FEED00000000000000000000 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlexNative.swift; sourceTree = "<group>"; };
 		FEED00000000000000000001 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shortcuts.swift; sourceTree = "<group>"; };
 		FEED00000000000000000002 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutAttributes.swift; sourceTree = "<group>"; };
@@ -69,6 +71,7 @@
 		504EC2FB1FED79650016851F = {
 			isa = PBXGroup;
 			children = (
+				FEED00000000000000000013,
 				FEED00000000000000000003,
 				504EC3061FED79650016851F /* App */,
 				504EC3051FED79650016851F /* Products */,
@@ -185,7 +188,7 @@
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		FEED0000000000000000000C = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (FEED00000000000000000007, FEED00000000000000000008, ); runOnlyForDeploymentPostprocessing = 0; };
+		FEED0000000000000000000C = { isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (FEED00000000000000000014, FEED00000000000000000007, FEED00000000000000000008, ); runOnlyForDeploymentPostprocessing = 0; };
 		504EC3001FED79650016851F /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -214,8 +217,8 @@
 /* End PBXVariantGroup section */
 
 /* Begin XCBuildConfiguration section */
-		FEED0000000000000000000F = { isa = XCBuildConfiguration; buildSettings = { APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = Live/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 17.0; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = app.forma.fitness.live; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
-		FEED00000000000000000010 = { isa = XCBuildConfiguration; buildSettings = { APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = YES; INFOPLIST_FILE = Live/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 17.0; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = app.forma.fitness.live; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
+		FEED0000000000000000000F = { isa = XCBuildConfiguration; buildSettings = { APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = YES; CODE_SIGN_ENTITLEMENTS = Live/Live.entitlements; INFOPLIST_FILE = Live/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 17.0; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = app.forma.fitness.live; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Debug; };
+		FEED00000000000000000010 = { isa = XCBuildConfiguration; buildSettings = { APPLICATION_EXTENSION_API_ONLY = YES; CODE_SIGN_STYLE = Automatic; CURRENT_PROJECT_VERSION = 1; GENERATE_INFOPLIST_FILE = YES; CODE_SIGN_ENTITLEMENTS = Live/Live.entitlements; INFOPLIST_FILE = Live/Info.plist; IPHONEOS_DEPLOYMENT_TARGET = 17.0; MARKETING_VERSION = 1.0; PRODUCT_BUNDLE_IDENTIFIER = app.forma.fitness.live; PRODUCT_NAME = "$(TARGET_NAME)"; SKIP_INSTALL = YES; SWIFT_VERSION = 5.0; TARGETED_DEVICE_FAMILY = "1,2"; }; name = Release; };
 		504EC3141FED79650016851F /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {

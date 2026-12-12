@@ -3,5 +3,7 @@
 <plist version="1.0">
 <dict>
     <key>com.apple.developer.healthkit</key><true/>
+    <key>com.apple.security.application-groups</key>
+    <array><string>group.app.forma.fitness</string></array>
 </dict>
 </plist>

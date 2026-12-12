@@ -1,3 +1,4 @@
+import { isIOS } from '../lib/flex'
 import { useShallow } from 'zustand/react/shallow'
 import { BicepsFlexed, ChefHat, ChevronRight, Dumbbell, Flame, Footprints, Moon, Plus, Scale, ShoppingCart, User, Utensils } from 'lucide-react'
 import Avatar from '../ui/Avatar'
@@ -140,7 +141,7 @@ export default function Today() {
       node: (
         <>
             {/* HERO calorie */}
-            <button onClick={() => nav.setTab('cibo')} className="press mt-5 flex w-full items-center justify-between gap-3 px-1 text-left">
+            <button onClick={() => nav.setTab('cibo')} className="energy-card press mt-5 flex w-full items-center justify-between gap-3 px-1 text-left">
               <div className="min-w-0">
               <div className="num text-[56px] leading-none font-bold tracking-tighter">
                 {fmtN(Math.abs(left))}
@@ -157,7 +158,7 @@ export default function Today() {
               </div>
               {/* la stessa ruota del widget, in piccolo e senza numeri */}
               <div className="mr-2 shrink-0" aria-hidden>
-                <Ring value={tot.kcal} max={budget} size={76} stroke={8} color={left >= 0 ? 'var(--color-accent)' : 'var(--color-down)'} />
+                <Ring value={tot.kcal} max={budget} size={76} stroke={8} color={left >= 0 ? (isIOS ? 'var(--color-warn)' : 'var(--color-accent)') : 'var(--color-down)'} />
               </div>
             </button>
         </>
@@ -359,7 +360,10 @@ export default function Today() {
       <div className="pt-safe">
         <div className="flex items-center gap-3 pt-4">
           <div className="min-w-0 flex-1">
-            <div className="text-[22px] leading-tight font-bold tracking-tight">{APP_NAME} App</div>
+            {isIOS ? <>
+              <div className="today-date">{new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
+              <h1 className="today-heading">Oggi</h1>
+            </> : <div className="text-[22px] leading-tight font-bold tracking-tight">{APP_NAME} App</div>}
             <div className="truncate text-[14px] font-medium text-mute">
               {hello}
               {s.profile.name ? <span className="text-white">, {s.profile.name}</span> : ''}

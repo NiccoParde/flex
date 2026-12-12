@@ -33,7 +33,7 @@ export function IconDot({ icon: I, size = 40, color }: { icon: LucideIcon; size?
 
 export function Card({ children, className, onClick }: { children: ReactNode; className?: string; onClick?: () => void }) {
   return (
-    <div onClick={onClick} className={cx('rounded-3xl bg-s2 p-4', onClick && 'press cursor-pointer', className)}>
+    <div onClick={onClick} className={cx('group-card rounded-3xl bg-s2 p-4', onClick && 'press cursor-pointer', className)}>
       {children}
     </div>
   )
@@ -41,7 +41,7 @@ export function Card({ children, className, onClick }: { children: ReactNode; cl
 
 export function SectionTitle({ children, action, onAction }: { children: ReactNode; action?: string; onAction?: () => void }) {
   return (
-    <div className="mt-7 mb-3 flex items-baseline justify-between px-1">
+    <div className="section-heading mt-7 mb-3 flex items-baseline justify-between px-1">
       <h2 className="text-[19px] font-semibold tracking-tight">{children}</h2>
       {action && (
         <button onClick={onAction} className="press text-[13px] font-medium text-mute">
@@ -83,9 +83,9 @@ export function Row({
 export function Header({ title, right, sub, onBack }: { title?: ReactNode; right?: ReactNode; sub?: ReactNode; onBack?: () => void }) {
   const nav = useNav()
   return (
-    <div className="pt-safe sticky top-0 z-20 bg-black">
+    <div className="ios-header pt-safe sticky top-0 z-20 bg-black">
       <div className="flex h-12 items-center gap-2 px-3">
-        <button onClick={onBack ?? nav.pop} className="press -ml-1 flex h-10 w-10 items-center justify-center rounded-full">
+        <button aria-label="Indietro" onClick={onBack ?? nav.pop} className="press -ml-1 flex h-10 w-10 items-center justify-center rounded-full">
           <ChevronLeft size={26} />
         </button>
         <div className="min-w-0 flex-1 text-center">
@@ -101,7 +101,7 @@ export function Header({ title, right, sub, onBack }: { title?: ReactNode; right
 export function BigTitle({ children, right }: { children: ReactNode; right?: ReactNode }) {
   return (
     <div className="pt-safe flex items-center justify-between px-5 pb-1">
-      <h1 className="pt-3 text-[30px] font-bold tracking-tight">{children}</h1>
+      <h1 className="large-heading pt-3 text-[30px] font-bold tracking-tight">{children}</h1>
       {right && <div className="pt-3">{right}</div>}
     </div>
   )
@@ -168,10 +168,11 @@ export function Segmented<T extends string>({
   className?: string
 }) {
   return (
-    <div className={cx('flex rounded-full bg-s2 p-1', className)}>
+    <div className={cx('ios-segments flex rounded-full bg-s2 p-1', className)}>
       {options.map((o) => (
         <button
           key={o.v}
+          aria-pressed={value === o.v}
           onClick={() => onChange(o.v)}
           className={cx(
             'flex-1 rounded-full py-1.5 text-[13px] font-semibold transition-colors',
@@ -287,7 +288,7 @@ export function Sheet({
         {title && (
           <div className="flex items-center justify-between px-5 pb-2">
             <div className="text-[18px] font-semibold">{title}</div>
-            <button onClick={onClose} className="press flex h-8 w-8 items-center justify-center rounded-full bg-s3">
+            <button aria-label="Chiudi" onClick={onClose} className="press flex h-8 w-8 items-center justify-center rounded-full bg-s3">
               <X size={16} />
             </button>
           </div>

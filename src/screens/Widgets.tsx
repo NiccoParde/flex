@@ -1,7 +1,7 @@
 /** I widget di Flex per la schermata Home, con un'anteprima e il pulsante per aggiungerli. */
 import { Dumbbell, Plus, Scale, Utensils } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
-import { isNative, pinWidget, type WidgetName } from '../lib/flex'
+import { isIOS, isNative, pinWidget, type WidgetName } from '../lib/flex'
 import { MC } from '../lib/theme'
 import { tap } from '../lib/native'
 import { Card, Header, Ring } from '../ui/kit'
@@ -111,16 +111,17 @@ export default function Widgets() {
     <div className="min-h-full pb-12">
       <Header title="Widget" />
       <div className="flex flex-col gap-2.5 px-5">
+        {isIOS && <p className="py-3 text-sm text-mute">Tieni premuta la schermata Home, tocca Modifica → Aggiungi widget e cerca Flex. Con il blocco privacy i valori vengono nascosti al prossimo aggiornamento di iOS.</p>}
         {WIDGETS.map((w) => (
           <Card key={w.id}>
             <div className="mb-3 flex items-center justify-between gap-3">
               <div>
                 <div className="text-[15px] font-semibold">{w.name}</div>
-                <div className="num text-[12px] text-mute">{w.size}</div>
+                <div className="num text-[12px] text-mute">{isIOS ? (w.id === 'kcal' || w.id === 'steps' ? 'Piccolo' : 'Medio') : w.size}</div>
               </div>
-              <button onClick={() => void add(w.id)} className="press flex items-center gap-1.5 rounded-full bg-s3 px-3.5 py-2 text-[13px] font-semibold">
+              {!isIOS && <button onClick={() => void add(w.id)} className="press flex items-center gap-1.5 rounded-full bg-s3 px-3.5 py-2 text-[13px] font-semibold">
                 <Plus size={15} /> Aggiungi
-              </button>
+              </button>}
             </div>
             <div className="flex justify-center">{w.preview}</div>
             {msg?.id === w.id && <div className="mt-2 text-[12.5px] text-warn">{msg.text}</div>}

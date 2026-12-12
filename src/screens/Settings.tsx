@@ -265,9 +265,9 @@ export default function Settings() {
               </span>
             }
           />
+          </>}
           <div className="border-t border-line" />
           <Line icon={LayoutGrid} color="#2fd27a" label="Widget" sub="Cinque formati per la schermata Home" onClick={() => nav.push(<Widgets />)} right={<ChevronRight size={18} className="text-dim" />} />
-          </>}
         </Card>
         {isIOS && <p className="px-2 pt-3 text-sm text-mute">Prova Siri o Comandi Rapidi. Di’ “Apri allenamento in Flex”, “Aggiungi un pasto in Flex” o “Registra il peso in Flex”.</p>}
 

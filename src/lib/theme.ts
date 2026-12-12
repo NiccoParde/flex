@@ -6,7 +6,7 @@ export type BgTone =
   | 'bianco' | 'ghiaccio' | 'nebbia' | 'crema' | 'rosa' | 'menta' | 'cielo' | 'lavanda'
 
 export interface NotifSettings {
-  /** notifica fissa durante l'allenamento (cronometro + serie) */
+  /** attività in tempo reale durante l'allenamento (cronometro + serie) */
   workout: boolean
   /** avviso a fine recupero */
   rest: boolean
@@ -71,24 +71,16 @@ export interface Settings {
   notif: NotifSettings
   /** tipo di grafico scelto per ogni grafico (chiave = id del grafico) */
   charts: Record<string, ChartKind>
-  /** Health Connect attivo */
+  /** Salute attiva */
   health: boolean
-  /** scrive su Health Connect ciò che si registra in Flex */
-  healthWrite: boolean
   /** sfumatura del colore principale dal basso */
   gradient: boolean
   /** suoni attivi */
   sounds: boolean
   vol: Volumes
-  /** mette in pausa l'allenamento durante una chiamata */
-  autoPause: boolean
-  /** sonno stimato dall'inattività del telefono */
-  sleepPhone: boolean
   /** capienza di un bicchiere d'acqua (ml) */
   /** obiettivo di passi al giorno */
   stepGoal: number
-  /** icona dell'app sul telefono */
-  icon: { glyph: string; color: string }
   /** modello 3D in rotazione automatica */
   bodySpin: boolean
   /** durante l'allenamento: pulsanti grandi e contrasto elevato */
@@ -130,14 +122,10 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   charts: {},
   health: false,
-  healthWrite: false,
   gradient: true,
   sounds: true,
   vol: { master: 0.8, fx: 0.8, notif: 1 },
-  autoPause: true,
-  sleepPhone: false,
   stepGoal: 8000,
-  icon: { glyph: 'braccio', color: 'nero' },
   bodySpin: true,
   bigMode: false,
   introSound: true,

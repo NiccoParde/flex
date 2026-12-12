@@ -114,7 +114,7 @@ export default function Privacy() {
           )}
         </Card>
         <div className="mt-3 px-1 text-[12.5px] leading-relaxed text-mute">
-          {isIOS ? "Il blocco sospende le attività in tempo reale. I dati non sono cifrati dal PIN e gli screenshot restano possibili. Conserva un backup." : "Con il blocco attivo sono disabilitate le schermate, l’anteprima nelle app recenti e i numeri nei widget. Il blocco non cifra i dati: se dimentichi il PIN occorre cancellare i dati dell’app dalle impostazioni di Android, quindi conserva un backup."}
+          Il blocco sospende le attività in tempo reale. I widget nascondono i dati al prossimo aggiornamento di iOS. Il PIN non cifra i dati e gli screenshot restano possibili. Conserva un backup.
         </div>
       </div>
 

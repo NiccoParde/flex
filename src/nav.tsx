@@ -1,6 +1,4 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { App as CapApp } from '@capacitor/app'
-import { Capacitor } from '@capacitor/core'
 
 export type Tab = 'oggi' | 'allena' | 'cibo' | 'corpo' | 'profilo'
 
@@ -62,17 +60,9 @@ export function NavProvider({ children }: { children: (stack: Screen[]) => React
   }, [pop])
 
   useEffect(() => {
-    if (!Capacitor.isNativePlatform()) {
-      const k = (e: KeyboardEvent) => e.key === 'Escape' && back()
-      window.addEventListener('keydown', k)
-      return () => window.removeEventListener('keydown', k)
-    }
-    const sub = CapApp.addListener('backButton', () => {
-      if (!back()) CapApp.minimizeApp()
-    })
-    return () => {
-      sub.then((s) => s.remove())
-    }
+    const k = (e: KeyboardEvent) => e.key === 'Escape' && back()
+    window.addEventListener('keydown', k)
+    return () => window.removeEventListener('keydown', k)
   }, [back])
 
   const value = useMemo(

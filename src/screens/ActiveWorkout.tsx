@@ -489,7 +489,7 @@ export default function ActiveWorkout() {
             <Pause size={20} className="text-warn" fill="currentColor" />
             <div className="flex-1">
               <div className="text-[15px] font-semibold">In pausa</div>
-              <div className="text-[12px] text-mute">{active.autoPaused ? 'Chiamata in corso' : 'Il tempo è fermo'}</div>
+              <div className="text-[12px] text-mute">Il tempo è fermo</div>
             </div>
             <button onClick={() => useStore.getState().resumeActive()} className="press rounded-full bg-accent px-4 py-2 text-[14px] font-semibold text-on-accent">
               Riprendi

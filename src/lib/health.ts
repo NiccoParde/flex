@@ -1,20 +1,16 @@
 /**
- * Connessione salute (Health Connect su Android): lettura di peso, grasso corporeo, passi e sonno.
- * La scrittura è in healthWrite.ts. I dati restano sul dispositivo. Su web non disponibile.
+ * Connessione salute (HealthKit): lettura di peso, grasso corporeo, passi e sonno.
  */
 import { Capacitor } from '@capacitor/core'
 import { Health, type HealthDataType } from '@capgo/capacitor-health'
 import { dayKey, uid } from './calc'
-import { isIOS, openStore } from './flex'
-import { markHealthRead } from './healthWrite'
 import type { BodyEntry } from './types'
 
-export const HC_PACKAGE = 'com.google.android.apps.healthdata'
 
 const native = Capacitor.isNativePlatform()
 const iosSource = 'app.forma.fitness'
 /** ciò che Flex stesso ha scritto non va riletto come dato di un'altra app */
-const mine = (s: { sourceId?: string }) => s.sourceId === (isIOS ? iosSource : 'app.forma.fitness')
+const mine = (s: { sourceId?: string }) => s.sourceId === iosSource
 const READ: HealthDataType[] = ['weight', 'bodyFat', 'steps', 'sleep']
 
 // il plugin si usa direttamente: restituirlo da una funzione async blocca l'attesa per sempre (vedi notify.ts)
@@ -22,51 +18,29 @@ const READ: HealthDataType[] = ['weight', 'bodyFat', 'steps', 'sleep']
 export interface HealthAvail {
   ok: boolean
   reason?: string
-  /** Health Connect esiste ma va installato o aggiornato dal Play Store */
-  store?: boolean
-}
-
-const IT_REASON: Record<string, string> = {
-  'Health Connect needs an update.': 'Health Connect va aggiornato dal Play Store',
-  'Health Connect is unavailable on this device.': 'Health Connect non è installato su questo telefono',
-  'Health Connect availability unknown.': 'Stato di Health Connect sconosciuto',
 }
 
 export async function healthAvailable(): Promise<HealthAvail> {
-  if (!native) return { ok: false, reason: 'Disponibile solo nell’app Android' }
+  if (!native) return { ok: false, reason: 'Disponibile solo nell’app iOS' }
   try {
     const r = await Health.isAvailable()
     if (r.available) return { ok: true }
-    return { ok: false, store: !isIOS, reason: (r.reason && IT_REASON[r.reason]) || r.reason || 'Health Connect non disponibile su questo dispositivo' }
+    return { ok: false, reason: r.reason || 'Salute non disponibile su questo dispositivo' }
   } catch (e) {
-    return { ok: false, reason: e instanceof Error ? e.message : 'Health Connect non disponibile' }
+    return { ok: false, reason: e instanceof Error ? e.message : 'Salute non disponibile' }
   }
 }
 
-/** Apre la scheda di Health Connect sul Play Store (installazione o aggiornamento). */
-export const openHealthStore = () => openStore(HC_PACKAGE)
-
-/** Mostra la richiesta di permessi di Health Connect. `msg` spiega sempre l'esito, anche quando fallisce. */
+/** Mostra la richiesta di permessi di Salute. `msg` spiega sempre l'esito, anche quando fallisce. */
 export async function connectHealth(): Promise<{ ok: boolean; msg: string }> {
   const a = await healthAvailable()
-  if (!a.ok) return { ok: false, msg: a.reason ?? 'Health Connect non disponibile' }
+  if (!a.ok) return { ok: false, msg: a.reason ?? 'Salute non disponibile' }
   try {
-    const r = await Health.requestAuthorization({ read: READ })
-    if (isIOS) return { ok: true, msg: "Verifica i dati condivisi nell’app Salute" }
-    if (r.readAuthorized.length > 0) return { ok: true, msg: 'Health Connect collegato' }
-    return { ok: false, msg: 'Nessun permesso concesso: riprova e attiva i dati nella schermata di Health Connect' }
+    await Health.requestAuthorization({ read: READ })
+    return { ok: true, msg: "Verifica i dati condivisi nell’app Salute" }
   } catch (e) {
     return { ok: false, msg: 'Richiesta non riuscita' + (e instanceof Error && e.message ? ': ' + e.message : '') }
   }
-}
-
-export const openHealthSettings = async () => {
-  if (native) await Health.openHealthConnectSettings().catch(() => {})
-}
-
-/** informativa sulla privacy richiesta da Health Connect */
-export const showHealthPrivacy = async () => {
-  if (native) await Health.showPrivacyPolicy().catch(() => {})
 }
 
 export interface HealthSync {
@@ -80,7 +54,7 @@ export interface HealthSync {
 }
 
 /**
- * Passi per giorno da Health Connect, oggi compreso. Health Connect divide il periodo in blocchi di 24 ore
+ * Passi per giorno da Salute, oggi compreso. Salute divide il periodo in blocchi di 24 ore
  * a partire dall'istante iniziale: si parte quindi dalla mezzanotte, e il giorno si legge a metà blocco
  * (con il cambio dell'ora legale l'inizio si sposta di un'ora). Errore se il permesso manca.
  */
@@ -92,16 +66,6 @@ export async function readHealthSteps(days = 7): Promise<Record<string, number>>
   const out: Record<string, number> = {}
   for (const s of st.samples) if (s.value > 0) out[dayKey(new Date(new Date(s.startDate).getTime() + 12 * 3600_000))] = Math.round(s.value)
   return out
-}
-
-/** true se Flex può leggere i passi da Health Connect */
-export async function healthStepsAllowed(): Promise<boolean> {
-  if (!native) return false
-  try {
-    return (await Health.checkAuthorization({ read: ['steps'] })).readAuthorized.includes('steps')
-  } catch {
-    return false
-  }
 }
 
 /** Legge gli ultimi `days` giorni. Il peso e il grasso diventano misure corpo; passi e sonno sono medie. */
@@ -140,7 +104,6 @@ export async function syncHealth(days = 30): Promise<HealthSync> {
     /* permesso negato */
   }
   out.body = [...byDay.values()]
-  markHealthRead(out.body)
 
   try {
     out.stepsByDay = await readHealthSteps(days)

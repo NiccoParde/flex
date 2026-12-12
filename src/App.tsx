@@ -11,21 +11,17 @@ import { applyTheme, BG_TONES, toneOf } from './lib/theme'
 import { useSystemDark, watchSystemTheme } from './lib/systemTheme'
 import { setWeekStartDay } from './lib/calc'
 import { App as CapApp } from '@capacitor/app'
-import { channels, clearWorkout, notifStatus, notifyMedal, onNotifReady, onSummaryTap, requestNotif, setNotifVolume, showWorkout, syncReminders } from './lib/notify'
-import { notifLevel } from './lib/flex'
+import { notifStatus, notifyMedal, onNotifReady, onSummaryTap, requestNotif, syncReminders } from './lib/notify'
 import { useRestAlerts } from './lib/restTimer'
-import { isIOS, updateLiveActivity, isInCall, isNative, setWidgetData } from './lib/flex'
+import { isIOS, updateLiveActivity, isNative, setWidgetData } from './lib/flex'
 import { computeMedals } from './lib/medals'
 import { healthAvailable, syncHealth } from './lib/health'
-import { pushHealth } from './lib/healthWrite'
 import { playSound, unlockAudio } from './lib/sound'
-import { enableSteps, syncSteps } from './lib/steps'
-import { syncPhoneSleep } from './lib/sleepAuto'
+import { syncSteps } from './lib/steps'
 import { cleanExports } from './lib/files'
 import Splash from './ui/Splash'
 import { Btn, cx, Sheet } from './ui/kit'
 import { ConfirmHost } from './ui/confirm'
-import { IncomingCsvHost } from './ui/IncomingCsv'
 import { Aurora } from './ui/extras'
 import { TastesSheet } from './ui/Tastes'
 import { MedalToast } from './screens/Medals'
@@ -237,7 +233,6 @@ function useGlobalSettings() {
   const active = useStore((s) => s.active)
   const hydrated = useStore((s) => s.hydrated)
   const onboarded = useStore((s) => s.onboarded)
-  // cambia quando Android concede il permesso o si torna nell'app: promemoria e notifica fissa si ripianificano
   const [permTick, setPermTick] = useState(0)
 
   useEffect(() => unlockAudio(), [])
@@ -252,7 +247,6 @@ function useGlobalSettings() {
       void sub.then((x) => x.remove())
     }
   }, [])
-  // permessi Android chiesti all'avvio (dopo la presentazione): notifiche al massimo due volte, passi una
   useEffect(() => {
     if (!isNative || !hydrated || !onboarded) return
     const t = setTimeout(async () => {
@@ -261,24 +255,14 @@ function useGlobalSettings() {
         localStorage.setItem('flex-notif-asked', String(asked + 1))
         await requestNotif()
       }
-      const st = await syncSteps()
-      if (st.available && st.permission === 'prompt' && !localStorage.getItem('flex-steps-asked')) {
-        localStorage.setItem('flex-steps-asked', '1')
-        await enableSteps()
-      }
     }, 1500)
     return () => clearTimeout(t)
   }, [hydrated, onboarded])
   // le copie dei file condivisi non si accumulano sul telefono
   useEffect(() => void cleanExports(), [])
-  // sonno stimato dal telefono: all'apertura e a ogni ritorno nell'app
-  const sleepPhone = useStore((s) => s.settings.sleepPhone)
-  useEffect(() => {
-    if (isNative && hydrated) void syncPhoneSleep()
-  }, [hydrated, permTick, sleepPhone])
   // passi: si rileggono quando si torna nell'app
   useEffect(() => {
-    if (isNative && hydrated && permTick) void syncSteps()
+    if (isNative && hydrated) void syncSteps()
   }, [hydrated, permTick])
   useEffect(() => {
     applyTheme({ accent, bg, macro, text })
@@ -288,19 +272,9 @@ function useGlobalSettings() {
   useEffect(() => setHaptics(haptics), [haptics])
   useEffect(() => setWeekStartDay(weekStart), [weekStart])
 
-  // volume delle notifiche: cambia il suono delle categorie, quindi i promemoria vanno ripianificati
-  const soundLevel = useStore((s) => notifLevel(s.settings.vol.master * s.settings.vol.notif))
-  useEffect(() => {
-    if (!hydrated) return
-    setNotifVolume(soundLevel)
-    // si aspetta che il cursore si fermi
-    const t = setTimeout(() => void channels(), 300)
-    return () => clearTimeout(t)
-  }, [soundLevel, hydrated])
-
   // promemoria ricorrenti
   const resting = useStore((s) => !!s.profile.mode && s.profile.mode !== 'standard')
-  const key = JSON.stringify([notif.meals, notif.mealTimes, notif.water, notif.waterEvery, notif.weigh, notif.weighDay, notif.weighTime, notif.train, notif.trainDays, notif.trainTime, notif.summary, notif.summaryDay, notif.summaryTime, notif.summaryMonth, notif.summaryYear, resting, soundLevel])
+  const key = JSON.stringify([notif.meals, notif.mealTimes, notif.water, notif.waterEvery, notif.weigh, notif.weighDay, notif.weighTime, notif.train, notif.trainDays, notif.trainTime, notif.summary, notif.summaryDay, notif.summaryTime, notif.summaryMonth, notif.summaryYear, resting])
   useEffect(() => {
     if (!hydrated) return
     const t = setTimeout(() => void syncReminders(notif, resting), 500)
@@ -309,7 +283,7 @@ function useGlobalSettings() {
   }, [key, hydrated, permTick])
 
   const privacy = useStore((s) => s.lock.on)
-  // notifica fissa durante l'allenamento
+  // attività in tempo reale durante l'allenamento
   const doneSets = active ? active.exercises.reduce((a, e) => a + e.sets.filter((s) => s.done).length, 0) : 0
   useEffect(() => {
     if (isIOS) {
@@ -321,33 +295,10 @@ function useGlobalSettings() {
       } : {})
       return
     }
-    if (active && notif.workout) void showWorkout(active.name, active.start, doneSets, active.exercises.length, !!active.pausedAt)
-    else void clearWorkout()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [active?.id, active?.name, active?.exercises.length, doneSets, notif.workout, active?.pausedAt, active?.pausedMs, active?.start, privacy, hydrated, permTick])
 }
 
-/** pausa automatica durante una telefonata (solo Android): riparte da sola a fine chiamata */
-function useCallPause() {
-  const running = useStore((s) => !!s.active)
-  const auto = useStore((s) => s.settings.autoPause)
-  useEffect(() => {
-    if (!isNative || !running || !auto) return
-    let stop = false
-    const t = setInterval(async () => {
-      const inCall = await isInCall()
-      const st = useStore.getState()
-      const a = st.active
-      if (stop || !a) return
-      if (inCall && !a.pausedAt) st.pauseActive(true)
-      else if (!inCall && a.pausedAt && a.autoPaused) st.resumeActive()
-    }, 2000)
-    return () => {
-      stop = true
-      clearInterval(t)
-    }
-  }, [running, auto])
-}
 
 /** dati dei widget della Home */
 function useWidgetSync() {
@@ -389,7 +340,7 @@ function useWidgetSync() {
         colorC: macro.c,
         colorF: macro.f,
       })
-    }, isIOS ? 0 : 1000)
+    }, 0)
     return () => clearTimeout(t)
   }, [hydrated, log, water, steps, workouts, targets, weight, notif.train, notif.trainDays.length, macro, stepGoal, locked])
 }
@@ -430,7 +381,7 @@ function useMedalWatch() {
   }, [hydrated, workouts, log, water, body, targets, steps, counters, clips])
 }
 
-/** con Health Connect collegato aggiorna passi e sonno all'apertura (al massimo ogni 2 ore) */
+/** con Salute collegata aggiorna passi e sonno all'apertura (al massimo ogni 2 ore) */
 function useHealthAutoSync() {
   const hydrated = useStore((s) => s.hydrated)
   const on = useStore((s) => s.settings.health)
@@ -451,35 +402,15 @@ function useHealthAutoSync() {
   }, [hydrated, on])
 }
 
-/** con la scrittura attiva, ciò che si registra arriva a Health Connect dopo qualche secondo */
-function useHealthWrite() {
-  const on = useStore((s) => s.hydrated && !!s.settings.healthWrite)
-  const body = useStore((s) => s.body)
-  const sleep = useStore((s) => s.sleep)
-  const sleepAuto = useStore((s) => s.sleepAuto)
-  const water = useStore((s) => s.water)
-  const workouts = useStore((s) => s.workouts)
-  const log = useStore((s) => s.log)
-  const mealSlots = useStore((s) => s.mealSlots)
-  useEffect(() => {
-    if (!isNative || !on) return
-    // permesso revocato o Health Connect assente: si riprova alla prossima modifica
-    const t = setTimeout(() => void pushHealth(useStore.getState()).catch(() => {}), 4000)
-    return () => clearTimeout(t)
-  }, [on, body, sleep, sleepAuto, water, workouts, log, mealSlots])
-}
-
 export default function App() {
   const onboarded = useStore((s) => s.onboarded)
   const hydrated = useStore((s) => s.hydrated)
   const [err, setErr] = useState<string>()
   useGlobalSettings()
   useRestAlerts()
-  useCallPause()
   useWidgetSync()
   useMedalWatch()
   useHealthAutoSync()
-  useHealthWrite()
   useEffect(() => {
     bootData().catch((e) => {
       console.error(e)
@@ -524,7 +455,6 @@ export default function App() {
                   </div>
                 ))}
                 <ConfirmHost />
-                <IncomingCsvHost />
               </>
             )}
           </NavProvider>

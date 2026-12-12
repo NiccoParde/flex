@@ -24,10 +24,9 @@ export const success = () => {
 }
 
 /** barre di sistema: seguono lo sfondo del tema (icone scure sui temi chiari) */
-export function setBarColor(color: string, light = false) {
+export function setBarColor(_color: string, light = false) {
   if (!native) return
   void SystemBars.setStyle({ style: light ? SystemBarsStyle.Light : SystemBarsStyle.Dark }).catch(() => {})
-  void import('@capacitor/status-bar').then(({ StatusBar }) => StatusBar.setBackgroundColor({ color }).catch(() => {}))
 }
 
 export async function setupNative() {

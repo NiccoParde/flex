@@ -55,7 +55,7 @@ export default function WorkoutEditor({ id }: { id: string }) {
     setW((x) => x && fn(x))
   }
 
-  // il tasto indietro di Android chiede conferma se ci sono modifiche (solo se questa schermata è in primo piano)
+  // il comando Indietro chiede conferma se ci sono modifiche (solo se questa schermata è in primo piano)
   const myDepth = useRef(nav.depth)
   const depth = useRef(nav.depth)
   depth.current = nav.depth

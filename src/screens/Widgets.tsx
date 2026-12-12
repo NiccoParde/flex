@@ -1,9 +1,8 @@
 /** I widget di Flex per la schermata Home, con un'anteprima e il pulsante per aggiungerli. */
-import { Dumbbell, Plus, Scale, Utensils } from 'lucide-react'
-import { useState, type ReactNode } from 'react'
-import { isIOS, isNative, pinWidget, type WidgetName } from '../lib/flex'
+import { Dumbbell, Scale, Utensils } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { isIOS, type WidgetName } from '../lib/flex'
 import { MC } from '../lib/theme'
-import { tap } from '../lib/native'
 import { Card, Header, Ring } from '../ui/kit'
 
 const box = 'flex items-center justify-center rounded-[22px] border border-[#242424] bg-[#0d0d0d] text-[#fff]'
@@ -101,12 +100,6 @@ const WIDGETS: { id: WidgetName; name: string; size: string; preview: ReactNode 
 ]
 
 export default function Widgets() {
-  const [msg, setMsg] = useState<{ id: WidgetName; text: string } | null>(null)
-  const add = async (id: WidgetName) => {
-    tap()
-    const ok = await pinWidget(id)
-    setMsg({ id, text: ok ? 'Conferma l’aggiunta nella finestra che si è aperta.' : isNative ? 'Tieni premuto sulla Home, poi Widget e Flex.' : 'I widget si aggiungono dall’app Android.' })
-  }
   return (
     <div className="min-h-full pb-12">
       <Header title="Widget" />
@@ -119,12 +112,8 @@ export default function Widgets() {
                 <div className="text-[15px] font-semibold">{w.name}</div>
                 <div className="num text-[12px] text-mute">{isIOS ? (w.id === 'kcal' || w.id === 'steps' ? 'Piccolo' : 'Medio') : w.size}</div>
               </div>
-              {!isIOS && <button onClick={() => void add(w.id)} className="press flex items-center gap-1.5 rounded-full bg-s3 px-3.5 py-2 text-[13px] font-semibold">
-                <Plus size={15} /> Aggiungi
-              </button>}
             </div>
             <div className="flex justify-center">{w.preview}</div>
-            {msg?.id === w.id && <div className="mt-2 text-[12.5px] text-warn">{msg.text}</div>}
           </Card>
         ))}
         <div className="px-1 text-[12.5px] leading-relaxed text-mute">I widget si aggiornano quando usi Flex. Dopo mezzanotte chiedono di aprire l’app.</div>

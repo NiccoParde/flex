@@ -1,4 +1,4 @@
-// Run locally with Xcode closed. Leave the Android ID and URL scheme intact.
+// Run locally with Xcode closed. Leave the URL scheme intact.
 import { readFileSync, writeFileSync } from 'node:fs'
 
 const id = process.argv[2]
@@ -24,4 +24,3 @@ const updated = original.map((text, i) => {
 })
 updated.forEach((text, i) => writeFileSync(files[i], text))
 console.log('App', id, '\nFlexLive', id + '.live', '\nApp Groups', 'group.' + id)
-

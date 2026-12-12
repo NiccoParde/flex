@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
-    <background android:drawable="@color/icon_giallo"/>
-    <foreground android:drawable="@drawable/ic_fg_goccia_b"/>
-    <monochrome android:drawable="@drawable/ic_fg_goccia"/>
-</adaptive-icon>

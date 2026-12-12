@@ -1,21 +1,20 @@
 import { useShallow } from 'zustand/react/shallow'
 import { CheckCircle2, ChevronRight, FileSpreadsheet, FileUp, TriangleAlert } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useStore } from '../store'
 import { dayKey } from '../lib/calc'
 import { useExDB } from '../lib/exercises'
 import { bodyToCSV, diaryReady, diaryToCSV, DIARY_FIELDS, parseDiaryMapped, parseImport, workoutsToCSV, type DiaryField, type DiaryMap, type ImportResult } from '../lib/csv'
 import { readTextFile, saveTextFile } from '../lib/files'
 import { success } from '../lib/native'
-import type { IncomingFile } from '../lib/incoming'
 import PeriodPicker, { newSpan, spanDays, spanFile, type Span } from '../ui/PeriodPicker'
 import { Btn, Card, cx, Segmented, Sheet, Tile, Toggle } from '../ui/kit'
 
 const day = () => new Date().toISOString().slice(0, 10)
 
-/** Esporta / importa CSV (diario, allenamenti, corpo); riceve anche i file condivisi con l'app */
-export default function DataSheet({ open, onClose, incoming }: { open: boolean; onClose: () => void; /** file arrivato da un'altra app */ incoming?: IncomingFile | null }) {
-  const [tab, setTab] = useState<'export' | 'import'>(incoming ? 'import' : 'export')
+/** Esporta / importa CSV (diario, allenamenti, corpo) */
+export default function DataSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const [tab, setTab] = useState<'export' | 'import'>('export')
   const { log, workouts, body, appendData } = useStore(useShallow((x) => ({ log: x.log, workouts: x.workouts, body: x.body, appendData: x.appendData })))
   const exs = useExDB()
   const [res, setRes] = useState<ImportResult | null>(null)
@@ -64,16 +63,6 @@ export default function DataSheet({ open, onClose, incoming }: { open: boolean; 
 
   const pick = async (f: File) => load(await readTextFile(f), f.name)
 
-  // un file condiviso con l'app si apre direttamente in "Importa"
-  useEffect(() => {
-    if (!incoming) return
-    setTab('import')
-    if (incoming.error) {
-      setRes(null)
-      setCols(null)
-      setErr(incoming.error)
-    } else load(incoming.text.replace(/^﻿/, ''), incoming.name)
-  }, [incoming])
 
   /** rilegge il file con le colonne scelte */
   const remap = (next: DiaryMap, o: { mdy?: boolean } = {}) => {
@@ -263,7 +252,7 @@ export default function DataSheet({ open, onClose, incoming }: { open: boolean; 
           )}
 
           <div className="mt-4 px-1 text-[12px] leading-snug text-dim">
-            Il formato viene riconosciuto dalle intestazioni. Un file CSV si può anche condividere direttamente con Flex da un’altra app o dai file del telefono. Se non viene riconosciuto, le colonne si associano a mano.
+            Il formato viene riconosciuto dalle intestazioni.
           </div>
         </div>
       )}

@@ -1,19 +1,8 @@
-/**
- * Notifiche locali (nessun server). Ogni categoria ha un canale Android proprio, così dalle
- * impostazioni di sistema si possono regolare suono, vibrazione e importanza una per una.
- * Su web le funzioni sono no-op. ID: 1 = allenamento, 2 = recupero, 1001+ = pasti, 1100+ = acqua,
- * 1200 = pesata, 1300+ = giorni di allenamento, 1400/1401/1402 = riepilogo settimanale, mensile, annuale,
- * 2000+ = obiettivi, 3 = prova.
- * Le categorie (canali) vengono create anche dal codice nativo all'avvio (MainActivity), così compaiono
- * subito nelle impostazioni di Android, prima ancora del permesso: qui l'elenco deve restare identico.
- */
 import { Capacitor } from '@capacitor/core'
 import { LocalNotifications } from '@capacitor/local-notifications'
-import { setNotifLevel } from './flex'
 import type { NotifSettings } from './theme'
 
 const native = Capacitor.isNativePlatform()
-const ID_WORKOUT = 1
 const ID_REST = 2
 const ID_MEAL = 1000 // +1..4
 const ID_WATER = 1100 // +0..12
@@ -26,32 +15,11 @@ export const canNotify = native
 /*
  * ATTENZIONE: un plugin Capacitor non va mai restituito da una funzione async né passato ad `await`.
  * Il proxy risponde anche a `.then`, quindi JavaScript lo scambia per una Promise e l'attesa non
- * finisce mai: fino alla 1.3 per questo notifiche e Health Connect non funzionavano sul telefono.
+ * finisce mai: fino alla 1.3 per questo notifiche e Salute non funzionavano sul telefono.
  */
 const ln = LocalNotifications
 
-/*
- * Le categorie (come nelle impostazioni di Samsung Health) le crea solo il codice nativo, in
- * FlexChannels.java: il loro identificativo contiene il livello di volume scelto.
- */
-type Channel = 'rest' | 'meals' | 'water' | 'weigh' | 'train' | 'medals' | 'summary'
-let level = 3
-let applied: number | null = null
-const channel = (c: Channel) => `${c}_${level}`
-
-/** volume scelto nelle impostazioni (0 muto … 3 alto) */
-export const setNotifVolume = (l: number) => {
-  level = l
-}
-
-/** allinea le categorie al volume scelto (idempotente; non richiede il permesso) */
-export async function channels() {
-  if (!native || applied === level) return
-  applied = level
-  await setNotifLevel(level)
-}
-
-/** chiamata quando il permesso passa a "concesso": chi la registra ripianifica promemoria e notifica fissa */
+/** chiamata quando il permesso passa a "concesso": chi la registra ripianifica i promemoria */
 let ready: (() => void) | undefined
 export const onNotifReady = (f: () => void) => {
   ready = f
@@ -59,7 +27,6 @@ export const onNotifReady = (f: () => void) => {
 
 export type NotifStatus = 'granted' | 'denied' | 'prompt' | 'unsupported'
 
-/** stato del permesso di sistema (Android 13+ lo chiede a runtime) */
 export async function notifStatus(): Promise<NotifStatus> {
   if (!native) return 'unsupported'
   try {
@@ -74,7 +41,6 @@ export async function notifStatus(): Promise<NotifStatus> {
 export async function requestNotif(): Promise<NotifStatus> {
   if (!native) return 'unsupported'
   try {
-      await channels()
     const cur = (await ln.checkPermissions()).display
     if (cur === 'granted') return 'granted'
     const p = await ln.requestPermissions()
@@ -88,47 +54,14 @@ export async function requestNotif(): Promise<NotifStatus> {
   }
 }
 
-/** compatibilità: true se concesso */
-
-
 async function granted() {
   return (await notifStatus()) === 'granted'
-}
-
-/* ── allenamento in corso (fissa, come Hevy) ── */
-
-export async function showWorkout(name: string, startedAt: number, doneSets: number, exercises: number, paused = false) {
-  if (!(await granted())) return
-  await channels()
-  const t = new Date(startedAt)
-  const hh = `${String(t.getHours()).padStart(2, '0')}:${String(t.getMinutes()).padStart(2, '0')}`
-  await ln
-    .schedule({
-      notifications: [
-        {
-          id: ID_WORKOUT,
-          title: (name || 'Allenamento') + (paused ? ' · in pausa' : ''),
-          body: `Dalle ${hh} · ${exercises} esercizi · ${doneSets} serie`,
-          channelId: 'workout',
-          ongoing: true,
-          autoCancel: false,
-          smallIcon: 'ic_stat_flex',
-        },
-      ],
-    })
-    .catch(() => {})
-}
-
-export async function clearWorkout() {
-  if (!native) return
-  await ln.cancel({ notifications: [{ id: ID_WORKOUT }, { id: ID_REST }] }).catch(() => {})
 }
 
 /* ── fine recupero ── */
 
 export async function scheduleRestEnd(sec: number, next?: string) {
   if (!(await granted())) return
-  await channels()
   await ln
     .schedule({
       notifications: [
@@ -136,9 +69,7 @@ export async function scheduleRestEnd(sec: number, next?: string) {
           id: ID_REST,
           title: 'Recupero terminato',
           body: next ? `Prossima serie: ${next}` : 'Puoi iniziare la serie successiva',
-          channelId: channel('rest'),
-          schedule: { at: new Date(Date.now() + sec * 1000), allowWhileIdle: true },
-          smallIcon: 'ic_stat_flex',
+          schedule: { at: new Date(Date.now() + sec * 1000) },
         },
       ],
     })
@@ -165,8 +96,7 @@ export function onSummaryTap(open: (kind: number) => void) {
 let medalSeq = 0
 export async function notifyMedal(title: string, body: string) {
   if (!(await granted())) return
-  await channels()
-  await ln.schedule({ notifications: [{ id: 2000 + (medalSeq++ % 50), title, body, channelId: channel('medals'), smallIcon: 'ic_stat_flex' }] }).catch(() => {})
+  await ln.schedule({ notifications: [{ id: 2000 + (medalSeq++ % 50), title, body }] }).catch(() => {})
 }
 
 /* ── promemoria ricorrenti ── */
@@ -194,38 +124,35 @@ export async function syncReminders(n: NotifSettings, rest = false): Promise<{ o
     ...[0, 1, 2].map((i) => ({ id: ID_SUMMARY + i })),
   ]
   await ln.cancel({ notifications: ids }).catch(() => {})
-  await channels()
   if (!(await granted())) return { ok: false, count: 0, error: 'permesso mancante' }
   const list: Parameters<typeof ln.schedule>[0]['notifications'] = []
-  const base = { smallIcon: 'ic_stat_flex' }
 
   if (n.meals) {
     ;(['colazione', 'pranzo', 'spuntino', 'cena'] as const).forEach((m, i) => {
-      list.push({ ...base, channelId: channel('meals'), id: ID_MEAL + i + 1, title: 'Flex', body: MEAL_MSG[m], schedule: { on: hm(n.mealTimes[m]), allowWhileIdle: true } })
+      list.push({ id: ID_MEAL + i + 1, title: 'Flex', body: MEAL_MSG[m], schedule: { on: hm(n.mealTimes[m]) } })
     })
   }
   if (n.water) {
     const step = Math.max(1, n.waterEvery)
     let i = 0
     for (let h = 9; h <= 21 && i < 13; h += step, i++) {
-      list.push({ ...base, channelId: channel('water'), id: ID_WATER + i, title: 'Idratazione', body: 'È il momento di bere un bicchiere d’acqua', schedule: { on: { hour: h, minute: 0 }, allowWhileIdle: true } })
+      list.push({ id: ID_WATER + i, title: 'Idratazione', body: 'È il momento di bere un bicchiere d’acqua', schedule: { on: { hour: h, minute: 0 } } })
     }
   }
   if (n.weigh) {
-    list.push({ ...base, channelId: channel('weigh'), id: ID_WEIGH, title: 'Peso', body: 'Registra il peso di oggi', schedule: { on: { weekday: (n.weighDay + 1) as 1, ...hm(n.weighTime) }, allowWhileIdle: true } })
+    list.push({ id: ID_WEIGH, title: 'Peso', body: 'Registra il peso di oggi', schedule: { on: { weekday: (n.weighDay + 1) as 1, ...hm(n.weighTime) } } })
   }
   // in viaggio o durante un infortunio i promemoria di allenamento sono sospesi
   if (n.train && !rest) {
     for (const d of n.trainDays) {
-      list.push({ ...base, channelId: channel('train'), id: ID_TRAIN + d, title: 'Allenamento', body: 'Per oggi è in programma un allenamento', schedule: { on: { weekday: (d + 1) as 1, ...hm(n.trainTime) }, allowWhileIdle: true } })
+      list.push({ id: ID_TRAIN + d, title: 'Allenamento', body: 'Per oggi è in programma un allenamento', schedule: { on: { weekday: (d + 1) as 1, ...hm(n.trainTime) } } })
     }
   }
-  // (su Android il mese di "on" parte da 0, quindi 11 = dicembre)
   const summary = (id: number, title: string, on: { weekday?: 1; day?: number; month?: number }) =>
-    list.push({ ...base, channelId: channel('summary'), id, title, body: 'Tocca per aprire allenamenti, alimentazione e misure', schedule: { on: { ...on, ...hm(n.summaryTime) }, allowWhileIdle: true } })
+    list.push({ id, title, body: 'Tocca per aprire allenamenti, alimentazione e misure', schedule: { on: { ...on, ...hm(n.summaryTime) } } })
   if (n.summary) summary(ID_SUMMARY, 'Riepilogo della settimana', { weekday: (n.summaryDay + 1) as 1 })
   if (n.summaryMonth) summary(ID_SUMMARY + 1, 'Riepilogo del mese', { day: 1 })
-  if (n.summaryYear) summary(ID_SUMMARY + 2, 'Riepilogo dell’anno', { month: 11, day: 31 })
+  if (n.summaryYear) summary(ID_SUMMARY + 2, 'Riepilogo dell’anno', { month: 12, day: 31 })
   if (!list.length) return { ok: true, count: 0 }
   try {
     await ln.schedule({ notifications: list })

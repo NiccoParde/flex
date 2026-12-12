@@ -1,11 +1,10 @@
 /**
  * Preset delle impostazioni: una fotografia di aspetto, allenamento, suoni e notifiche.
- * Restano fuori profilo e obiettivi, icona dell'app (cambiarla tocca la Home del telefono),
- * Health Connect e blocco privacy: un preset non deve concedere o togliere permessi e protezioni.
+ * Restano fuori profilo, obiettivi, Salute e blocco privacy: un preset non deve concedere o togliere permessi e protezioni.
  */
 import { DEFAULT_SETTINGS, type Settings } from './theme'
 
-const KEYS = ['accent', 'bg', 'autoTone', 'text', 'macro', 'haptics', 'weekStart', 'notif', 'charts', 'gradient', 'sounds', 'vol', 'autoPause', 'bodySpin', 'bigMode', 'introSound'] as const satisfies readonly (keyof Settings)[]
+const KEYS = ['accent', 'bg', 'autoTone', 'text', 'macro', 'haptics', 'weekStart', 'notif', 'charts', 'gradient', 'sounds', 'vol', 'bodySpin', 'bigMode', 'introSound'] as const satisfies readonly (keyof Settings)[]
 
 export interface Preset {
   id: string

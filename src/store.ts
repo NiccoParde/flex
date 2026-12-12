@@ -9,7 +9,6 @@ import { placeFood } from './lib/meals'
 import { defaultTarget, kindOf } from './lib/measure'
 import { upgradeKitchen, upgradeTastes } from './lib/upgrade'
 import type { Preset } from './lib/presets'
-import { forgetHealthLedger } from './lib/healthWrite'
 import type { BodyEntry, Food, LogEntry, Meal, MealSlot, PlanMode, Profile, Routine, Targets, WExercise, Workout, WSet } from './lib/types'
 
 /** scrittura su SQLite in background: un errore non blocca la UI ma resta visibile in console */
@@ -37,7 +36,7 @@ export interface State {
   water: Record<string, number>
   /** pasti modificati o aggiunti, per giorno (orari e pasti extra) */
   mealSlots: Record<string, MealSlot[]>
-  /** ore di sonno per giorno (a mano o da Health Connect) */
+  /** ore di sonno per giorno (a mano o da Salute) */
   sleep: Record<string, number>
   /** giorni il cui sonno è stato registrato in automatico */
   sleepAuto: Record<string, true>
@@ -45,8 +44,7 @@ export interface State {
   sleepEst: Record<string, [number, number]>
   /** notti cancellate a mano: la stima non le ripropone */
   sleepSkip: Record<string, true>
-  applySleepEstimates: (nights: { date: string; hours: number; from: number; to: number }[]) => void
-  /** passi per giorno (telefono, Health Connect o a mano) */
+  /** passi per giorno (Salute o a mano) */
   steps: Record<string, number>
   /** ricette: alimenti in casa, scadenze, ricette pianificate e limiti scelti */
   kitchen: Kitchen
@@ -120,7 +118,7 @@ export interface State {
   updateActive: (fn: (w: Workout) => Workout) => void
   finishWorkout: () => Workout | null
   discardWorkout: () => void
-  pauseActive: (auto?: boolean) => void
+  pauseActive: () => void
   resumeActive: () => void
   /** modifica una sessione già salvata (foto, nome…) */
   updateWorkout: (id: string, patch: Partial<Workout>) => void
@@ -136,7 +134,7 @@ export interface State {
   setRest: (s: number) => void
 
   importData: (d: Partial<State>) => void
-  /** aggiunge dati importati (CSV, Health Connect) senza toccare quelli esistenti */
+  /** aggiunge dati importati (CSV, Salute) senza toccare quelli esistenti */
   appendData: (d: { log?: LogEntry[]; workouts?: Workout[]; body?: BodyEntry[]; water?: Record<string, number>; sleep?: Record<string, number>; steps?: Record<string, number> }) => void
   reset: () => void
 }
@@ -249,23 +247,6 @@ export const useStore = create<State>()(
       sleepAuto: {},
       sleepEst: {},
       sleepSkip: {},
-      applySleepEstimates: (nights) =>
-        set((s) => {
-          const sleep = { ...s.sleep }
-          const sleepAuto = { ...s.sleepAuto }
-          const sleepEst = { ...s.sleepEst }
-          let changed = false
-          for (const n of nights) {
-            // ciò che è scritto a mano o arriva da Health Connect non si tocca
-            if (s.sleepSkip[n.date] || (sleep[n.date] != null && !sleepEst[n.date])) continue
-            if (sleep[n.date] === n.hours && sleepEst[n.date]?.[0] === n.from && sleepEst[n.date]?.[1] === n.to) continue
-            sleep[n.date] = n.hours
-            sleepAuto[n.date] = true
-            sleepEst[n.date] = [n.from, n.to]
-            changed = true
-          }
-          return changed ? { sleep, sleepAuto, sleepEst } : s
-        }),
       steps: {},
       medalsSeen: null,
       newMedals: [],
@@ -396,7 +377,7 @@ export const useStore = create<State>()(
           const sleepEst = { ...s.sleepEst }
           const sleepSkip = { ...s.sleepSkip }
           delete sleepEst[date]
-          // cancellata a mano: la stima del telefono non deve rimetterla
+          // cancellata a mano: mantieni la compatibilità con i backup precedenti
           if (hours == null || hours <= 0) sleepSkip[date] = true
           else delete sleepSkip[date]
           if (hours == null || hours <= 0) delete sleep[date]
@@ -450,10 +431,9 @@ export const useStore = create<State>()(
         const now = Date.now()
         // la durata esclude le pause: la fine viene spostata indietro del tempo in pausa
         const paused = (a.pausedMs ?? 0) + (a.pausedAt ? now - a.pausedAt : 0)
-        const { pausedAt: _pa, pausedMs: _pm, autoPaused: _ap, ...base } = a
+        const { pausedAt: _pa, pausedMs: _pm, ...base } = a
         void _pa
         void _pm
-        void _ap
         const done: Workout = {
           ...base,
           end: Math.max(a.start + 1000, now - paused),
@@ -469,8 +449,8 @@ export const useStore = create<State>()(
         return done
       },
       discardWorkout: () => set({ active: null }),
-      pauseActive: (auto = false) =>
-        set((s) => (s.active && !s.active.pausedAt ? { active: { ...s.active, pausedAt: Date.now(), autoPaused: auto } } : {})),
+      pauseActive: () =>
+        set((s) => (s.active && !s.active.pausedAt ? { active: { ...s.active, pausedAt: Date.now() } } : {})),
       resumeActive: () =>
         set((s) => {
           const a = s.active
@@ -478,7 +458,7 @@ export const useStore = create<State>()(
           const gap = Date.now() - a.pausedAt
           // i cronometri delle serie non contano la pausa
           const exercises = a.exercises.map((e) => ({ ...e, sets: e.sets.map((s) => (s.t0 ? { ...s, t0: s.t0 + gap } : s)) }))
-          return { active: { ...a, exercises, pausedMs: (a.pausedMs ?? 0) + gap, pausedAt: undefined, autoPaused: false } }
+          return { active: { ...a, exercises, pausedMs: (a.pausedMs ?? 0) + gap, pausedAt: undefined } }
         }),
       updateWorkout: (id, patch) => {
         const cur = get().workouts.find((w) => w.id === id)
@@ -554,7 +534,7 @@ export const useStore = create<State>()(
             if (sleep[k] != null && !sleepAuto[k] && Math.abs(sleep[k] - v) > 0.05) continue
             sleep[k] = v
             sleepAuto[k] = true
-            // Health Connect ha la precedenza sulla stima del telefono
+            // Salute ha la precedenza sulle stime importate
             delete sleepEst[k]
           }
           const steps = { ...s.steps }
@@ -574,9 +554,7 @@ export const useStore = create<State>()(
       },
       reset: () => {
         bg(repo.resetUserData())
-        forgetHealthLedger()
         set({
-          settings: { ...get().settings, healthWrite: false },
           onboarded: false,
           profile: DEFAULT_PROFILE,
           targets: suggestTargets(DEFAULT_PROFILE),

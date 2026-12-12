@@ -149,7 +149,7 @@ export default function CameraShot({
           ) : (
             <img src={ghostUrl} alt="" className="pointer-events-none absolute inset-0 h-full w-full object-cover" style={{ opacity: overlay }} />
           ))}
-        {error && <div className="absolute inset-0 flex items-center justify-center px-8 text-center text-[14px]">Fotocamera non disponibile. Controlla il permesso nelle impostazioni di Android.</div>}
+        {error && <div className="absolute inset-0 flex items-center justify-center px-8 text-center text-[14px]">Fotocamera non disponibile. Controlla il permesso nelle impostazioni di iOS.</div>}
         {count > 0 && <div className="num absolute inset-0 flex items-center justify-center text-[96px] font-bold">{count}</div>}
         {rec > 0 && <div className="num pt-safe absolute top-3 left-1/2 -translate-x-1/2 rounded-full bg-[#ff3b30] px-3 py-1 text-[13px] font-semibold">0:{String(rec - 1).padStart(2, '0')}</div>}
         <button aria-label="Chiudi" onClick={onClose} className="press pt-safe absolute top-3 left-4 flex h-10 w-10 items-center justify-center rounded-full bg-[#000]/50">

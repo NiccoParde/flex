@@ -1,5 +1,5 @@
 /**
- * Obiettivi (come le medaglie di Samsung Health): traguardi calcolati dai dati che hai già, senza server.
+ * Obiettivi: traguardi calcolati dai dati che hai già, senza server.
  * Struttura: categoria → sottocategoria → obiettivo (una riga). Ogni obiettivo ha fino a 8 livelli
  * (bronzo → diamante), uno per colore; un livello sbloccato resta tuo anche se poi i dati scendono.
  */

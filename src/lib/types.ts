@@ -166,8 +166,6 @@ export interface Workout {
   pausedAt?: number
   /** millisecondi totali di pausa già trascorsi (solo allenamento in corso) */
   pausedMs?: number
-  /** la pausa è partita da sola (chiamata in corso) */
-  autoPaused?: boolean
 }
 
 /** routine di cardio o sport: i valori proposti quando si registra la sessione */

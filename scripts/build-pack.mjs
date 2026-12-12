@@ -132,8 +132,6 @@ db.close()
 
 const raw = readFileSync(tmp)
 const gz = gzipSync(raw, { level: 9 })
-// SQLite compresso con gzip; estensione .pack (non .gz) perché il packaging Android decomprime
-// gli asset .gz e molti server li inviano con Content-Encoding: gzip — il client riconosce il formato dai primi byte
 const file = `it-off-${version}.pack`
 writeFileSync(join(OUT, file), gz)
 rmSync(tmp)

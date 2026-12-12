@@ -1,5 +1,5 @@
 /**
- * Scansione EAN/UPC deterministica: BarcodeDetector nativo se presente (Chrome/Android),
+ * Scansione EAN/UPC deterministica: BarcodeDetector nativo se presente,
  * altrimenti ZXing (decodifica in JavaScript dei fotogrammi della fotocamera). Nessun servizio esterno.
  */
 import type { IScannerControls } from '@zxing/browser'

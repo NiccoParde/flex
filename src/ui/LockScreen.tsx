@@ -6,7 +6,7 @@ import { App as CapApp } from '@capacitor/app'
 import { Lock as LockIcon } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useStore } from '../store'
-import { biometricAuth, isNative, setSecure } from '../lib/flex'
+import { biometricAuth, isNative } from '../lib/flex'
 import { hashPin } from '../lib/lock'
 import { success, thud } from '../lib/native'
 import { PinDots, PinPad } from './PinPad'
@@ -27,7 +27,6 @@ export default function LockScreen() {
   const tries = useRef(0)
   const left = useRef(0)
 
-  useEffect(() => void setSecure(active), [active])
 
   // al ritorno dal secondo piano si richiede lo sblocco, se è passato abbastanza tempo
   useEffect(() => {

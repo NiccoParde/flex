@@ -1,19 +1,16 @@
 import { isIOS } from '../lib/flex'
-import { Award, Bell, BookOpen, BellRing, CalendarCheck, ChevronRight, Database, Download, Droplets, FileJson, FileSpreadsheet, HeartPulse, Info, LayoutGrid, PhoneCall, Palette, Scale, GraduationCap, ShieldCheck, Smartphone, Music, Heart, FileText, CalendarRange, CalendarDays, Share2, Timer, Trash2, Upload, Utensils, Vibrate, Volume2, Dumbbell, type LucideIcon } from 'lucide-react'
+import { Award, Bell, BookOpen, BellRing, CalendarCheck, ChevronRight, Database, Download, Droplets, FileJson, FileSpreadsheet, HeartPulse, Info, LayoutGrid, Palette, Scale, GraduationCap, ShieldCheck, Music, Heart, FileText, CalendarRange, CalendarDays, Share2, Timer, Trash2, Upload, Utensils, Vibrate, Volume2, Dumbbell, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useStore } from '../store'
 import { useExDB } from '../lib/exercises'
 import { muscleHeatmap } from '../lib/heatmap'
 import { exportBackup, importBackup } from '../lib/backup'
 import { readTextFile, saveTextFile } from '../lib/files'
-import { connectHealth, healthAvailable, openHealthSettings, openHealthStore, showHealthPrivacy, syncHealth, type HealthAvail } from '../lib/health'
-import { pushHealth, requestHealthWrite } from '../lib/healthWrite'
+import { connectHealth, healthAvailable, syncHealth, type HealthAvail } from '../lib/health'
 import { canNotify, notifStatus, requestNotif, type NotifStatus } from '../lib/notify'
-import { canExactAlarms, NOTIF_LEVEL_LABEL, notifLevel, openExactAlarmSettings, openNotificationSettings, previewNotifSound } from '../lib/flex'
-import { ICON_COLORS, ICON_GLYPHS } from '../lib/appIcon'
+import { openNotificationSettings } from '../lib/flex'
 import type { PlanMode } from '../lib/types'
 import { TastesSheet } from '../ui/Tastes'
-import AppIcon from './AppIcon'
 import Privacy from './Privacy'
 import Widgets from './Widgets'
 import Summaries from './Summaries'
@@ -100,9 +97,6 @@ export default function Settings() {
   const mode = useStore((x) => x.profile.mode ?? 'standard')
   const setMode = useStore((x) => x.setMode)
   const locked = useStore((x) => x.lock.on)
-  const glyph = ICON_GLYPHS.find((g) => g.id === s.icon.glyph) ?? ICON_GLYPHS[0]
-  const iconColor = ICON_COLORS.find((c) => c.id === s.icon.color) ?? ICON_COLORS[0]
-  const [exact, setExact] = useState(true)
   const file = useRef<HTMLInputElement>(null)
   const [restore, setRestore] = useState(false)
   const n = s.notif
@@ -111,13 +105,11 @@ export default function Settings() {
 
   const refreshHealth = () => healthAvailable().then(setHv)
   const refreshNotif = () => {
-    void canExactAlarms().then(setExact)
     return notifStatus().then(setNs)
   }
   useEffect(() => {
     void refreshHealth()
     void refreshNotif()
-    // al ritorno dalle impostazioni di Android rilegge i permessi
     const sub = CapApp.addListener('appStateChange', (st) => {
       if (st.isActive) {
         void refreshHealth()
@@ -139,7 +131,6 @@ export default function Settings() {
   const askNotif = async () => {
     const r = await requestNotif()
     setNs(r)
-    // se Android non mostra più la richiesta, porta alle impostazioni di sistema
     if (r !== 'granted') await openNotificationSettings()
   }
 
@@ -166,29 +157,6 @@ export default function Settings() {
       setHmsg(`Sincronizzato: ${r.body.length} misure${r.stepsAvg ? ` · ${r.stepsAvg} passi/giorno` : ''}${r.sleepAvg ? ` · ${r.sleepAvg} h di sonno` : ''}`)
     } catch {
       setHmsg('Sincronizzazione non riuscita')
-    }
-    setBusy(false)
-  }
-  const toggleWrite = async (on: boolean) => {
-    if (busy) return
-    if (!on) return set({ healthWrite: false })
-    setBusy(true)
-    setHmsg('')
-    try {
-      if (!(await requestHealthWrite())) setHmsg('Permesso di scrittura non concesso')
-      else {
-        // prima si legge: ciò che arriva da altre app non va riscritto
-        if (s.health) {
-          const r = await syncHealth(30)
-          appendData({ body: r.body, steps: r.stepsByDay, sleep: r.sleepByDay })
-        }
-        set({ healthWrite: true })
-        const n = await pushHealth(useStore.getState())
-        success()
-        setHmsg(n ? `Dati inviati: ${n}` : 'Scrittura attiva')
-      }
-    } catch {
-      setHmsg('Scrittura non riuscita')
     }
     setBusy(false)
   }
@@ -248,24 +216,6 @@ export default function Settings() {
               </span>
             }
           />
-          {!isIOS && <>
-          <div className="border-t border-line" />
-          <Line
-            icon={Smartphone}
-            color="#4f8cff"
-            label="Icona dell’app"
-            sub={`${glyph.label} · ${iconColor.label.toLowerCase()}`}
-            onClick={() => nav.push(<AppIcon />)}
-            right={
-              <span className="flex items-center gap-1">
-                <span className="flex h-8 w-8 items-center justify-center rounded-[10px] border border-line" style={{ background: iconColor.bg, color: iconColor.ink }}>
-                  <glyph.icon size={17} />
-                </span>
-                <ChevronRight size={18} className="text-dim" />
-              </span>
-            }
-          />
-          </>}
           <div className="border-t border-line" />
           <Line icon={LayoutGrid} color="#2fd27a" label="Widget" sub="Cinque formati per la schermata Home" onClick={() => nav.push(<Widgets />)} right={<ChevronRight size={18} className="text-dim" />} />
         </Card>
@@ -286,16 +236,6 @@ export default function Settings() {
             <RestRow value={restSec} onChange={setRest} />
           </div>
           <Line icon={Vibrate} color="#22c3a6" label="Vibrazione" right={<Toggle on={s.haptics} onChange={(haptics) => set({ haptics })} label="Vibrazione" />} />
-          {!isIOS && <>
-          <div className="border-t border-line" />
-          <Line
-            icon={PhoneCall}
-            color="#4f8cff"
-            label="Pausa durante le chiamate"
-            sub="Ferma il tempo da solo e riparte a fine chiamata"
-            right={<Toggle on={s.autoPause} onChange={(autoPause) => set({ autoPause })} label="Pausa durante le chiamate" />}
-          />
-          </>}
           <div className="border-t border-line py-3">
             <div className="mb-2 text-[15px] font-medium">La settimana inizia di</div>
             <Segmented
@@ -356,31 +296,8 @@ export default function Settings() {
 
         {/* notifiche */}
         <SectionTitle>Notifiche</SectionTitle>
-        {!canNotify && <div className="mb-2 px-1 text-[12.5px] text-dim">Le notifiche funzionano nell’app Android. Le scelte restano salvate.</div>}
+        {!canNotify && <div className="mb-2 px-1 text-[12.5px] text-dim">Le notifiche funzionano nell’app iOS. Le scelte restano salvate.</div>}
         <Card className="!py-2">
-          {!isIOS && <>
-          <div className="pt-2 pb-3">
-            <div className="mb-1 flex items-center justify-between text-[15px]">
-              <span className="font-medium">Volume delle notifiche</span>
-              <span className="num text-[13.5px] text-mute">
-                {Math.round(s.vol.notif * 100)}% · {NOTIF_LEVEL_LABEL[notifLevel(s.vol.master * s.vol.notif)]}
-              </span>
-            </div>
-            <Slider
-              value={s.vol.notif}
-              label="Volume delle notifiche"
-              onChange={(v) => setVol({ notif: v })}
-              onRelease={() => {
-                // si legge il valore appena scelto: lo stato di questa schermata può essere indietro
-                const v = useStore.getState().settings.vol
-                if (canNotify) previewNotifSound(notifLevel(v.master * v.notif))
-                else playSound('rest')
-              }}
-            />
-            <div className="mt-1 text-[12px] leading-snug text-dim">Fine recupero, obiettivi e promemoria. Contano anche il volume «Generale» e quello delle notifiche del telefono.</div>
-          </div>
-          <div className="border-t border-line" />
-          </>}
           {canNotify && ns !== 'granted' && (
             <div className="mb-1 flex items-center gap-3 rounded-2xl bg-warn/12 p-3">
               <BellRing size={20} className="shrink-0 text-warn" />
@@ -393,7 +310,7 @@ export default function Settings() {
               </Btn>
             </div>
           )}
-          <Line icon={Dumbbell} color="#ff6b5a" label="Allenamento in corso" sub={isIOS ? (locked ? "Attività in tempo reale sospese per privacy" : "Schermata di blocco e Dynamic Island") : "Notifica fissa con tempo e serie"} right={<Toggle on={n.workout} onChange={(v) => toggleN({ workout: v })} label="Allenamento in corso" />} />
+          <Line icon={Dumbbell} color="#ff6b5a" label="Allenamento in corso" sub={locked ? "Attività in tempo reale sospese per privacy" : "Schermata di blocco e Dynamic Island"} right={<Toggle on={n.workout} onChange={(v) => toggleN({ workout: v })} label="Allenamento in corso" />} />
           <div className="border-t border-line" />
           <Line icon={Timer} color="#22c3a6" label="Fine recupero" sub="Avviso quando si riparte" right={<Toggle on={n.rest} onChange={(v) => toggleN({ rest: v })} label="Fine recupero" />} />
           <div className="border-t border-line" />
@@ -486,13 +403,7 @@ export default function Settings() {
           {canNotify && (
             <>
               <div className="border-t border-line" />
-              <Line icon={Bell} color="#8f8f8f" label="Categorie di notifica" sub="Apri le impostazioni di sistema" onClick={openNotificationSettings} right={<ChevronRight size={18} className="text-dim" />} />
-              {!exact && (
-                <>
-                  <div className="border-t border-line" />
-                  <Line icon={Timer} color="#ffa53d" label="Orari precisi" sub="Android li nega: i promemoria possono arrivare in ritardo" onClick={openExactAlarmSettings} right={<span className="rounded-full bg-s3 px-3 py-1 text-[12.5px] font-semibold">Consenti</span>} />
-                </>
-              )}
+              <Line icon={Bell} color="#8f8f8f" label="Notifiche di Flex" sub="Apri le impostazioni di sistema" onClick={openNotificationSettings} right={<ChevronRight size={18} className="text-dim" />} />
             </>
           )}
         </Card>
@@ -503,7 +414,7 @@ export default function Settings() {
           <Line
             icon={HeartPulse}
             color="#ff5a5f"
-            label={isIOS ? "Salute di Apple" : "Health Connect"}
+            label="Salute di Apple"
             onClick={healthTap}
             sub={hv == null ? 'Controllo…' : hv.ok ? (s.health ? 'Collegato · peso, grasso, passi e sonno' : 'Disponibile: tocca Collega') : (hv.reason ?? 'Non disponibile')}
             right={s.health && hv?.ok ? <span className="rounded-full bg-up/15 px-2.5 py-0.5 text-[11.5px] font-semibold text-up">Attivo</span> : undefined}
@@ -519,39 +430,18 @@ export default function Settings() {
                 <Btn className="!h-10 flex-1" disabled={busy} onClick={sync}>
                   Sincronizza
                 </Btn>
-                {isIOS ? <span className="flex-1 text-xs text-mute">Gestisci i permessi in Salute → Profilo → App → Flex</span> : <Btn variant="dark" className="!h-10 flex-1" onClick={openHealthSettings}>
-                  Permessi
-                </Btn>}
+                <span className="flex-1 text-xs text-mute">Gestisci i permessi in Salute → Profilo → App → Flex</span>
               </>
             )}
             {!hv?.ok && (
               <>
-                {hv?.store && (
-                  <Btn className="!h-10 flex-1" onClick={openHealthStore}>
-                    Installa / aggiorna
-                  </Btn>
-                )}
                 <Btn variant="dark" className="!h-10 flex-1" disabled={busy} onClick={refreshHealth}>
                   Riprova
                 </Btn>
               </>
             )}
           </div>
-          {hv?.ok && (
-            <div className="flex items-center gap-3 border-t border-line py-3">
-              <div className="min-w-0 flex-1">
-                <div className="text-[14.5px] font-semibold">{isIOS ? "Scrivi su Salute" : "Scrivi su Health Connect"}</div>
-                <div className="text-[12px] text-mute">Peso, grasso, sonno, acqua, allenamenti e pasti degli ultimi 30 giorni</div>
-              </div>
-              <Toggle on={!!s.healthWrite} onChange={toggleWrite} label="Condividi dati con Salute" />
-            </div>
-          )}
           {hmsg && <div className="pb-2 text-[12.5px] text-warn">{hmsg}</div>}
-          {hv?.ok && !isIOS && (
-            <button onClick={showHealthPrivacy} className="press pb-2 text-[12.5px] font-medium text-mute underline-offset-2">
-              Come usiamo i dati di salute
-            </button>
-          )}
         </Card>
 
         {/* dati */}

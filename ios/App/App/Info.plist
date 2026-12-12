@@ -8,7 +8,6 @@
     <key>NSFaceIDUsageDescription</key><string>Sblocca Flex con Face ID al posto del PIN dell’app.</string>
     <key>NSCameraUsageDescription</key><string>Scansiona i codici a barre degli alimenti.</string>
     <key>NSHealthShareUsageDescription</key><string>Importa peso, grasso corporeo, passi e sonno da Salute.</string>
-    <key>NSHealthUpdateUsageDescription</key><string>Salva in Salute i dati di Flex che scegli di condividere.</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>it</string>
 	<key>CFBundleDisplayName</key>

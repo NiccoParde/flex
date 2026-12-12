@@ -28,8 +28,8 @@ Già fatte nella Alpha 1.2: 23 (passi, in parte), 34 (widget), 38 (scorri per el
 
 **Corpo e salute**
 21. Foto di progresso con confronto affiancato.
-22. Sonno e recupero: punteggio da dati Health Connect.
-23. Passi e calorie attive importati da Health Connect.
+22. Sonno e recupero: punteggio da dati Salute.
+23. Passi e calorie attive importati da Salute.
 24. Misure di pliche con storico e grafico.
 25. Previsione del peso verso l'obiettivo con data stimata.
 26. Indice di prontezza (carico recente, sonno, frequenza a riposo).
@@ -44,7 +44,7 @@ Già fatte nella Alpha 1.2: 23 (passi, in parte), 34 (widget), 38 (scorri per el
 33. Condivisione di una routine tramite link o codice QR.
 
 **Esperienza**
-34. Widget per la home Android (calorie rimaste, prossimo allenamento).
+34. Widget per la schermata Home di iOS (calorie rimaste, prossimo allenamento).
 35. Tema chiaro e temi stagionali.
 36. Wear OS: serie e timer di recupero al polso.
 37. Italiano e inglese selezionabili, unità imperiali.

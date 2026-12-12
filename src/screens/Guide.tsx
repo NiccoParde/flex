@@ -76,12 +76,9 @@ const PARTS: Part[] = [
     icon: Footprints,
     color: '#2fd27a',
     points: [
-      'Il conteggio avviene sul telefono e richiede il permesso «Attività fisica».',
-      'Con Health Connect collegato si leggono anche i passi di orologi e altre app: per ogni giorno si tiene il valore più alto.',
+      'Con Salute collegata si leggono anche i passi di orologi e altre app: per ogni giorno si tiene il valore più alto.',
       '«Origine dei passi» mostra se la lettura funziona.',
-      'Parte dalla concessione del permesso; i dati restano sul dispositivo, senza account.',
       'Toccando il riquadro si aprono grafici, distanza e calorie stimate, obiettivo giornaliero.',
-      'È necessario Google Play services aggiornato.',
     ],
   },
   {
@@ -138,8 +135,7 @@ const PARTS: Part[] = [
       '«Misurazione» registra peso, circonferenze (anche destra e sinistra), composizione e foto.',
       'Dentro «Misurazione», «Dove misurare» mostra il punto esatto di ogni circonferenza.',
       'Il grafico del peso e delle misure si vede ad area o a linea; quello del peso include le medie a 7 e 14 giorni.',
-      '«Sonno» si registra con − e +, a passi di mezz’ora: il 100% corrisponde alle ore medie indicate. Il grafico, a barre, linea o area, mostra 7, 30 o 90 giorni con le medie mobili; i dati letti da Health Connect riportano «Registrato in automatico».',
-      '«Registrazione automatica» stima la notte da quando il telefono resta inattivo: richiede l’accesso ai dati di utilizzo. È una stima: un valore scritto a mano o letto da Health Connect ha la precedenza.',
+      '«Sonno» si registra con − e +, a passi di mezz’ora: il 100% corrisponde alle ore medie indicate. Il grafico, a barre, linea o area, mostra 7, 30 o 90 giorni con le medie mobili; i dati letti da Salute riportano «Registrato in automatico».',
       'Con almeno due settimane di diario e di pesate Flex stima il dispendio reale, utilizzabile per gli obiettivi.',
       'Un avviso segnala un peso fermo da settimane o un calo troppo rapido.',
       '«Prima e ora» confronta le foto affiancate o con un cursore.',
@@ -165,10 +161,9 @@ const PARTS: Part[] = [
     color: '#d65cff',
     points: [
       'Impostazioni → Colore: colore principale, sfondi scuri e chiari, testi e colore di ogni nutriente. «Tema del sistema» segue il chiaro o scuro del telefono.',
-      'L’icona dell’app si può cambiare nel disegno e nel colore.',
       'In «Preset» si salva l’insieme di colori, suoni e preferenze; «Default» ripristina quelle iniziali.',
       'Sono disponibili cinque widget: Giornata, Calorie, Macro, Passi e Azioni rapide.',
-      'Tenendo premuta l’icona compaiono «Registra pasto», «Avvia allenamento» e «Peso».',
+      'Usa Siri o Comandi Rapidi per aprire pasto, allenamento e peso.',
     ],
   },
   {
@@ -178,9 +173,7 @@ const PARTS: Part[] = [
     color: '#ffd60a',
     points: [
       'In Impostazioni si scelgono gli avvisi: recupero, pasti, acqua, pesata, allenamento, obiettivi e riepiloghi.',
-      'Health Connect importa peso, massa grassa, passi e sonno da altre app.',
-      '«Scrivi su Health Connect» vi copia peso, massa grassa, sonno, acqua, allenamenti e pasti degli ultimi 30 giorni.',
-      '«Volume delle notifiche» regola soltanto il suono degli avvisi, fino a «Muto».',
+      'Salute importa peso, massa grassa, passi e sonno da altre app.',
     ],
   },
   {
@@ -195,7 +188,7 @@ const PARTS: Part[] = [
       'È consigliato esportare periodicamente un backup: disinstallando l’app i dati vengono persi.',
       'Per cambiare telefono: sul vecchio «Esporta backup» dalle Impostazioni, si porta il file sul nuovo e al primo avvio si sceglie «Ripristina un backup».',
       'Ogni eliminazione richiede una conferma.',
-      'Si possono importare file CSV da Hevy, Strong, Samsung Health, SnapCalorie e altri diari: dal Profilo oppure condividendo il file direttamente con Flex. Se le colonne non sono riconosciute si associano a mano.',
+      'Si possono importare file CSV da Hevy, Strong, Samsung Health, SnapCalorie e altri diari: dal Profilo. Se le colonne non sono riconosciute si associano a mano.',
       'Le esportazioni CSV, anche dei Riepiloghi, permettono di scegliere il periodo.',
     ],
   },

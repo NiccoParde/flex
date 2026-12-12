@@ -1,13 +1,21 @@
-# Flex
+# Flex per iOS
 
-Allenamento, alimentazione e corpo in un'unica app Android, offline-first, senza AI né account:
+[Guida a Xcode, firma e installazione su iPhone](ios/README.md)
+
+Questo ramo contiene il progetto iOS con React, Capacitor, Swift e SwiftUI. Richiede iOS 17 o successivo.
+
+Allenamento, alimentazione e corpo in un'unica app iOS, offline-first, senza AI né account:
 ogni calcolo è deterministico e i dati restano sul telefono (SQLite). Internet serve per le ricette (Giallo Zafferano,
 Fatto in casa da Benedetta, Tavolartegusto, Il Cucchiaio d'Argento, Buonissimo) e per cercare i prodotti confezionati non ancora salvati.
 
 ## Avvio
 
 ```bash
-npm install
+npm ci
+npm run ios:sync
+open ios/App/App.xcodeproj
+
+# Anteprima web facoltativa
 npm run dev            # http://localhost:5180  ·  anteprima in cornice telefono: /preview.html
 npm run build          # type-check + build di produzione in dist/
 npm run preview        # serve dist/
@@ -17,6 +25,9 @@ npm run preview        # serve dist/
 
 | Area | File |
 | --- | --- |
+| App iPhone e Comandi Rapidi | `ios/App/App/` |
+| Widget e attività in tempo reale | `ios/App/Live/` |
+| Salute, sonno e passi | `src/lib/health.ts`, `src/ui/SleepSection.tsx`, `src/lib/steps.ts` |
 | Schema SQLite (dispositivo) | `src/db/schema.ts` → generato in `db/schema.sqlite.sql` |
 | Schema PostgreSQL (server/sync) | `db/schema.postgres.sql` — pg_trgm, `search_foods()`, `e1rm()`, `detect_prs()`, `muscle_heatmap()` |
 | Database nel browser | `src/db/worker.ts` (sqlite-wasm su OPFS, fallback IndexedDB), `src/db/client.ts`, `src/db/repo.ts` |
@@ -30,16 +41,13 @@ npm run preview        # serve dist/
 | Voto dei pasti A–F | `src/lib/grade.ts`, `src/ui/Grade.tsx` |
 | Ricette | `src/lib/recipes.ts` (lettura delle pagine), `src/lib/recipeSites.ts` (siti), `src/lib/recipeIndex.ts` (elenchi di Benedetta, Tavolartegusto, Cucchiaio d'Argento e Buonissimo), `src/lib/ingredients.ts` + `ingredients-it.txt`, `src/screens/Recipes.tsx`, `Shopping.tsx` |
 | Gusti e preset | `src/lib/tastes.ts`, `src/ui/Tastes.tsx`, `src/lib/presets.ts`, `src/ui/PresetsCard.tsx` |
-| Sonno | `src/ui/SleepSection.tsx` (registrazione e grafico in Corpo), `src/lib/sleepAuto.ts` (stima dall'inattività del telefono) |
 | Esercizi e categorie | `src/lib/exercises.ts`, `src/ui/exercise-icons.tsx`, `src/screens/ExercisePicker.tsx`, `ExerciseDetail.tsx` |
 | Trascinamento, riepilogo in allenamento | `src/ui/Sortable.tsx`, `src/ui/WorkoutStats.tsx` |
 | Immagini degli esercizi | `src/lib/exercise-images.ts` (abbinamenti con yuhonas/free-exercise-db) |
 | Cardio, tempo e distanza | `src/lib/measure.ts` (tipo di ogni esercizio e consumi medi), `src/ui/TimeInput.tsx`, cronometro in `src/screens/ActiveWorkout.tsx` |
-| Health Connect | `src/lib/health.ts` (lettura), `src/lib/healthWrite.ts` + `FlexHealthPlugin.kt` (scrittura) |
 | Conferme di eliminazione | `src/ui/confirm.tsx` |
 | Layout delle schede | `src/ui/layout.tsx` |
 | Importazione ed esportazione CSV | `src/lib/csv.ts`, `src/screens/DataTransfer.tsx`, `src/ui/PeriodPicker.tsx` (periodo), `src/screens/Summaries.tsx` (CSV dei riepiloghi) |
-| File CSV condivisi con l'app | `FlexIncomingPlugin.java` (intenti SEND e VIEW in `AndroidManifest.xml`), `src/lib/incoming.ts`, `src/ui/IncomingCsv.tsx` |
 | Novità nell'app | `src/screens/Changelog.tsx` (legge `CHANGELOG.md`) |
 | Primo avvio | `src/screens/Onboarding.tsx`, `src/ui/profile-options.ts` |
 | Riepiloghi (PDF, PNG, testo, CSV) | `src/lib/report.ts`, `src/lib/pdf.ts`, `src/lib/reportImage.ts`, `src/screens/Summaries.tsx` |
@@ -48,12 +56,9 @@ npm run preview        # serve dist/
 | Recupero tra le serie | `src/lib/restTimer.ts` |
 | Correzioni e aggiunte alla libreria degli esercizi | `src/lib/exercise-fixes.ts` |
 | Foto dell'allenamento (fotocamera, ritaglio, risultati) | `src/ui/PhotoStudio.tsx`, `src/lib/photoOverlay.ts` |
-| Suoni e volume delle notifiche | `FlexChannels.java`, `scripts/build-sounds.py` |
 | Backup e passaggio a un altro telefono | `src/lib/backup.ts` |
 | Blocco privacy | `src/lib/lock.ts`, `src/ui/LockScreen.tsx` |
-| Widget, icone, scorciatoie | `android/app/src/main/java/app/flex/fitness/`: `FlexWidgets.java`, `FlexWidgetProvider.java`, `scripts/build-android-icons.py` |
 | Tutorial interattivo | `src/ui/Tour.tsx` |
-| Passi | `FlexNativePlugin.java` (Recording API), `src/lib/steps.ts`, `src/lib/health.ts` (Health Connect), `src/screens/Steps.tsx` |
 | Cardio e sport | `src/lib/sports.ts` (discipline e calorie stimate), `src/screens/Activity.tsx` (sessioni e routine), `src/ui/KcalSheet.tsx` (calorie corrette a mano) |
 | Colori e temi | `src/lib/theme.ts`, `src/lib/systemTheme.ts`, `src/screens/Colors.tsx` |
 | Guida nell'app | `src/screens/Guide.tsx`, immagini in `public/guide/` |
@@ -70,7 +75,6 @@ npm run preview        # serve dist/
 - **Calorie degli allenamenti**: cardio e sport = MET della disciplina × peso × ore (corsa e camminata dalla velocità, se c'è la distanza); pesi = 5 MET × peso × ore. Un valore scritto a mano sostituisce la stima.
 - **Calorie disponibili**: obiettivo del giorno + calorie delle sessioni di quel giorno. I macronutrienti restano quelli dell'obiettivo.
 - **File esportati**: una sola copia temporanea in `cache/export/`, sostituita a ogni esportazione e cancellata all'avvio dopo un'ora.
-- **Sonno stimato**: la pausa più lunga nell'uso del telefono tra le 20 e le 16, che copra almeno 90 minuti tra mezzanotte e le 5, di 3–13 ore. Brevi controlli notturni non la interrompono. Non si leggono i nomi delle app usate.
 - **Dispendio reale**: calorie medie degli ultimi 28 giorni − andamento del peso × 7.700 kcal/kg; servono almeno 14 giorni di diario e 4 pesate su due settimane.
 - **Recupero muscolare**: ogni seduta lascia una fatica proporzionale alle serie (primario 1, secondari 0,5) che si esaurisce in 24–96 ore. Indicativo.
 
@@ -95,35 +99,10 @@ node scripts/build-pack.mjs --sample 300 --out public/packs
 # alimenti di base aggiunti a mano (scripts/data/base-it.txt), senza doppioni
 node scripts/add-base-foods.mjs [--dry]
 
-# icone alternative, scorciatoie e alias nel manifest (dopo aver cambiato src/lib/appIcon.ts)
-node scripts/build-icon-paths.mjs
-python scripts/build-android-icons.py
 ```
 
 L'app installa da sola il pacchetto incluso al primo avvio: lo decomprime, lo importa su OPFS e lo verifica
 con dimensione attesa, `PRAGMA quick_check` e versione prima di usarlo.
-
-## Android
-
-Requisiti: JDK 21 e Android SDK (Android Studio). Il progetto nativo è in `android/`.
-
-```bash
-npm run build && npx cap sync android
-npx cap open android                 # Android Studio → Run sul telefono o sull'emulatore
-# oppure da riga di comando:
-cd android && ./gradlew assembleDebug   # → app/build/outputs/apk/debug/app-debug.apk
-```
-
-Il percorso dell'SDK è in `android/local.properties`; `android.overridePathCheck=true` in
-`android/gradle.properties` serve perché il percorso del progetto contiene caratteri non ASCII.
-L'APK di debug compilato è anche in `Flex-1.0-debug.apk` (versione in `src/lib/version.ts`, `android/app/build.gradle` e `package.json`: aggiornarle insieme a ogni modifica).
-
-Il nome del pacchetto per Android resta `app.forma.fitness` (il primo nome dell'app): cambiarlo installerebbe una seconda app
-senza i dati. Il codice nativo è in `app.flex.fitness`.
-
-Configurato: tema nero, icone adattive a scelta (un `activity-alias` per combinazione), barre di sistema edge-to-edge,
-fotocamera, notifiche locali, Health Connect, passi (permesso Attività fisica), sonno stimato (accesso ai dati di utilizzo), biometria, widget, scorciatoie,
-schema `https://localhost` (necessario per OPFS).
 
 ## Animazioni degli esercizi (GIF)
 
@@ -136,7 +115,6 @@ con l'elenco degli id (es. `["0001","0002"]`): l'app le usa al posto dei fotogra
 
 Profilo → Importa / esporta CSV. Esporta diario, allenamenti e misure corporee per il periodo scelto (7–365 giorni, tutto o date a scelta).
 Importa Hevy, Strong, Samsung Health, diari alimentari (SnapCalorie e altre app) e misure; il formato è riconosciuto dalle intestazioni e, se non lo è, le colonne si associano a mano.
-Un CSV si può anche condividere con Flex da un'altra app o aprire dai file del telefono. Il formato di SnapCalorie non è documentato: il riconoscimento si basa sui nomi di colonna più comuni e non è stato provato su un file vero.
 
 ## Fonti e licenze
 

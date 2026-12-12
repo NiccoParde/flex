@@ -1,14 +1,13 @@
-import { ChevronRight, Flame, Footprints, HeartPulse, MapPin, Smartphone, Target, Trophy } from 'lucide-react'
+import { ChevronRight, Flame, Footprints, HeartPulse, MapPin, Target, Trophy } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useNav } from '../nav'
 import { currentWeight, useStore } from '../store'
 import { addDays, dayKey, dow, fmtN, fmtShort } from '../lib/calc'
-import { isNative, openAppSettings } from '../lib/flex'
-import { openHealthSettings } from '../lib/health'
-import { connectHealthSteps, enableSteps, stepsKcal, stepsKm, stepsOn, syncSteps, useStepsStatus } from '../lib/steps'
+import { isNative } from '../lib/flex'
+import { connectHealthSteps, stepsKcal, stepsKm, syncSteps, useStepsStatus } from '../lib/steps'
 import { tap } from '../lib/native'
 import { Chart } from '../ui/charts'
-import { Btn, Card, Header, NumField, Ring, Segmented, SectionTitle, Stepper, Tile } from '../ui/kit'
+import { Card, Header, NumField, Ring, Segmented, SectionTitle, Stepper, Tile } from '../ui/kit'
 import MedalsScreen, { MedalBadge, useMedals } from './Medals'
 
 const GREEN = '#2fd27a'
@@ -23,57 +22,19 @@ function useLiveSteps() {
 }
 
 /** invito ad attivare il conteggio (o spiegazione del perché non c'è) */
-function StepsPermission() {
-  const status = useStepsStatus((s) => s.status)
-  if (!isNative) return <div className="mt-2 text-[12px] text-dim">Il conteggio automatico funziona nell’app sul telefono.</div>
-  if (!status || stepsOn(status)) return null
-  if (!status.available) return <div className="mt-2 text-[12.5px] text-warn">Per il conteggio dei passi è necessario aggiornare Google Play services.</div>
-  return (
-    // il tocco sul pulsante non deve aprire anche il riquadro che lo contiene
-    <div onClick={(e) => e.stopPropagation()}>
-      <Btn
-        className="mt-3 w-full !h-10"
-        onClick={async () => {
-          tap()
-          const r = await enableSteps()
-          // se Android non mostra più la richiesta, si concede dalle impostazioni dell'app
-          if (r.permission !== 'granted') await openAppSettings()
-        }}
-      >
-        Attiva il conteggio passi
-      </Btn>
-    </div>
-  )
-}
-
-/** da dove arrivano i passi e, se non arrivano, perché */
 function StepsSources() {
-  const { status, error, hc } = useStepsStatus()
+  const { hc } = useStepsStatus()
   const [msg, setMsg] = useState('')
-  const phone = !isNative
-    ? 'Disponibile nell’app Android.'
-    : !status
-      ? 'Controllo in corso.'
-      : !status.available
-        ? 'Non disponibile: aggiornare Google Play services.'
-        : status.permission !== 'granted'
-          ? 'Da attivare con il permesso «Attività fisica».'
-          : error
-            ? error
-            : 'Attivo. Conta da quando è stato attivato, con il telefono addosso.'
   const health = !isNative
-    ? 'Disponibile nell’app Android.'
+    ? 'Disponibile nell’app iOS.'
     : hc === 'ok'
       ? 'Collegato. Legge i passi di orologi e altre app.'
-      : hc === 'denied'
-        ? 'Permesso «Passi» non concesso.'
-        : hc === 'error'
-          ? 'Lettura non riuscita.'
-          : 'Non collegato. Serve per i passi di orologi e altre app.'
-  const action = !isNative || hc === 'ok' ? null : hc === 'error' ? 'Apri' : 'Collega'
+      : hc === 'error'
+        ? 'Lettura non riuscita.'
+        : 'Non collegato. Serve per i passi di orologi e altre app.'
+  const action = !isNative || hc === 'ok' ? null : hc === 'error' ? 'Riprova' : 'Collega'
   const rows = [
-    { icon: Smartphone, color: '#4f8cff', label: 'Contapassi del telefono', sub: phone, action: null as string | null },
-    { icon: HeartPulse, color: '#ff5a5f', label: 'Health Connect', sub: health, action },
+    { icon: HeartPulse, color: '#ff5a5f', label: 'Salute', sub: health, action },
   ]
   return (
     <>
@@ -91,7 +52,6 @@ function StepsSources() {
                 onClick={async () => {
                   tap()
                   setMsg('')
-                  if (hc === 'error') return void openHealthSettings()
                   const res = await connectHealthSteps()
                   if (!res.ok) setMsg(res.msg)
                 }}
@@ -138,7 +98,6 @@ export function StepsCard() {
         </div>
         <ChevronRight size={18} className="text-dim" />
       </div>
-      <StepsPermission />
     </Card>
   )
 }
@@ -203,7 +162,6 @@ export default function StepsScreen() {
           ))}
         </div>
         <div className="mt-1.5 px-1 text-[11.5px] text-dim">Distanza e calorie sono stime da altezza e peso.</div>
-        <StepsPermission />
 
         <SectionTitle>Andamento</SectionTitle>
         <Card>
@@ -264,7 +222,7 @@ export default function StepsScreen() {
         <SectionTitle>Correggi oggi</SectionTitle>
         <NumField optional int value={steps[today] ?? null} onChange={(v) => setSteps(today, v)} suffix="passi" placeholder="0" />
         <div className="mt-2 px-1 text-[11.5px] leading-relaxed text-dim">
-          Il telefono conserva gli ultimi 10 giorni: Flex li salva a ogni apertura. Se arrivano da due origini, si tiene il valore più alto del giorno.
+          Flex importa i passi da Salute e conserva il valore più alto per ogni giorno.
         </div>
       </div>
     </div>

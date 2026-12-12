@@ -24,9 +24,5 @@ dist-ssr
 *.sw?
 
 # build e file locali
-*.apk
-*.aab
-*.keystore
-*.jks
 .env*
 .claude/

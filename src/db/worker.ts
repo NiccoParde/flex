@@ -1,7 +1,7 @@
 /// <reference lib="webworker" />
 /**
  * Worker SQLite (sqlite-wasm ufficiale).
- * - Persistenza su OPFS tramite il VFS "opfs-sahpool" (niente header COOP/COEP, funziona nel WebView Android).
+ * - Persistenza su OPFS tramite il VFS "opfs-sahpool" (niente header COOP/COEP).
  * - Fallback: database in memoria + salvataggio del database utente in IndexedDB.
  * Tre database: ref (seed in sola lettura), pack (prodotti OFF scaricati), main (dati utente).
  */

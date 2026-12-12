@@ -42,7 +42,7 @@ export default function Today() {
   const [manual, setManual] = useState(false)
   const [mv, setMv] = useState<number | null>(null)
 
-  // anello Attività: passi se ci sono (telefono, Health Connect o a mano), altrimenti minuti di allenamento
+  // anello Attività: passi se ci sono (Salute o a mano), altrimenti minuti di allenamento
   const steps = s.steps[today]
   const trainMin = Math.round(
     (s.workouts.filter((w) => dayKey(w.start) === today).reduce((a, w) => a + ((w.end ?? w.start) - w.start), 0) + (s.active && dayKey(s.active.start) === today ? activeMs(s.active) : 0)) / 60000,
@@ -390,7 +390,7 @@ export default function Today() {
       <StartWorkoutSheet open={chooser} onClose={() => setChooser(false)} />
       <Sheet open={manual} onClose={() => setManual(false)} title="Passi di oggi">
         <NumField autoFocus optional int value={mv} onChange={setMv} placeholder="0" suffix="passi" className="!h-16 [&_input]:!text-[28px]" />
-        <div className="mt-1 text-[12.5px] text-mute">Con Health Connect collegato nelle impostazioni, il dato si aggiorna automaticamente.</div>
+        <div className="mt-1 text-[12.5px] text-mute">Con Salute collegata nelle impostazioni, il dato si aggiorna automaticamente.</div>
         <Btn
           className="mt-4 w-full"
           onClick={() => {

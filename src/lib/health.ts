@@ -103,7 +103,7 @@ export async function syncHealth(days = 30): Promise<HealthSync> {
   } catch {
     /* permesso negato */
   }
-  out.body = [...byDay.values()]
+  out.body = [...byDay.values()].map(e => ({ ...e, fromHealth: { weight: e.weight, bf: e.bf } }))
 
   try {
     out.stepsByDay = await readHealthSteps(days)

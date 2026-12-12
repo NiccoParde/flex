@@ -235,6 +235,7 @@ export type SideKey = `${SideMeasure}_${'sx' | 'dx'}`
 export type PhotoStat = 'name' | 'date' | 'duration' | 'volume' | 'sets' | 'records' | 'exercises' | 'muscles'
 
 export interface BodyEntry {
+  fromHealth?: { weight?: number; bf?: number }
   id: string
   date: string
   weight?: number

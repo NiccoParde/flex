@@ -671,6 +671,10 @@ const mergeSameDay = (body: BodyEntry[], e: Omit<BodyEntry, 'id'>) => {
   return {
     ...prev,
     ...e,
+    fromHealth: {
+      weight: e.fromHealth?.weight ?? prev.fromHealth?.weight,
+      bf: e.fromHealth?.bf ?? prev.fromHealth?.bf,
+    },
     weight: e.weight ?? prev.weight,
     bf: e.bf ?? prev.bf,
     comp: { ...prev.comp, ...e.comp },

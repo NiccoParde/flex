@@ -19,6 +19,7 @@
 /* Begin PBXBuildFile section */
 		FEED00000000000000000014 = { isa = PBXBuildFile; fileRef = FEED00000000000000000013; };
 		FEED00000000000000000004 = { isa = PBXBuildFile; fileRef = FEED00000000000000000000; };
+		FEED00000000000000000016 = { isa = PBXBuildFile; fileRef = FEED00000000000000000015; };
 		FEED00000000000000000005 = { isa = PBXBuildFile; fileRef = FEED00000000000000000001; };
 		FEED00000000000000000006 = { isa = PBXBuildFile; fileRef = FEED00000000000000000002; };
 		FEED00000000000000000007 = { isa = PBXBuildFile; fileRef = FEED00000000000000000003; };
@@ -39,6 +40,7 @@
 /* Begin PBXFileReference section */
 		FEED00000000000000000013 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Live/Home.swift; sourceTree = "<group>"; };
 		FEED00000000000000000000 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlexNative.swift; sourceTree = "<group>"; };
+		FEED00000000000000000015 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HealthExport.swift; sourceTree = "<group>"; };
 		FEED00000000000000000001 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Shortcuts.swift; sourceTree = "<group>"; };
 		FEED00000000000000000002 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorkoutAttributes.swift; sourceTree = "<group>"; };
 		FEED00000000000000000003 = { isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Live/WorkoutLive.swift; sourceTree = "<group>"; };
@@ -92,6 +94,7 @@
 			children = (
 				9575E846302683BC004C1ED7 /* CapacitorView.swift */,
 				FEED00000000000000000000,
+				FEED00000000000000000015,
 				FEED00000000000000000001,
 				FEED00000000000000000002,
 				9575E844302683A6004C1ED7 /* App.swift */,
@@ -194,6 +197,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				FEED00000000000000000004,
+				FEED00000000000000000016,
 				FEED00000000000000000005,
 				FEED00000000000000000006,
 				9575E845302683A8004C1ED7 /* App.swift in Sources */,

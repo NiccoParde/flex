@@ -8,6 +8,7 @@ final class FlexController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(FlexNative())
+        bridge?.registerPluginInstance(HealthExport())
     }
 }
 

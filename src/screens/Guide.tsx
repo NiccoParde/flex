@@ -173,6 +173,7 @@ const PARTS: Part[] = [
     color: '#ffd60a',
     points: [
       'In Impostazioni si scelgono gli avvisi: recupero, pasti, acqua, pesata, allenamento, obiettivi e riepiloghi.',
+      'Scrivi su Salute permette di esportare i valori selezionati per un giorno. Le cancellazioni restano separate.',
       'Salute importa peso, massa grassa, passi e sonno da altre app.',
     ],
   },

@@ -1,3 +1,4 @@
+import HealthExport from './HealthExport'
 import { isIOS } from '../lib/flex'
 import { Award, Bell, BookOpen, BellRing, CalendarCheck, ChevronRight, Database, Download, Droplets, FileJson, FileSpreadsheet, HeartPulse, Info, LayoutGrid, Palette, Scale, GraduationCap, ShieldCheck, Music, Heart, FileText, CalendarRange, CalendarDays, Share2, Timer, Trash2, Upload, Utensils, Vibrate, Volume2, Dumbbell, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
@@ -428,7 +429,7 @@ export default function Settings() {
             {hv?.ok && s.health && (
               <>
                 <Btn className="!h-10 flex-1" disabled={busy} onClick={sync}>
-                  Sincronizza
+                  Importa
                 </Btn>
                 <span className="flex-1 text-xs text-mute">Gestisci i permessi in Salute → Profilo → App → Flex</span>
               </>
@@ -441,6 +442,7 @@ export default function Settings() {
               </>
             )}
           </div>
+          {isIOS && hv?.ok && <HealthExport />}
           {hmsg && <div className="pb-2 text-[12.5px] text-warn">{hmsg}</div>}
         </Card>
 

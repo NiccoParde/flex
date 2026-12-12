@@ -72,4 +72,4 @@ Registra un pasto e verifica i valori. Con il blocco privacy attivo, Flex rimuov
 5. Con Siri in italiano prova “Apri allenamento in Flex”, “Aggiungi un pasto in Flex” e “Registra il peso in Flex”, sia ad app chiusa sia già aperta. I comandi aprono la schermata corrispondente. Il salvataggio resta manuale. Ripeti da Comandi Rapidi.
 6. In Salute concedi solo i permessi desiderati. Controlla la sincronizzazione e verifica che una seconda importazione non duplichi le voci. Prova la scansione di un codice a barre e il promemoria di fine recupero.
 
-Il blocco PIN protegge l’accesso all’interfaccia. Non cifra il database e non blocca gli screenshot. La connessione a Salute è in sola lettura.
+Il blocco PIN protegge l’accesso all’interfaccia. Non cifra il database e non blocca gli screenshot. Per esportare apri Impostazioni → Salute → Scrivi su Salute, seleziona giorno e valori e conferma. Per il sonno inserisci anche l’ora di risveglio. Verifica in Salute che il reinvio aggiorni la stessa voce. Controlla che la rimozione dei permessi impedisca altri invii. I passi restano in sola lettura.

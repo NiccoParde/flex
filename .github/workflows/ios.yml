@@ -1,0 +1,33 @@
+name: Flex iOS
+on:
+  push:
+    branches: [feature/ios]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  simulator:
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run ios:sync
+      - name: Build Flex and Live Activity
+        run: |
+          xcodebuild -version
+          xcodebuild -project ios/App/App.xcodeproj -scheme App \
+            -configuration Debug -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGNING_ALLOWED=NO build
+          test -d build/Build/Products/Debug-iphonesimulator/App.app/PlugIns/FlexLive.appex
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Flex-Simulator
+          path: build/Build/Products/Debug-iphonesimulator/App.app
+          retention-days: 7

@@ -5,7 +5,7 @@
 import { Capacitor } from '@capacitor/core'
 import { Health, type HealthDataType } from '@capgo/capacitor-health'
 import { dayKey, uid } from './calc'
-import { openStore } from './flex'
+import { isIOS, openStore } from './flex'
 import { markHealthRead } from './healthWrite'
 import type { BodyEntry } from './types'
 
@@ -36,7 +36,7 @@ export async function healthAvailable(): Promise<HealthAvail> {
   try {
     const r = await Health.isAvailable()
     if (r.available) return { ok: true }
-    return { ok: false, store: true, reason: (r.reason && IT_REASON[r.reason]) || r.reason || 'Health Connect non disponibile su questo dispositivo' }
+    return { ok: false, store: !isIOS, reason: (r.reason && IT_REASON[r.reason]) || r.reason || 'Health Connect non disponibile su questo dispositivo' }
   } catch (e) {
     return { ok: false, reason: e instanceof Error ? e.message : 'Health Connect non disponibile' }
   }
@@ -51,6 +51,7 @@ export async function connectHealth(): Promise<{ ok: boolean; msg: string }> {
   if (!a.ok) return { ok: false, msg: a.reason ?? 'Health Connect non disponibile' }
   try {
     const r = await Health.requestAuthorization({ read: READ })
+    if (isIOS) return { ok: true, msg: "Verifica i dati condivisi nell’app Salute" }
     if (r.readAuthorized.length > 0) return { ok: true, msg: 'Health Connect collegato' }
     return { ok: false, msg: 'Nessun permesso concesso: riprova e attiva i dati nella schermata di Health Connect' }
   } catch (e) {

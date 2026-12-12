@@ -4,6 +4,7 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
+    "ios:sync": "npm run build && cap sync ios",
     "dev": "vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
@@ -35,6 +36,7 @@
   "devDependencies": {
     "@capacitor/android": "^9.1.0",
     "@capacitor/cli": "^9.1.0",
+    "@capacitor/ios": "^9.1.0",
     "@tailwindcss/vite": "^4.3.5",
     "@types/node": "^26.6.6",
     "@types/react": "^19.3.0",

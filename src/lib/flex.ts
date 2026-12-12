@@ -4,6 +4,7 @@
  */
 import { Capacitor, registerPlugin } from '@capacitor/core'
 
+export const isIOS = Capacitor.getPlatform() === 'ios'
 export const isNative = Capacitor.isNativePlatform()
 
 export interface WidgetData {
@@ -38,6 +39,7 @@ export interface StepsStatus {
 }
 
 interface FlexNativePlugin {
+  workout(data: LiveState): Promise<void>
   isInCall(): Promise<{ inCall: boolean }>
   setWidgetData(d: WidgetData): Promise<void>
   pinWidget(o: { name: WidgetName }): Promise<{ ok: boolean }>
@@ -62,7 +64,15 @@ interface FlexNativePlugin {
   addListener(event: 'systemTheme', fn: (d: { dark: boolean }) => void): Promise<{ remove: () => Promise<void> }>
 }
 
-const Plugin = isNative ? registerPlugin<FlexNativePlugin>('FlexNative') : null
+const Native = isNative ? registerPlugin<FlexNativePlugin>('FlexNative') : null
+
+const Plugin = isIOS ? null : Native
+
+type LiveState = { session: string; start: number; pausedAt?: number; sets: number } | { session?: never }
+let queue = Promise.resolve()
+export function updateLiveActivity(data: LiveState) {
+  queue = queue.then(() => Native?.workout(data)).catch((error) => console.warn('Flex Live', error))
+}
 
 /** dice subito se il telefono è in tema scuro e poi a ogni cambio; restituisce come smettere */
 export function onSystemTheme(fn: (dark: boolean) => void): () => void {
@@ -79,8 +89,8 @@ export const setWidgetData = (d: WidgetData) => Plugin?.setWidgetData(d).catch((
 export const pinWidget = async (name: WidgetName) => (Plugin ? (await Plugin.pinWidget({ name }).catch(() => ({ ok: false }))).ok : false)
 /** icona nel launcher (es. "braccio_nero"): Android la cambia quando si esce dall'app */
 export const setAppIcon = (name: string) => Plugin?.setIcon({ name }).catch(() => {})
-export const biometricAvailable = async () => (Plugin ? (await Plugin.biometricAvailable().catch(() => ({ ok: false }))).ok : false)
-export const biometricAuth = async () => (Plugin ? (await Plugin.biometricAuth().catch(() => ({ ok: false }))).ok : false)
+export const biometricAvailable = async () => (Native ? (await Native.biometricAvailable().catch(() => ({ ok: false }))).ok : false)
+export const biometricAuth = async () => (Native ? (await Native.biometricAuth().catch(() => ({ ok: false }))).ok : false)
 /** impedisce schermate e anteprima nelle app recenti */
 export const setSecure = (on: boolean) => Plugin?.setSecure({ on }).catch(() => {})
 /** livello delle notifiche Android per un volume tra 0 e 1 (Android non ha un volume per app) */
@@ -91,7 +101,7 @@ export const setNotifLevel = async (level: number) => {
 }
 export const previewNotifSound = (level: number) => void Plugin?.previewNotifSound({ level }).catch(() => {})
 export const openNotificationSettings = async () => {
-  if (Plugin) await Plugin.openNotificationSettings().catch(() => {})
+  if (Native) await Native.openNotificationSettings().catch(() => {})
 }
 /** false se Android nega gli allarmi precisi (i promemoria possono arrivare in ritardo) */
 export const canExactAlarms = async () => (Plugin ? (await Plugin.canExactAlarms().catch(() => ({ ok: true }))).ok : true)
@@ -131,5 +141,5 @@ export async function phoneSessions(days: number): Promise<{ sessions: [number, 
 
 /** scheda di Flex nelle impostazioni di Android (per concedere un permesso negato) */
 export const openAppSettings = async () => {
-  if (Plugin) await Plugin.openAppSettings().catch(() => {})
+  if (Native) await Native.openAppSettings().catch(() => {})
 }

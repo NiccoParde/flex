@@ -14,7 +14,7 @@ import { App as CapApp } from '@capacitor/app'
 import { channels, clearWorkout, notifStatus, notifyMedal, onNotifReady, onSummaryTap, requestNotif, setNotifVolume, showWorkout, syncReminders } from './lib/notify'
 import { notifLevel } from './lib/flex'
 import { useRestAlerts } from './lib/restTimer'
-import { isInCall, isNative, setWidgetData } from './lib/flex'
+import { isIOS, updateLiveActivity, isInCall, isNative, setWidgetData } from './lib/flex'
 import { computeMedals } from './lib/medals'
 import { healthAvailable, syncHealth } from './lib/health'
 import { pushHealth } from './lib/healthWrite'
@@ -303,13 +303,23 @@ function useGlobalSettings() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, hydrated, permTick])
 
+  const privacy = useStore((s) => s.lock.on)
   // notifica fissa durante l'allenamento
   const doneSets = active ? active.exercises.reduce((a, e) => a + e.sets.filter((s) => s.done).length, 0) : 0
   useEffect(() => {
+    if (isIOS) {
+      if (hydrated) updateLiveActivity(active && notif.workout && !privacy ? {
+        session: active.id,
+        start: active.start + (active.pausedMs ?? 0),
+        pausedAt: active.pausedAt ?? undefined,
+        sets: doneSets,
+      } : {})
+      return
+    }
     if (active && notif.workout) void showWorkout(active.name, active.start, doneSets, active.exercises.length, !!active.pausedAt)
     else void clearWorkout()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active?.id, active?.name, active?.exercises.length, doneSets, notif.workout, !!active?.pausedAt, permTick])
+  }, [active?.id, active?.name, active?.exercises.length, doneSets, notif.workout, active?.pausedAt, active?.pausedMs, active?.start, privacy, hydrated, permTick])
 }
 
 /** pausa automatica durante una telefonata (solo Android): riparte da sola a fine chiamata */

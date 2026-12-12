@@ -2,7 +2,7 @@
 import { Fingerprint, KeyRound, ShieldCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useStore } from '../store'
-import { biometricAuth, biometricAvailable } from '../lib/flex'
+import { isIOS, biometricAuth, biometricAvailable } from '../lib/flex'
 import { hashPin, newSalt, PIN_MAX, PIN_MIN } from '../lib/lock'
 import { success, thud } from '../lib/native'
 import { Card, Header, Segmented, Sheet, Tile, Toggle } from '../ui/kit'
@@ -80,12 +80,12 @@ export default function Privacy() {
               <div className="flex items-center gap-3 border-t border-line py-2">
                 <Tile icon={Fingerprint} color="#4f8cff" size={30} />
                 <div className="min-w-0 flex-1">
-                  <div className="text-[15px] font-medium">Impronta o volto</div>
+                  <div className="text-[15px] font-medium">{isIOS ? "Face ID o Touch ID" : "Impronta o volto"}</div>
                   <div className="text-[12.5px] leading-snug text-mute">{canBio ? 'Con il PIN come alternativa' : 'Non disponibile su questo dispositivo'}</div>
                 </div>
                 <Toggle
                   on={lock.bio && canBio}
-                  label="Impronta o volto"
+                  label={isIOS ? "Face ID o Touch ID" : "Impronta o volto"}
                   onChange={async (v) => {
                     // si attiva solo dopo una prova riuscita
                     if (!v) setLock({ bio: false })
@@ -114,7 +114,7 @@ export default function Privacy() {
           )}
         </Card>
         <div className="mt-3 px-1 text-[12.5px] leading-relaxed text-mute">
-          Con il blocco attivo sono disabilitate le schermate, l’anteprima nelle app recenti e i numeri nei widget. Il blocco non cifra i dati: se dimentichi il PIN occorre cancellare i dati dell’app dalle impostazioni di Android, quindi conserva un backup.
+          {isIOS ? "Il blocco sospende le attività in tempo reale. I dati non sono cifrati dal PIN e gli screenshot restano possibili. Conserva un backup." : "Con il blocco attivo sono disabilitate le schermate, l’anteprima nelle app recenti e i numeri nei widget. Il blocco non cifra i dati: se dimentichi il PIN occorre cancellare i dati dell’app dalle impostazioni di Android, quindi conserva un backup."}
         </div>
       </div>
 

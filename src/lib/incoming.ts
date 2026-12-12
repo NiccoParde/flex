@@ -17,7 +17,7 @@ interface FlexIncomingPlugin {
 }
 
 // il plugin si usa direttamente: restituirlo da una funzione async blocca l'attesa per sempre
-const plugin = Capacitor.isNativePlatform() ? registerPlugin<FlexIncomingPlugin>('FlexIncoming') : null
+const plugin = Capacitor.getPlatform() === 'android' ? registerPlugin<FlexIncomingPlugin>('FlexIncoming') : null
 
 const valid = (f: Partial<IncomingFile> | undefined): f is IncomingFile => !!f && (typeof f.text === 'string' || typeof f.error === 'string')
 

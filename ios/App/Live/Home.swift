@@ -5,11 +5,11 @@ import WidgetKit
 struct FlexWidgets: WidgetBundle {
     var body: some Widget {
         WorkoutLive()
-        HomeWidget(kind: "day", title: "Giornata", detail: "Calorie, passi, acqua e allenamenti.")
-        HomeWidget(kind: "kcal", title: "Calorie", detail: "Quanto resta del tuo obiettivo.")
-        HomeWidget(kind: "steps", title: "Passi", detail: "I passi di oggi rispetto al traguardo.")
-        HomeWidget(kind: "macro", title: "Macronutrienti", detail: "Proteine, carboidrati e grassi.")
-        HomeWidget(kind: "actions", title: "Azioni rapide", detail: "Apri pasto, allenamento o peso.")
+        DayWidget()
+        KcalWidget()
+        StepsWidget()
+        MacroWidget()
+        ActionsWidget()
     }
 }
 
@@ -40,10 +40,43 @@ private struct Provider: TimelineProvider {
     }
 }
 
-private struct HomeWidget: Widget {
-    let kind: String
-    let title: String
-    let detail: String
+private struct DayWidget: HomeWidget {
+    let kind = "day"
+    let title = "Giornata"
+    let detail = "Calorie, passi, acqua e allenamenti."
+}
+
+private struct KcalWidget: HomeWidget {
+    let kind = "kcal"
+    let title = "Calorie"
+    let detail = "Quanto resta del tuo obiettivo."
+}
+
+private struct StepsWidget: HomeWidget {
+    let kind = "steps"
+    let title = "Passi"
+    let detail = "I passi di oggi rispetto al traguardo."
+}
+
+private struct MacroWidget: HomeWidget {
+    let kind = "macro"
+    let title = "Macronutrienti"
+    let detail = "Proteine, carboidrati e grassi."
+}
+
+private struct ActionsWidget: HomeWidget {
+    let kind = "actions"
+    let title = "Azioni rapide"
+    let detail = "Apri pasto, allenamento o peso."
+}
+
+private protocol HomeWidget: Widget {
+    var kind: String { get }
+    var title: String { get }
+    var detail: String { get }
+}
+
+extension HomeWidget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "Flex." + kind, provider: Provider()) { entry in
             Panel(kind: kind, values: entry.values)

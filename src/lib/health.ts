@@ -12,8 +12,9 @@ import type { BodyEntry } from './types'
 export const HC_PACKAGE = 'com.google.android.apps.healthdata'
 
 const native = Capacitor.isNativePlatform()
+const iosSource = 'app.forma.fitness'
 /** ciò che Flex stesso ha scritto non va riletto come dato di un'altra app */
-const mine = (s: { sourceId?: string }) => s.sourceId === 'app.forma.fitness'
+const mine = (s: { sourceId?: string }) => s.sourceId === (isIOS ? iosSource : 'app.forma.fitness')
 const READ: HealthDataType[] = ['weight', 'bodyFat', 'steps', 'sleep']
 
 // il plugin si usa direttamente: restituirlo da una funzione async blocca l'attesa per sempre (vedi notify.ts)

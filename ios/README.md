@@ -1,20 +1,67 @@
-# Flex per iPhone
+# Flex per iPhone · da zero alla prima prova
 
-Il progetto usa l’interfaccia React e il database di Flex con Capacitor 9. Il target App richiede iOS 17 o successivo. FlexLive è l’estensione WidgetKit per l’allenamento.
+**Ti servono un Mac con Xcode e Node.js 24, un iPhone con iOS 17 o successivo e un Apple Account.** Per provare l’interfaccia puoi cominciare dal simulatore senza collegare un telefono. Su Windows puoi consultare i risultati in [GitHub Actions](https://github.com/iBaggia/flex_IOS/actions), ma per questi passaggi serve macOS.
 
-## Compilazione
+## 1. Apri il progetto sul Mac
 
-Su macOS con Xcode e Node 24, dalla radice del repository esegui
+1. Installa Xcode dal Mac App Store. Aprilo, accetta le condizioni e installa i componenti richiesti. Se manca il simulatore iPhone, scarica un runtime iOS da Xcode → Settings → Components.
+2. Installa [Node.js](https://nodejs.org/) 24 con npm. Apri Terminale sul Mac e verifica con `node -v`.
+3. Alla prima installazione copia questi comandi in Terminale, uno alla volta.
 
 ```sh
+git clone --branch feature/ios --single-branch https://github.com/iBaggia/flex_IOS.git
+cd flex_IOS
 npm ci
 npm run ios:sync
 open ios/App/App.xcodeproj
 ```
 
-Scegli lo schema App. Per un iPhone fisico seleziona il team di firma per App e FlexLive. Gli identificativi iniziali sono `app.forma.fitness` e `app.forma.fitness.live`. Se li cambi, mantieni il prefisso comune e aggiorna anche il controllo della sorgente in src/lib/health.ts per evitare doppie importazioni. Abilita HealthKit per App.
+Se hai già scaricato il ramo sul Mac, apri Terminale nella cartella che contiene package.json e parti da `npm ci`. Attendi la risoluzione dei pacchetti Swift in Xcode.
 
-Il workflow Flex iOS compila per simulatore senza firma e controlla che App contenga FlexLive. L’artefatto per simulatore non si installa su un iPhone fisico.
+## 2. Prova il simulatore
+
+Nella barra in alto scegli lo schema **App**, poi un simulatore iPhone recente. Premi **⌘R** oppure il triangolo ▶. Completa la configurazione iniziale con dati di prova. Per chiudere l’esecuzione usa **⌘.**. Se modifichi React, ripeti `npm run ios:sync` prima di premere di nuovo ⌘R.
+
+Per provare Face ID nel simulatore, seleziona Features → Face ID → Enrolled. Attiva il blocco con PIN in Flex e poi la biometria. Alla richiesta usa Matching Face o Non-matching Face. Questo test non sostituisce la verifica sul telefono.
+
+## 3. Firma per il tuo iPhone
+
+Con un [Apple Account gratuito](https://developer.apple.com/help/account/basics/about-your-developer-account) il Personal Team richiede una nuova installazione dopo 7 giorni e ha capacità limitate. Per la prova completa con App Groups e HealthKit usa un team Apple Developer Program abilitato. Se il Personal Team rifiuta una capacità, puoi continuare dal simulatore. Non occorre caricare nulla su App Store Connect per provare con Xcode.
+
+1. In Xcode → Settings → Apple Accounts aggiungi il tuo Apple Account. Chiudi il progetto prima di personalizzare gli identificativi.
+2. In Terminale, nella cartella flex_IOS, scegli un identificativo unico. Sostituisci 1234 nell’esempio con cifre tue. Lo script aggiorna localmente entrambi i target, il gruppo e il filtro dei dati di Salute. Conserva lo stesso identificativo per le installazioni successive. Non pubblicare le personalizzazioni nella fork.
+
+```sh
+node scripts/ios-signing.mjs it.ibaggia.flex1234
+npm run ios:sync
+open ios/App/App.xcodeproj
+```
+
+3. Nella colonna sinistra seleziona il progetto blu **App**. Sotto TARGETS, apri **App → Signing & Capabilities**. Attiva **Automatically manage signing** e scegli il tuo **Team**. Se compare Set Up Signing, segui la procedura. Ripeti per **FlexLive** con lo stesso team.
+4. Verifica questa tabella usando il numero scelto al punto 2.
+
+| Target | Bundle Identifier | Capacità |
+| --- | --- | --- |
+| App | it.ibaggia.flex1234 | HealthKit e App Groups |
+| FlexLive | it.ibaggia.flex1234.live | App Groups |
+
+5. In **App Groups** seleziona **group.it.ibaggia.flex1234** su entrambi i target. Se manca, usa **+ Capability → App Groups**, poi il pulsante + nella sezione per registrarlo sul primo target e aggiorna la lista sul secondo. Deve essere lo stesso gruppo. [Guida Apple sui gruppi](https://developer.apple.com/documentation/xcode/configuring-app-groups).
+6. Collega l’iPhone al Mac con un cavo dati, sbloccalo e conferma l’abbinamento. Se richiesto, attiva **Impostazioni → Privacy e sicurezza → Modalità sviluppatore**, riavvia e conferma sul telefono. La voce può comparire solo dopo l’abbinamento con Xcode. [Guida Apple alla modalità sviluppatore](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device).
+7. Nella barra di Xcode seleziona **App** e il nome del tuo iPhone. Se compare Register Device, conferma. Premi **⌘R**. Xcode prepara il certificato di sviluppo, genera i profili e installa Flex. Se iOS richiede di autorizzare lo sviluppatore, verifica il tuo account in Impostazioni → Generali → VPN e gestione dispositivo. [Istruzioni Apple per la firma automatica](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices).
+
+## 4. Aggiungi i widget
+
+Apri Flex almeno una volta. Tieni premuto su uno spazio vuoto della Home, scegli Modifica → Aggiungi widget (su iOS 17 usa +), cerca Flex e scorri tra Giornata, Calorie, Passi, Macronutrienti e Azioni rapide. Seleziona Aggiungi widget. Tocca le tre azioni per provare i collegamenti.
+
+Registra un pasto e verifica i valori. Con il blocco privacy attivo, Flex rimuove i valori condivisi e richiede un aggiornamento. iOS può conservare l’ultima immagine fino al prossimo aggiornamento. Se vuoi evitare questa esposizione, rimuovi i widget numerici prima di attivare il blocco. Dopo mezzanotte riapri Flex per aggiornare i dati.
+
+## Se qualcosa non funziona
+
+- **Bundle identifier unavailable** — Ripeti il punto 3 con un suffisso diverso, prima di registrare dati personali.
+- **No profiles found** — Controlla il team, la firma automatica e le capacità su entrambi i target.
+- **Apri Flex resta visibile** — Controlla il blocco privacy, il gruppo condiviso e la data. Apri Flex, modifica un dato e attendi l’aggiornamento di iOS.
+- **Schermata vuota** — Verifica che il comando ios:sync sia riuscito e che il progetto aperto sia App.xcodeproj.
+- **Errore di compilazione** — Premi ⌘5 e leggi il primo errore rosso.
 
 ## Verifica su dispositivo
 
@@ -25,4 +72,4 @@ Il workflow Flex iOS compila per simulatore senza firma e controlla che App cont
 5. Con Siri in italiano prova “Apri allenamento in Flex”, “Aggiungi un pasto in Flex” e “Registra il peso in Flex”, sia ad app chiusa sia già aperta. I comandi aprono la schermata corrispondente. Il salvataggio resta manuale. Ripeti da Comandi Rapidi.
 6. In Salute concedi solo i permessi desiderati. Controlla la sincronizzazione e verifica che una seconda importazione non duplichi le voci. Prova la scansione di un codice a barre e il promemoria di fine recupero.
 
-Il blocco PIN protegge l’accesso all’interfaccia. Non cifra il database e non blocca gli screenshot. Widget Home Android, icone alternative e pausa automatica per chiamate non sono inclusi nella versione iOS.
+Il blocco PIN protegge l’accesso all’interfaccia. Non cifra il database e non blocca gli screenshot. Le icone alternative e la pausa automatica per chiamate restano specifiche di Android.

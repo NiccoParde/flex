@@ -14,7 +14,7 @@ struct WorkoutAttributes: ActivityAttributes {
 enum WidgetStore {
     static let key = "home.v1"
     static var defaults: UserDefaults? {
-        let suite = "group.app.forma.fitness"
+        let suite = "group.app.forma.fitness6589"
         guard FileManager.default.containerURL(forSecurityApplicationGroupIdentifier: suite) != nil else { return nil }
         return UserDefaults(suiteName: suite)
     }

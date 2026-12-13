@@ -8,7 +8,7 @@ import type { BodyEntry } from './types'
 
 
 const native = Capacitor.isNativePlatform()
-const iosSource = 'app.forma.fitness'
+const iosSource = 'app.forma.fitness6589'
 /** ciò che Flex stesso ha scritto non va riletto come dato di un'altra app */
 const mine = (s: { sourceId?: string }) => s.sourceId === iosSource
 const READ: HealthDataType[] = ['weight', 'bodyFat', 'steps', 'sleep']

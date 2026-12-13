@@ -4,6 +4,6 @@
 <dict>
     <key>com.apple.developer.healthkit</key><true/>
     <key>com.apple.security.application-groups</key>
-    <array><string>group.app.forma.fitness</string></array>
+    <array><string>group.app.forma.fitness6589</string></array>
 </dict>
 </plist>

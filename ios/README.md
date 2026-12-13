@@ -28,11 +28,11 @@ Per provare Face ID nel simulatore, seleziona Features → Face ID → Enrolled.
 
 Con un [Apple Account gratuito](https://developer.apple.com/help/account/basics/about-your-developer-account) il Personal Team richiede una nuova installazione dopo 7 giorni e ha capacità limitate. Per la prova completa con App Groups e HealthKit usa un team Apple Developer Program abilitato. Se il Personal Team rifiuta una capacità, puoi continuare dal simulatore. Non occorre caricare nulla su App Store Connect per provare con Xcode.
 
-1. In Xcode → Settings → Apple Accounts aggiungi il tuo Apple Account. Chiudi il progetto prima di personalizzare gli identificativi.
-2. In Terminale, nella cartella flex_IOS, scegli un identificativo unico. Sostituisci 1234 nell’esempio con cifre tue. Lo script aggiorna localmente entrambi i target, il gruppo e il filtro dei dati di Salute. Conserva lo stesso identificativo per le installazioni successive. Non pubblicare le personalizzazioni nella fork.
+1. In Xcode → Settings → Apple Accounts aggiungi il tuo Apple Account. Per il tuo account usa l’identificativo `app.forma.fitness6589`. Il gruppo condiviso è `group.app.forma.fitness6589`.
+2. In Terminale, nella cartella flex_IOS, esegui lo script per applicare questi identificativi a entrambi i target, al gruppo e al filtro delle misure di Salute. I bundle ID aggiornati sono `app.forma.fitness6589` e `app.forma.fitness6589.live`.
 
 ```sh
-node scripts/ios-signing.mjs it.ibaggia.flex1234
+node scripts/ios-signing.mjs app.forma.fitness6589
 npm run ios:sync
 open ios/App/App.xcodeproj
 ```
@@ -42,10 +42,10 @@ open ios/App/App.xcodeproj
 
 | Target | Bundle Identifier | Capacità |
 | --- | --- | --- |
-| App | it.ibaggia.flex1234 | HealthKit e App Groups |
-| FlexLive | it.ibaggia.flex1234.live | App Groups |
+| App | app.forma.fitness6589 | HealthKit e App Groups |
+| FlexLive | app.forma.fitness6589.live | App Groups |
 
-5. In **App Groups** seleziona **group.it.ibaggia.flex1234** su entrambi i target. Se manca, usa **+ Capability → App Groups**, poi il pulsante + nella sezione per registrarlo sul primo target e aggiorna la lista sul secondo. Deve essere lo stesso gruppo. [Guida Apple sui gruppi](https://developer.apple.com/documentation/xcode/configuring-app-groups).
+5. In **App Groups** seleziona **group.app.forma.fitness6589** su entrambi i target. Se manca, usa **+ Capability → App Groups**, poi il pulsante + nella sezione per registrarlo sul primo target e aggiorna la lista sul secondo. Deve essere lo stesso gruppo. [Guida Apple sui gruppi](https://developer.apple.com/documentation/xcode/configuring-app-groups).
 6. Collega l’iPhone al Mac con un cavo dati, sbloccalo e conferma l’abbinamento. Se richiesto, attiva **Impostazioni → Privacy e sicurezza → Modalità sviluppatore**, riavvia e conferma sul telefono. La voce può comparire solo dopo l’abbinamento con Xcode. [Guida Apple alla modalità sviluppatore](https://developer.apple.com/documentation/xcode/enabling-developer-mode-on-a-device).
 7. Nella barra di Xcode seleziona **App** e il nome del tuo iPhone. Se compare Register Device, conferma. Premi **⌘R**. Xcode prepara il certificato di sviluppo, genera i profili e installa Flex. Se iOS richiede di autorizzare lo sviluppatore, verifica il tuo account in Impostazioni → Generali → VPN e gestione dispositivo. [Istruzioni Apple per la firma automatica](https://developer.apple.com/documentation/xcode/running-your-app-on-simulated-or-physical-devices).
 

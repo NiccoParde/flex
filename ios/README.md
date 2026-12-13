@@ -76,7 +76,9 @@ Il blocco PIN protegge l’accesso all’interfaccia. Non cifra il database e no
 
 ## Come usare Apple Salute
 
-Apri Profilo → Impostazioni → Salute in Flex. Con **Collega** puoi consentire la lettura di peso, massa grassa, passi e sonno. Con **Importa** aggiorni i dati degli ultimi 30 giorni.
+Apri **Garmin Connect → Altro → Impostazioni → App connesse → Apple Salute** e autorizza la condivisione degli allenamenti. Poi apri **Profilo → Impostazioni → Salute** in Flex. Con **Collega** consenti anche la lettura degli allenamenti. Tocca **Importa** dopo una sincronizzazione dell’orologio con Garmin Connect. Flex importa gli allenamenti Garmin presenti in Apple Salute, insieme ai dati sanitari degli ultimi 30 giorni. L’importazione degli allenamenti richiede il permesso dedicato in Salute.
+
+Le attività Garmin già presenti in Salute vengono cercate nello storico, fino a 1000 sessioni. Per vedere una nuova attività, Garmin Connect deve prima sincronizzarla in Salute e Flex deve essere aperta e sincronizzata. La ricezione immediata con Flex chiusa non è attualmente disponibile.
 
 La scrittura richiede un consenso separato. Tocca **Scrivi su Salute**, seleziona il giorno e i valori e conferma con **Invia a Salute**. Al primo invio scegli anche le autorizzazioni nel pannello di iOS. Per il sonno inserisci anche l’ora di risveglio. Verifica in Salute che il reinvio aggiorni la stessa voce. Controlla che la rimozione dei permessi impedisca altri invii. I passi restano in sola lettura.
 

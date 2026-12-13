@@ -32,7 +32,7 @@ interface FlexNativePlugin {
   workout(data: LiveState): Promise<void>
   setWidgetData(data: WidgetData): Promise<void>
   biometricAvailable(): Promise<{ ok: boolean }>
-  biometricAuth(): Promise<{ ok: boolean }>
+  biometricAuth(): Promise<{ ok: boolean; cancelled?: boolean }>
   openNotificationSettings(): Promise<void>
 }
 
@@ -46,5 +46,5 @@ export function updateLiveActivity(data: LiveState) {
 
 export const setWidgetData = (d: WidgetData) => Native?.setWidgetData(d).catch(() => {})
 export const biometricAvailable = async () => (Native ? (await Native.biometricAvailable().catch(() => ({ ok: false }))).ok : false)
-export const biometricAuth = async () => (Native ? (await Native.biometricAuth().catch(() => ({ ok: false }))).ok : false)
+export const biometricAuth = async () => Native ? Native.biometricAuth().catch(() => ({ ok: false })) : { ok: false }
 export const openNotificationSettings = () => Native?.openNotificationSettings().catch(() => {})

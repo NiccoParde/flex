@@ -11,7 +11,7 @@ const native = Capacitor.isNativePlatform()
 const iosSource = 'app.forma.fitness6589'
 /** ciò che Flex stesso ha scritto non va riletto come dato di un'altra app */
 const mine = (s: { sourceId?: string }) => s.sourceId === iosSource
-const READ: HealthDataType[] = ['weight', 'bodyFat', 'steps', 'sleep']
+const READ: HealthDataType[] = ['weight', 'bodyFat', 'steps', 'sleep', 'workouts']
 
 // il plugin si usa direttamente: restituirlo da una funzione async blocca l'attesa per sempre (vedi notify.ts)
 
@@ -45,6 +45,7 @@ export async function connectHealth(): Promise<{ ok: boolean; msg: string }> {
 
 export interface HealthSync {
   body: BodyEntry[]
+  garminWorkouts: import('./types').Workout[]
   stepsAvg?: number
   sleepAvg?: number
   weights: number
@@ -74,7 +75,34 @@ export async function syncHealth(days = 30): Promise<HealthSync> {
   const end = new Date()
   const start = new Date(Date.now() - days * 86_400_000)
   const opt = { startDate: start.toISOString(), endDate: end.toISOString() }
-  const out: HealthSync = { body: [], weights: 0, stepsByDay: {}, sleepByDay: {} }
+  const out: HealthSync = { body: [], garminWorkouts: [], weights: 0, stepsByDay: {}, sleepByDay: {} }
+
+  try {
+    const imported = await h.queryWorkouts({ startDate: '2000-01-01T00:00:00.000Z', endDate: end.toISOString(), limit: 1000, ascending: true })
+    const types: Record<string, string> = {
+      running: 'corsa', walking: 'camminata', hiking: 'trekking', cycling: 'bici',
+      bikingStationary: 'cyclette', swimming: 'nuoto', swimmingPool: 'nuoto',
+      swimmingOpenWater: 'nuoto', yoga: 'yoga', pilates: 'pilates',
+      soccer: 'calcio', basketball: 'basket', tennis: 'tennis',
+      traditionalStrengthTraining: 'pesi', strengthTraining: 'pesi', weightlifting: 'pesi',
+      rowing: 'canottaggio', elliptical: 'ellittica', skiing: 'sci',
+      crossCountrySkiing: 'sci-fondo', snowboarding: 'snowboard',
+    }
+    out.garminWorkouts = imported.workouts.filter(w => /garmin/i.test(w.sourceName ?? '') && w.platformId)
+      .map(w => ({
+        id: 'garmin-' + w.platformId,
+        name: (types[w.workoutType] ?? w.workoutType) + ' · Garmin',
+        start: new Date(w.startDate).getTime(),
+        end: new Date(w.endDate).getTime(),
+        exercises: [],
+        activity: { sport: types[w.workoutType] ?? 'altro', effort: 1, kcal: w.totalEnergyBurned ?? 0, km: w.totalDistance ? w.totalDistance / 1000 : undefined },
+        kcal: w.totalEnergyBurned,
+        sourceId: w.platformId,
+        sourceName: w.sourceName,
+      }))
+  } catch {
+    // L’utente può aver negato il permesso agli allenamenti.
+  }
 
   const byDay = new Map<string, BodyEntry>()
   const entry = (date: string) => {

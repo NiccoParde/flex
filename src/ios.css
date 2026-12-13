@@ -72,6 +72,14 @@ html.ios[data-theme=light] { --ios-tint: #005fc8; --ios-card: var(--color-s2); }
 .ios .flex-tabs button span { font-size: 11px; font-weight: 600; }
 .ios [data-shell] main { padding-bottom: calc(100px + var(--sab)); }
 .ios [data-shell]:has(> [data-float]) main { padding-bottom: calc(166px + var(--sab)); }
+@media (orientation: landscape) and (max-height: 500px) {
+  .ios [data-shell] { max-width: none; }
+  .ios [data-shell] main { padding-bottom: calc(72px + var(--sab)); }
+  .ios .flex-tabs { max-width: 720px; }
+  .ios .ios-header { padding-top: 0; }
+  .ios .anim-sheet { max-height: 96%; }
+  .ios [role=dialog] { overflow-y: auto; }
+}
 @media (prefers-reduced-motion: reduce) {
   .ios *, .ios *::before, .ios *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; animation-iteration-count: 1 !important; }
 }

@@ -26,6 +26,9 @@ export default function LockScreen() {
   const [wait, setWait] = useState(0)
   const tries = useRef(0)
   const left = useRef(0)
+  const bioInFlight = useRef(false)
+  const bioAttempted = useRef(false)
+  const [bioBusy, setBioBusy] = useState(false)
 
 
   // al ritorno dal secondo piano si richiede lo sblocco, se è passato abbastanza tempo
@@ -54,18 +57,37 @@ export default function LockScreen() {
     setLocked(false)
     setPin('')
     setError('')
+    bioInFlight.current = false
+    bioAttempted.current = false
+    setBioBusy(false)
     tries.current = 0
     success()
   }, [])
 
   const bio = useCallback(async () => {
-    if (await biometricAuth()) open()
+    if (bioInFlight.current) return
+    bioInFlight.current = true
+    setBioBusy(true)
+    setError('')
+    try {
+      const result = await biometricAuth()
+      if (result.ok) open()
+      else setError('Face ID non riuscito. Inserisci il PIN o riprova.')
+    } finally {
+      bioInFlight.current = false
+      setBioBusy(false)
+    }
   }, [open])
 
   // la richiesta biometrica compare da sola quando si blocca
   const showing = active && locked
   useEffect(() => {
-    if (!showing || !isNative || !useStore.getState().lock.bio) return
+    if (!showing) {
+      bioAttempted.current = false
+      return
+    }
+    if (!isNative || !useStore.getState().lock.bio || bioAttempted.current) return
+    bioAttempted.current = true
     const t = setTimeout(() => void bio(), 350)
     return () => clearTimeout(t)
   }, [showing, bio])
@@ -96,12 +118,12 @@ export default function LockScreen() {
         <LockIcon size={26} />
       </span>
       <div className="mt-4 text-[22px] font-bold tracking-tight">Flex è protetto</div>
-      <div className="mt-1 mb-5 text-[13.5px] text-mute">{wait ? `Riprova tra ${wait} secondi` : 'Inserisci il PIN'}</div>
+      <div className="mt-1 mb-5 text-center text-[13.5px] text-mute">{bioBusy ? 'Verifica Face ID…' : wait ? `Riprova tra ${wait} secondi` : 'Inserisci il PIN oppure riprova con Face ID'}</div>
       <PinDots length={pin.length} error={!!error && !pin} />
       <div className="mt-2 mb-5 h-4 text-[12.5px] text-down">{error}</div>
       <PinPad
         value={pin}
-        disabled={wait > 0}
+        disabled={wait > 0 || bioBusy}
         onChange={(v) => {
           setPin(v)
           setError('')

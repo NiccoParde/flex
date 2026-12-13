@@ -149,13 +149,15 @@ export default function Settings() {
     setHmsg('')
     try {
       const r = await syncHealth(30)
-      appendData({ body: r.body, steps: r.stepsByDay, sleep: r.sleepByDay })
+      const known = new Set(useStore.getState().workouts.map(w => w.id))
+      const garminWorkouts = r.garminWorkouts.filter(w => !known.has(w.id))
+      appendData({ body: r.body, steps: r.stepsByDay, sleep: r.sleepByDay, workouts: garminWorkouts })
       const p: Parameters<typeof setProfile>[0] = {}
       if (r.stepsAvg) p.steps = r.stepsAvg
       if (r.sleepAvg && !useStore.getState().profile.sleep) p.sleep = r.sleepAvg
       if (Object.keys(p).length) setProfile(p)
       success()
-      setHmsg(`Sincronizzato: ${r.body.length} misure${r.stepsAvg ? ` · ${r.stepsAvg} passi/giorno` : ''}${r.sleepAvg ? ` · ${r.sleepAvg} h di sonno` : ''}`)
+      setHmsg(`Sincronizzato: ${r.body.length} misure${garminWorkouts.length ? ` · ${garminWorkouts.length} nuove attività Garmin` : ''}${r.stepsAvg ? ` · ${r.stepsAvg} passi/giorno` : ''}${r.sleepAvg ? ` · ${r.sleepAvg} h di sonno` : ''}`)
     } catch {
       setHmsg('Sincronizzazione non riuscita')
     }
@@ -417,7 +419,7 @@ export default function Settings() {
             color="#ff5a5f"
             label="Salute di Apple"
             onClick={healthTap}
-            sub={hv == null ? 'Controllo…' : hv.ok ? (s.health ? 'Collegato · peso, grasso, passi e sonno' : 'Disponibile: tocca Collega') : (hv.reason ?? 'Non disponibile')}
+            sub={hv == null ? 'Controllo…' : hv.ok ? (s.health ? 'Collegato · misure, passi, sonno e attività Garmin' : 'Disponibile: tocca Collega') : (hv.reason ?? 'Non disponibile')}
             right={s.health && hv?.ok ? <span className="rounded-full bg-up/15 px-2.5 py-0.5 text-[11.5px] font-semibold text-up">Attivo</span> : undefined}
           />
           <div className="flex gap-2 pb-2">
@@ -431,7 +433,7 @@ export default function Settings() {
                 <Btn className="!h-10 flex-1" disabled={busy} onClick={sync}>
                   Importa
                 </Btn>
-                <span className="flex-1 text-xs text-mute">Gestisci i permessi in Salute → Profilo → App → Flex</span>
+                <span className="flex-1 text-xs text-mute">Attiva Garmin Connect → Altro → Impostazioni → App connesse → Apple Salute. Poi tocca Importa in Flex.</span>
               </>
             )}
             {!hv?.ok && (

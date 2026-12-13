@@ -148,6 +148,9 @@ export interface Activity {
 export interface Workout {
   id: string
   name: string
+  /** sorgente HealthKit, quando l'attività arriva da un dispositivo connesso */
+  sourceId?: string
+  sourceName?: string
   /** presente per cardio e sport: la sessione non ha esercizi */
   activity?: Activity
   /** calorie scritte a mano, al posto della stima */

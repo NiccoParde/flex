@@ -77,7 +77,7 @@ public final class HealthExport: CAPPlugin, CAPBridgedPlugin {
                 try await store.requestAuthorization(toShare: types, read: [])
                 let permitted = samples.filter { store.authorizationStatus(for: $0.sampleType) == .sharingAuthorized }
                 if !permitted.isEmpty { try await store.save(permitted) }
-                call.resolve(["saved": permitted.count, "denied": samples.count - permitted.count])
+                call.resolve(["saved": permitted.count, "unverified": samples.count - permitted.count])
             } catch {
                 call.reject(error.localizedDescription)
             }

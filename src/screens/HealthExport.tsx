@@ -6,7 +6,7 @@ import { useStore } from '../store'
 import { Btn, Sheet, Toggle } from '../ui/kit'
 
 const writer = registerPlugin<{
-  save(options: { records: Omit<ExportRow, 'label'>[] }): Promise<{ saved: number; denied: number }>
+      save(options: { records: Omit<ExportRow, 'label'>[] }): Promise<{ saved: number; unverified: number }>
 }>('HealthExport')
 
 export default function HealthExport() {
@@ -35,8 +35,7 @@ export default function HealthExport() {
     report('')
     try {
       const result = await writer.save({ records: chosen.map(({ label: _label, ...sample }) => sample) })
-      report('Valori salvati o aggiornati: ' + result.saved + (result.denied
-        ? '. Senza permesso: ' + result.denied + '. Controlla Salute → Profilo → App → Flex.' : '.'))
+      report('Richiesta di salvataggio completata per ' + result.saved + ' valori. iOS non comunica a Flex se hai negato l’accesso. Controlla Salute → Profilo → App → Flex per confermare quali categorie consentire.')
       select([])
     } catch (e) {
       report(e instanceof Error ? e.message : 'Invio non riuscito. Riprova con iPhone sbloccato.')

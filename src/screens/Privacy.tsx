@@ -19,6 +19,7 @@ export default function Privacy() {
   const [first, setFirst] = useState('')
   const [error, setError] = useState('')
   const [canBio, setCanBio] = useState(false)
+  const [bioError, setBioError] = useState('')
   useEffect(() => void biometricAvailable().then(setCanBio), [])
 
   const start = (a: Ask) => {
@@ -81,15 +82,19 @@ export default function Privacy() {
                 <Tile icon={Fingerprint} color="#4f8cff" size={30} />
                 <div className="min-w-0 flex-1">
                   <div className="text-[15px] font-medium">{isIOS ? "Face ID o Touch ID" : "Impronta o volto"}</div>
-                  <div className="text-[12.5px] leading-snug text-mute">{canBio ? 'Con il PIN come alternativa' : 'Non disponibile su questo dispositivo'}</div>
+                  <div className={`text-[12.5px] leading-snug ${bioError ? 'text-down' : 'text-mute'}`}>{bioError || (canBio ? 'Con il PIN come alternativa' : 'Non disponibile su questo dispositivo')}</div>
                 </div>
                 <Toggle
                   on={lock.bio && canBio}
                   label={isIOS ? "Face ID o Touch ID" : "Impronta o volto"}
                   onChange={async (v) => {
-                    // si attiva solo dopo una prova riuscita
+                    setBioError('')
                     if (!v) setLock({ bio: false })
-                    else if (canBio && (await biometricAuth())) setLock({ bio: true })
+                    else if (canBio) {
+                      const result = await biometricAuth()
+                      if (result.ok) setLock({ bio: true })
+                      else setBioError('Verifica non riuscita. Il PIN resta disponibile; riprova ad attivare Face ID.')
+                    }
                   }}
                 />
               </div>

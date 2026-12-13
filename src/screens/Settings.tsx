@@ -150,14 +150,21 @@ export default function Settings() {
     try {
       const r = await syncHealth(30)
       const known = new Set(useStore.getState().workouts.map(w => w.id))
-      const garminWorkouts = r.garminWorkouts.filter(w => !known.has(w.id))
-      appendData({ body: r.body, steps: r.stepsByDay, sleep: r.sleepByDay, workouts: garminWorkouts })
+      const healthWorkouts = r.healthWorkouts.filter(w => !known.has(w.id))
+      appendData({ body: r.body, steps: r.stepsByDay, sleep: r.sleepByDay, workouts: healthWorkouts })
       const p: Parameters<typeof setProfile>[0] = {}
       if (r.stepsAvg) p.steps = r.stepsAvg
       if (r.sleepAvg && !useStore.getState().profile.sleep) p.sleep = r.sleepAvg
       if (Object.keys(p).length) setProfile(p)
       success()
-      setHmsg(`Sincronizzato: ${r.body.length} misure${garminWorkouts.length ? ` · ${garminWorkouts.length} nuove attività Garmin` : ''}${r.stepsAvg ? ` · ${r.stepsAvg} passi/giorno` : ''}${r.sleepAvg ? ` · ${r.sleepAvg} h di sonno` : ''}`)
+      const workoutStatus = r.workoutsError
+        ? `Allenamenti non letti: ${r.workoutsError}`
+        : r.workoutsFound === 0
+          ? 'Nessun allenamento visibile: controlla il permesso Allenamenti in Salute → Profilo → App → Flex'
+          : healthWorkouts.length
+            ? `${healthWorkouts.length} nuovi allenamenti da Salute`
+            : `${r.workoutsFound} allenamenti trovati in Salute, già importati`
+      setHmsg(`Sincronizzato: ${r.body.length} misure · ${workoutStatus}${r.stepsAvg ? ` · ${r.stepsAvg} passi/giorno` : ''}${r.sleepAvg ? ` · ${r.sleepAvg} h di sonno` : ''}`)
     } catch {
       setHmsg('Sincronizzazione non riuscita')
     }
@@ -433,7 +440,7 @@ export default function Settings() {
                 <Btn className="!h-10 flex-1" disabled={busy} onClick={sync}>
                   Importa
                 </Btn>
-                <span className="flex-1 text-xs text-mute">Attiva Garmin Connect → Altro → Impostazioni → App connesse → Apple Salute. Poi tocca Importa in Flex.</span>
+                <span className="flex-1 text-xs text-mute">Attiva Garmin Connect → Altro → Impostazioni → App connesse → Apple Salute. In Salute abilita anche Allenamenti per Flex, poi tocca Importa.</span>
               </>
             )}
             {!hv?.ok && (

@@ -1,5 +1,5 @@
 /**
- * Connessione salute (HealthKit): lettura di peso, grasso corporeo, passi e sonno.
+ * Connessione salute (HealthKit): lettura di misure, attività, passi e sonno.
  */
 import { Capacitor } from '@capacitor/core'
 import { Health, type HealthDataType } from '@capgo/capacitor-health'
@@ -45,7 +45,9 @@ export async function connectHealth(): Promise<{ ok: boolean; msg: string }> {
 
 export interface HealthSync {
   body: BodyEntry[]
-  garminWorkouts: import('./types').Workout[]
+  healthWorkouts: import('./types').Workout[]
+  workoutsFound: number
+  workoutsError?: string
   stepsAvg?: number
   sleepAvg?: number
   weights: number
@@ -75,7 +77,7 @@ export async function syncHealth(days = 30): Promise<HealthSync> {
   const end = new Date()
   const start = new Date(Date.now() - days * 86_400_000)
   const opt = { startDate: start.toISOString(), endDate: end.toISOString() }
-  const out: HealthSync = { body: [], garminWorkouts: [], weights: 0, stepsByDay: {}, sleepByDay: {} }
+  const out: HealthSync = { body: [], healthWorkouts: [], workoutsFound: 0, weights: 0, stepsByDay: {}, sleepByDay: {} }
 
   try {
     const imported = await h.queryWorkouts({ startDate: '2000-01-01T00:00:00.000Z', endDate: end.toISOString(), limit: 1000, ascending: true })
@@ -88,20 +90,21 @@ export async function syncHealth(days = 30): Promise<HealthSync> {
       rowing: 'canottaggio', elliptical: 'ellittica', skiing: 'sci',
       crossCountrySkiing: 'sci-fondo', snowboarding: 'snowboard',
     }
-    out.garminWorkouts = imported.workouts.filter(w => /garmin/i.test(w.sourceName ?? '') && w.platformId)
+    out.workoutsFound = imported.workouts.length
+    out.healthWorkouts = imported.workouts.filter(w => w.platformId)
       .map(w => ({
-        id: 'garmin-' + w.platformId,
-        name: (types[w.workoutType] ?? w.workoutType) + ' · Garmin',
+        id: `${/garmin/i.test(w.sourceName ?? '') ? 'garmin' : 'health'}-${w.platformId}`,
+        name: `${types[w.workoutType] ?? w.workoutType} · ${w.sourceName ?? 'Salute'}`,
         start: new Date(w.startDate).getTime(),
         end: new Date(w.endDate).getTime(),
         exercises: [],
         activity: { sport: types[w.workoutType] ?? 'altro', effort: 1, kcal: w.totalEnergyBurned ?? 0, km: w.totalDistance ? w.totalDistance / 1000 : undefined },
         kcal: w.totalEnergyBurned,
-        sourceId: w.platformId,
+        sourceId: w.sourceId,
         sourceName: w.sourceName,
       }))
-  } catch {
-    // L’utente può aver negato il permesso agli allenamenti.
+  } catch (e) {
+    out.workoutsError = e instanceof Error ? e.message : 'Lettura degli allenamenti non riuscita'
   }
 
   const byDay = new Map<string, BodyEntry>()

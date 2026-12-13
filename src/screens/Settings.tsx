@@ -24,7 +24,7 @@ import { BG_TONES, MC, type NotifSettings, type Volumes } from '../lib/theme'
 import { useNav } from '../nav'
 import Colors from './Colors'
 import Guide from './Guide'
-import { APP_NAME, APP_VERSION } from '../lib/version'
+import { APP_NAME, APP_VERSION_LABEL } from '../lib/version'
 import { RestRow } from '../ui/RestPicker'
 import { Btn, Card, ConfirmSheet, cx, Header, Segmented, SectionTitle, Slider, Tile, Toggle } from '../ui/kit'
 import DataSheet from './DataTransfer'
@@ -492,7 +492,7 @@ export default function Settings() {
             onClick={() => nav.push(<Changelog />)}
             right={
               <span className="num flex items-center gap-1 text-[13.5px] text-mute">
-                {APP_NAME} {APP_VERSION}
+                {APP_NAME} {APP_VERSION_LABEL}
                 <ChevronRight size={18} className="text-dim" />
               </span>
             }

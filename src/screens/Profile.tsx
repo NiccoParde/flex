@@ -4,7 +4,7 @@ import { useRef, useState, type ReactNode } from 'react'
 import { currentBF, currentWeight, useStore } from '../store'
 import { useNav } from '../nav'
 import { ACTIVITY, age, bmr, fmtN, pal, sleepGoalOf, tdee } from '../lib/calc'
-import { APP_NAME, APP_VERSION } from '../lib/version'
+import { APP_NAME, APP_VERSION_LABEL } from '../lib/version'
 import type { Goal, Targets } from '../lib/types'
 import Avatar, { toAvatar } from '../ui/Avatar'
 import { useSections } from '../ui/layout'
@@ -143,7 +143,7 @@ export default function Profile() {
             <Card className="!py-1.5">
               <Item icon={Cog} color="#8f7bff" label="Impostazioni" onClick={() => nav.push(<Settings />)} />
               <Item icon={FileSpreadsheet} color="#2fd27a" label="Importa / esporta CSV" onClick={() => setCsv(true)} />
-              <Item icon={Info} color="#8a8a8a" label="Versione" value={`${APP_NAME} ${APP_VERSION}`} onClick={() => nav.push(<Changelog />)} />
+              <Item icon={Info} color="#8a8a8a" label="Versione" value={`${APP_NAME} ${APP_VERSION_LABEL}`} onClick={() => nav.push(<Changelog />)} />
             </Card>
         </>
       ),

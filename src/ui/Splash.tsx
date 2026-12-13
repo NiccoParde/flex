@@ -1,4 +1,4 @@
-import { APP_NAME, APP_VERSION } from '../lib/version'
+import { APP_NAME, APP_VERSION_LABEL } from '../lib/version'
 import { Aurora } from './extras'
 
 // braccio del logo (Lucide "biceps-flexed", ISC) in tre pose con gli stessi comandi: disteso, flesso, "pompato"
@@ -53,7 +53,7 @@ export default function Splash({ error, leaving }: { error?: string; leaving?: b
       <div className="relative mt-4 text-[26px] font-bold tracking-tight">{APP_NAME}</div>
       {error && <div className="relative mt-3 max-w-[280px] text-center text-[13px] text-down">{error}</div>}
       <div className="absolute inset-x-0 text-center text-[11.5px] leading-relaxed text-mute" style={{ bottom: 'calc(var(--sab) + 22px)' }}>
-        Versione {APP_VERSION}
+        Versione {APP_VERSION_LABEL}
         <br />
         By NiccoParde
       </div>

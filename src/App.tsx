@@ -219,7 +219,7 @@ function FirstTastes() {
 }
 
 /** tema, notifiche e impostazioni globali: si aggiornano quando cambiano le impostazioni */
-function useGlobalSettings() {
+function useGlobalSettings(locked: boolean) {
   const accent = useStore((s) => s.settings.accent)
   const chosen = useStore((s) => s.settings.bg)
   const autoTone = useStore((s) => s.settings.autoTone)
@@ -248,7 +248,7 @@ function useGlobalSettings() {
     }
   }, [])
   useEffect(() => {
-    if (!isNative || !hydrated || !onboarded) return
+    if (!isNative || !hydrated || !onboarded || locked) return
     const t = setTimeout(async () => {
       const asked = Number(localStorage.getItem('flex-notif-asked') ?? 0)
       if (asked < 2 && (await notifStatus()) === 'prompt') {
@@ -257,7 +257,7 @@ function useGlobalSettings() {
       }
     }, 1500)
     return () => clearTimeout(t)
-  }, [hydrated, onboarded])
+  }, [hydrated, onboarded, locked])
   // le copie dei file condivisi non si accumulano sul telefono
   useEffect(() => void cleanExports(), [])
   // passi: si rileggono quando si torna nell'app
@@ -393,8 +393,9 @@ function useHealthAutoSync() {
       if (!a.ok) return
       try {
         const r = await syncHealth(7, false)
+        if (!useStore.getState().settings.health) return
+        await useStore.getState().appendData({ body: r.body, steps: r.stepsByDay, sleep: r.sleepByDay })
         localStorage.setItem('flex-hc-last', String(Date.now()))
-        useStore.getState().appendData({ body: r.body, steps: r.stepsByDay, sleep: r.sleepByDay })
       } catch {
         /* permessi revocati: l'utente può ricollegare dalle impostazioni */
       }
@@ -406,7 +407,8 @@ export default function App() {
   const onboarded = useStore((s) => s.onboarded)
   const hydrated = useStore((s) => s.hydrated)
   const [err, setErr] = useState<string>()
-  useGlobalSettings()
+  const [locked, setLocked] = useState(() => useStore.getState().lock.on)
+  useGlobalSettings(locked)
   useRestAlerts()
   useWidgetSync()
   useMedalWatch()
@@ -438,7 +440,7 @@ export default function App() {
   return (
     <>
       {ready && (
-        <div data-app-content className="anim-fade h-full" style={{ animationDuration: '550ms' }}>
+        <div data-app-content inert={locked} className="anim-fade h-full" style={{ animationDuration: '550ms' }}>
           <NavProvider>
             {(stack) => (
               <>
@@ -462,7 +464,7 @@ export default function App() {
           </NavProvider>
         </div>
       )}
-      <LockScreen />
+      <LockScreen ready={gone} onLockChange={setLocked} />
       {!gone && <Splash error={err} leaving={ready} />}
     </>
   )

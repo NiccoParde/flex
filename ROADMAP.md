@@ -1,4 +1,16 @@
-# Roadmap — 40 idee per le prossime versioni
+# Flex per iOS
+
+Conservare la grafica della versione Android, le cinque schede e i temi. La progressione automatica e i suggerimenti di allenamento sono esclusi dal piano iOS.
+
+- **1.1 · Stabilità** — Blocco biometrico e PIN, schermate sovrapposte, affidabilità dei salvataggi. Verificare su iPhone con blocco immediato e ritardato.
+- **1.2 · Interfaccia** — Spaziature, rotazione, accessibilità e feedback aptico.
+- **1.3 · Salute** — Sincronizzazione Garmin tramite Salute, sonno, frequenza cardiaca, HRV e recupero stimato secondo i dati disponibili.
+- **1.4 · Alimentazione** — Check-in settimanale e pianificazione dei pasti.
+- **1.5 · Servizi Apple** — Backup iCloud facoltativo e miglioramenti a Siri, widget e Dynamic Island.
+- **1.6 · Oggi** — Riepilogo personalizzabile.
+- **2.0 · App native** — Migrazione progressiva a SwiftUI e supporto Apple Watch.
+
+## Archivio delle idee del progetto originale
 
 Già fatte nella Alpha 1.2: 23 (passi, in parte), 34 (widget), 38 (scorri per eliminare una serie), 40 (medaglie, ora "obiettivi" con sottocategorie e 8 livelli nella Alpha 1.3). Nella Alpha 1.4: 23 (passi automatici dal telefono; calorie attive no), 35 (sfondi chiari). Nella Alpha 1.5: 5 (foto e video per esercizio, senza note vocali), 14 (lista della spesa), 18 (pasti fuori casa), 21 (foto a confronto), 31 (riepiloghi in PDF), 34 (nuovi widget), 39 (tasti grandi nella seduta).
 

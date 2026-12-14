@@ -48,13 +48,37 @@ public final class FlexNative: CAPPlugin, CAPBridgedPlugin {
         call.resolve(["ok": LAContext().canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)])
     }
 
+    private var authentication: LAContext?
+
     @objc func biometricAuth(_ call: CAPPluginCall) {
-        let context = LAContext()
-        context.localizedFallbackTitle = ""
-        context.localizedCancelTitle = "Usa PIN Flex"
-        context.evaluatePolicy(.deviceOwnerAuthenticationWithBiometrics,
-                               localizedReason: "Sblocca Flex per accedere ai tuoi dati") { ok, _ in
-            call.resolve(["ok": ok])
+        DispatchQueue.main.async {
+            let context = LAContext()
+            let policy = LAPolicy.deviceOwnerAuthenticationWithBiometrics
+            guard self.authentication == nil,
+                  UIApplication.shared.applicationState == .active,
+                  context.canEvaluatePolicy(policy, error: nil) else {
+                call.resolve(["ok": false])
+                return
+            }
+            self.authentication = context
+            context.localizedFallbackTitle = ""
+            context.localizedCancelTitle = "Usa PIN Flex"
+            context.evaluatePolicy(policy, localizedReason: "Sblocca Flex per accedere ai tuoi dati") { ok, error in
+                DispatchQueue.main.async {
+                    guard self.authentication === context else { return }
+                    self.authentication = nil
+                    let code = (error as? LAError)?.code
+                    let cancelled = code == .userCancel || code == .systemCancel || code == .appCancel
+                    call.resolve(["ok": ok, "cancelled": cancelled])
+                }
+            }
+            // Una richiesta interrotta non deve lasciare il tastierino disabilitato.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 30) { [weak context] in
+                guard let context, self.authentication === context else { return }
+                self.authentication = nil
+                context.invalidate()
+                call.resolve(["ok": false, "cancelled": true])
+            }
         }
     }
 

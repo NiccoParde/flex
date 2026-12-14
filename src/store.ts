@@ -133,9 +133,9 @@ export interface State {
   deleteBody: (id: string) => void
   setRest: (s: number) => void
 
-  importData: (d: Partial<State>) => void
+  importData: (d: Partial<State>) => Promise<void>
   /** aggiunge dati importati (CSV, Salute) senza toccare quelli esistenti */
-  appendData: (d: { log?: LogEntry[]; workouts?: Workout[]; body?: BodyEntry[]; water?: Record<string, number>; sleep?: Record<string, number>; steps?: Record<string, number> }) => void
+  appendData: (d: { log?: LogEntry[]; workouts?: Workout[]; body?: BodyEntry[]; water?: Record<string, number>; sleep?: Record<string, number>; steps?: Record<string, number> }) => Promise<void>
   reset: () => void
 }
 
@@ -514,12 +514,12 @@ export const useStore = create<State>()(
         }),
       setRest: (restSec) => set({ restSec }),
 
-      importData: (d) => {
-        bg(repo.replaceAll(d))
+      importData: async (d) => {
+        await repo.replaceAll(d)
         set(d)
       },
-      appendData: (d) => {
-        bg(repo.importAll({ log: d.log, workouts: d.workouts }))
+      appendData: async (d) => {
+        await repo.importAll({ log: d.log, workouts: d.workouts })
         set((s) => {
           const log = d.log ? [...s.log, ...d.log].sort((a, b) => a.at - b.at) : s.log
           const workouts = d.workouts ? [...s.workouts, ...d.workouts].sort((a, b) => a.start - b.start) : s.workouts

@@ -82,10 +82,19 @@ export default function DataSheet({ open, onClose }: { open: boolean; onClose: (
     remap(next)
   }
 
-  const apply = () => {
-    if (!res) return
-    for (const e of res.newExercises) exs.addCustom(e)
-    appendData({ log: res.log, workouts: res.workouts, body: res.body })
+  const [saving, setSaving] = useState(false)
+  const apply = async () => {
+    if (!res || saving) return
+    setSaving(true)
+    try {
+      for (const e of res.newExercises) exs.addCustom(e)
+      await appendData({ log: res.log, workouts: res.workouts, body: res.body })
+    } catch {
+      setErr('Salvataggio non riuscito. Controlla lo spazio disponibile e riprova.')
+      return
+    } finally {
+      setSaving(false)
+    }
     success()
     setDone(res.lines.join(' · '))
     setRes(null)
@@ -238,8 +247,9 @@ export default function DataSheet({ open, onClose }: { open: boolean; onClose: (
                   />
                 </div>
               )}
-              <Btn className={cx('mt-4 w-full')} disabled={!res.workouts.length && !res.log.length && !res.body.length} onClick={apply}>
-                Importa
+              {err && <p role="alert" className="mt-3 text-sm text-down">{err}</p>}
+              <Btn className={cx('mt-4 w-full')} disabled={saving || (!res.workouts.length && !res.log.length && !res.body.length)} onClick={apply}>
+                {saving ? 'Salvataggio…' : 'Importa'}
               </Btn>
             </Card>
           )}

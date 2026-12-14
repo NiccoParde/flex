@@ -151,7 +151,7 @@ export default function Settings() {
       const r = await syncHealth(30)
       const known = new Set(useStore.getState().workouts.map(w => w.id))
       const healthWorkouts = r.healthWorkouts.filter(w => !known.has(w.id))
-      appendData({ body: r.body, steps: r.stepsByDay, sleep: r.sleepByDay, workouts: healthWorkouts })
+      await appendData({ body: r.body, steps: r.stepsByDay, sleep: r.sleepByDay, workouts: healthWorkouts })
       const p: Parameters<typeof setProfile>[0] = {}
       if (r.stepsAvg) p.steps = r.stepsAvg
       if (r.sleepAvg && !useStore.getState().profile.sleep) p.sleep = r.sleepAvg

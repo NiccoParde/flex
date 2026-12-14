@@ -51,5 +51,5 @@ export async function importBackup(text: string) {
   data.sleepAuto ??= {}
   data.sleepEst ??= {}
   data.sleepSkip ??= {}
-  useStore.getState().importData({ ...data, settings, onboarded: true })
+  await useStore.getState().importData({ ...data, settings, onboarded: true })
 }

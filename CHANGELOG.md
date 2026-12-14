@@ -1,6 +1,16 @@
 # Flex per iOS
 
-## 1.0 · In sviluppo
+## 1.1 · Build 4
+
+**Blocco privacy**
+- La verifica biometrica parte dopo il caricamento. Se la annulli, puoi usare il PIN.
+- Le schermate dietro il blocco non ricevono tocchi o comandi da tastiera.
+- La richiesta delle notifiche attende lo sblocco.
+
+**Dati**
+- Importazioni e ripristino attendono il salvataggio sul dispositivo prima di confermare il risultato.
+
+## 1.0
 
 - Progetto Xcode per iOS 17 con Face ID, Touch ID e Comandi Rapidi.
 - Cinque widget Home e attività in tempo reale per gli allenamenti.

@@ -14,7 +14,7 @@ import { PinDots, PinPad } from './PinPad'
 const MAX_TRIES = 5
 const WAIT_S = 30
 
-export default function LockScreen() {
+export default function LockScreen({ ready, onLockChange }: { ready: boolean; onLockChange: (locked: boolean) => void }) {
   const lock = useStore((s) => s.lock)
   const active = lock.on && !!lock.hash
   const [locked, setLocked] = useState(() => {
@@ -84,7 +84,7 @@ export default function LockScreen() {
       const result = await biometricAuth()
       if (attempt !== generation.current) return
       if (result.ok) open()
-      else setError('Face ID non riuscito. Inserisci il PIN o riprova.')
+      else if (!result.cancelled) setError('Verifica non riuscita. Inserisci il PIN o riprova.')
     } finally {
       bioInFlight.current = false
       setBioBusy(false)
@@ -92,15 +92,15 @@ export default function LockScreen() {
   }, [open])
 
   const showing = active && locked
+  useEffect(() => onLockChange(showing), [showing, onLockChange])
   useEffect(() => {
-
-    if (!showing || background || !isNative || !lock.bio) return
+    if (!ready || !showing || background || !isNative || !lock.bio || tries.current) return
     const attempt = generation.current
     const t = setTimeout(() => {
       if (attempt === generation.current) void bio()
     }, 350)
     return () => clearTimeout(t)
-  }, [background, showing, lock.bio, bio])
+  }, [ready, background, showing, lock.bio, bio])
 
   useEffect(() => {
     if (!wait) return
@@ -111,7 +111,7 @@ export default function LockScreen() {
   if (!showing) return null
 
   const check = async () => {
-    const attempt = generation.current
+    const attempt = ++generation.current
     const hash = await hashPin(pin, lock.salt ?? '')
     if (attempt !== generation.current || bioInFlight.current) return
     if (hash === lock.hash) return open()

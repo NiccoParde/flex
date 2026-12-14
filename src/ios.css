@@ -113,6 +113,12 @@ html.ios[data-theme=light] { --ios-tint: #005fc8; --ios-card: var(--color-s2); }
   .privacy-lock button { height: clamp(44px, 18dvh, 60px); }
   .ios [data-shell] main { padding-bottom: calc(72px + var(--sab)); }
   .ios .flex-tabs { max-width: 720px; }
+  .ios .fixed.inset-x-0.bottom-0.mx-auto:not(.flex-tabs) {
+    max-width: min(480px, 100% - env(safe-area-inset-left) - env(safe-area-inset-right));
+  }
+  .ios .fixed.inset-0 > .anim-sheet {
+    max-width: min(480px, 100% - env(safe-area-inset-left) - env(safe-area-inset-right));
+  }
   .ios .ios-header { padding-top: 0; }
   .ios .anim-sheet { max-height: 96%; overscroll-behavior: contain; }
 }

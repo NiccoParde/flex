@@ -1,5 +1,5 @@
 /** Fonte unica della versione: va aggiornata insieme a package.json. */
 export const APP_NAME = 'Flex'
-export const APP_VERSION = '1.0'
-export const IOS_BUILD = '3'
+export const APP_VERSION = '1.1'
+export const IOS_BUILD = '4'
 export const APP_VERSION_LABEL = `iOS ${APP_VERSION} (build ${IOS_BUILD})`

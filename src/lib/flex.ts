@@ -48,7 +48,7 @@ export const setWidgetData = (d: WidgetData) => Native?.setWidgetData(d).catch((
 export const biometricAvailable = async () => (Native ? (await Native.biometricAvailable().catch(() => ({ ok: false }))).ok : false)
 // La prova nelle impostazioni e lo sblocco condividono la stessa finestra di sistema.
 let authenticating = false
-export async function biometricAuth() {
+export async function biometricAuth(): Promise<{ ok: boolean; cancelled?: boolean }> {
   if (!Native || authenticating) return { ok: false }
   authenticating = true
   try {

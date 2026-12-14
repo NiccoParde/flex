@@ -60,7 +60,9 @@ export function NavProvider({ children }: { children: (stack: Screen[]) => React
   }, [pop])
 
   useEffect(() => {
-    const k = (e: KeyboardEvent) => e.key === 'Escape' && back()
+    const k = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !document.querySelector('.privacy-lock')) back()
+    }
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
   }, [back])

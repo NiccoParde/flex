@@ -46,5 +46,17 @@ export function updateLiveActivity(data: LiveState) {
 
 export const setWidgetData = (d: WidgetData) => Native?.setWidgetData(d).catch(() => {})
 export const biometricAvailable = async () => (Native ? (await Native.biometricAvailable().catch(() => ({ ok: false }))).ok : false)
-export const biometricAuth = async () => Native ? Native.biometricAuth().catch(() => ({ ok: false })) : { ok: false }
+// La prova nelle impostazioni e lo sblocco condividono la stessa finestra di sistema.
+let authenticating = false
+export async function biometricAuth() {
+  if (!Native || authenticating) return { ok: false }
+  authenticating = true
+  try {
+    return await Native.biometricAuth()
+  } catch {
+    return { ok: false }
+  } finally {
+    authenticating = false
+  }
+}
 export const openNotificationSettings = () => Native?.openNotificationSettings().catch(() => {})

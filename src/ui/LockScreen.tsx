@@ -26,8 +26,9 @@ export default function LockScreen() {
   const [wait, setWait] = useState(0)
   const tries = useRef(0)
   const left = useRef(0)
+  const [background, setBackground] = useState(false)
   const bioInFlight = useRef(false)
-  const bioAttempted = useRef(false)
+  const generation = useRef(0)
   const [bioBusy, setBioBusy] = useState(false)
 
 
@@ -36,15 +37,25 @@ export default function LockScreen() {
     if (!active) return
     const away = (hidden: boolean) => {
       if (hidden) {
+        generation.current++
+        setPin('')
+        setBackground(true)
         left.current ||= Date.now()
+        if (useStore.getState().lock.after === 0) setLocked(true)
         return
       }
       if (left.current && Date.now() - left.current >= useStore.getState().lock.after * 1000) setLocked(true)
+      setBackground(false)
       left.current = 0
     }
     if (isNative) {
-      const sub = CapApp.addListener('appStateChange', (s) => away(!s.isActive))
+      // Face ID rende iOS inattivo senza mandare Flex in background.
+      const pause = CapApp.addListener('pause', () => away(true))
+      const sub = CapApp.addListener('appStateChange', (s) => {
+        if (s.isActive) away(false)
+      })
       return () => {
+        void pause.then((x) => x.remove())
         void sub.then((x) => x.remove())
       }
     }
@@ -57,20 +68,21 @@ export default function LockScreen() {
     setLocked(false)
     setPin('')
     setError('')
-    bioInFlight.current = false
-    bioAttempted.current = false
-    setBioBusy(false)
+    generation.current++
+    setWait(0)
     tries.current = 0
     success()
   }, [])
 
   const bio = useCallback(async () => {
-    if (bioInFlight.current) return
+    if (bioInFlight.current || left.current) return
+    const attempt = generation.current
     bioInFlight.current = true
     setBioBusy(true)
     setError('')
     try {
       const result = await biometricAuth()
+      if (attempt !== generation.current) return
       if (result.ok) open()
       else setError('Face ID non riuscito. Inserisci il PIN o riprova.')
     } finally {
@@ -79,18 +91,16 @@ export default function LockScreen() {
     }
   }, [open])
 
-  // la richiesta biometrica compare da sola quando si blocca
   const showing = active && locked
   useEffect(() => {
-    if (!showing) {
-      bioAttempted.current = false
-      return
-    }
-    if (!isNative || !useStore.getState().lock.bio || bioAttempted.current) return
-    bioAttempted.current = true
-    const t = setTimeout(() => void bio(), 350)
+
+    if (!showing || background || !isNative || !lock.bio) return
+    const attempt = generation.current
+    const t = setTimeout(() => {
+      if (attempt === generation.current) void bio()
+    }, 350)
     return () => clearTimeout(t)
-  }, [showing, bio])
+  }, [background, showing, lock.bio, bio])
 
   useEffect(() => {
     if (!wait) return
@@ -101,7 +111,10 @@ export default function LockScreen() {
   if (!showing) return null
 
   const check = async () => {
-    if ((await hashPin(pin, lock.salt ?? '')) === lock.hash) return open()
+    const attempt = generation.current
+    const hash = await hashPin(pin, lock.salt ?? '')
+    if (attempt !== generation.current || bioInFlight.current) return
+    if (hash === lock.hash) return open()
     thud()
     setPin('')
     tries.current++
@@ -113,23 +126,26 @@ export default function LockScreen() {
   }
 
   return (
-    <div role="dialog" aria-label="Flex è bloccato" className="pt-safe pb-safe fixed inset-0 z-[100] mx-auto flex max-w-[480px] flex-col items-center justify-center bg-black px-6">
-      <span className="flex h-16 w-16 items-center justify-center rounded-full bg-s2">
-        <LockIcon size={26} />
-      </span>
-      <div className="mt-4 text-[22px] font-bold tracking-tight">Flex è protetto</div>
-      <div className="mt-1 mb-5 text-center text-[13.5px] text-mute">{bioBusy ? 'Verifica Face ID…' : wait ? `Riprova tra ${wait} secondi` : 'Inserisci il PIN oppure riprova con Face ID'}</div>
-      <PinDots length={pin.length} error={!!error && !pin} />
-      <div className="mt-2 mb-5 h-4 text-[12.5px] text-down">{error}</div>
+    <div role="dialog" aria-label="Flex è bloccato" aria-modal="true" className="privacy-lock pt-safe pb-safe fixed inset-0 z-[100] flex items-center justify-center bg-black px-6">
+      <div className="lock-info flex flex-col items-center">
+        <span className="flex h-16 w-16 items-center justify-center rounded-full bg-s2">
+          <LockIcon size={26} />
+        </span>
+        <div className="mt-4 text-[22px] font-bold tracking-tight">Flex è protetto</div>
+        <div className="mt-1 mb-5 text-center text-[13.5px] text-mute">{bioBusy ? 'Verifica Face ID…' : wait ? `Riprova tra ${wait} secondi` : 'Inserisci il PIN'}</div>
+        <PinDots length={pin.length} error={!!error && !pin} />
+        <div className="mt-2 mb-5 min-h-4 text-center text-[12.5px] text-down">{error}</div>
+      </div>
       <PinPad
         value={pin}
         disabled={wait > 0 || bioBusy}
         onChange={(v) => {
+          generation.current++
           setPin(v)
           setError('')
         }}
         onOk={() => void check()}
-        onBio={isNative && lock.bio ? () => void bio() : undefined}
+        onBio={isNative && lock.bio ? () => { generation.current++; void bio() } : undefined}
       />
     </div>
   )

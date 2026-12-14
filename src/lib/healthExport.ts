@@ -49,6 +49,8 @@ export function exportRows(day: Day, now = Date.now()): ExportRow[] {
   const tomorrow = new Date(midnight)
   tomorrow.setDate(midnight.getDate() + 1)
   for (const w of day.workouts) {
+    // Gli identificativi di importazione restano disponibili anche dopo il ripristino da SQLite.
+    if (/^(health|garmin)-/.test(w.id)) continue
     if (!w.end || w.start < +midnight || w.start >= +tomorrow || w.end > now || w.end <= w.start) continue
     rows.push({ id: w.id, kind: 'workout', start: w.start, end: w.end, sport: w.activity?.sport ?? 'pesi',
       label: w.name + ' · ' + Math.round((w.end - w.start) / 60000) + ' min' })

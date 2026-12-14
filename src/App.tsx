@@ -112,7 +112,7 @@ function Shell() {
   const screens = { oggi: Today, allena: Train, cibo: Nutrition, corpo: Body, profilo: Profile }
   const Cur = screens[nav.tab]
   return (
-    <div data-shell data-covered={nav.depth > 0 || undefined} className="relative mx-auto h-full max-w-[480px] overflow-hidden bg-black">
+    <div data-shell inert={nav.depth > 0} data-covered={nav.depth > 0 || undefined} className="relative mx-auto h-full max-w-[480px] overflow-hidden bg-black">
       <Aurora />
       <main key={nav.tab} className="anim-fade no-scrollbar relative h-full overflow-y-auto pb-[110px]">
         <Cur />
@@ -392,7 +392,7 @@ function useHealthAutoSync() {
     void healthAvailable().then(async (a) => {
       if (!a.ok) return
       try {
-        const r = await syncHealth(7)
+        const r = await syncHealth(7, false)
         localStorage.setItem('flex-hc-last', String(Date.now()))
         useStore.getState().appendData({ body: r.body, steps: r.stepsByDay, sleep: r.sleepByDay })
       } catch {
@@ -438,7 +438,7 @@ export default function App() {
   return (
     <>
       {ready && (
-        <div className="anim-fade h-full" style={{ animationDuration: '550ms' }}>
+        <div data-app-content className="anim-fade h-full" style={{ animationDuration: '550ms' }}>
           <NavProvider>
             {(stack) => (
               <>
@@ -448,6 +448,8 @@ export default function App() {
                 {stack.map((s, i) => (
                   <div
                     key={s.id}
+                    inert={i < stack.length - 1}
+                    data-covered={i < stack.length - 1 || undefined}
                     className="anim-slide no-scrollbar fixed inset-0 z-40 mx-auto max-w-[480px] overflow-y-auto bg-black"
                     style={{ zIndex: 40 + i }}
                   >

@@ -119,7 +119,7 @@ export default function Privacy() {
           )}
         </Card>
         <div className="mt-3 px-1 text-[12.5px] leading-relaxed text-mute">
-          Il blocco sospende le attività in tempo reale. I widget nascondono i dati al prossimo aggiornamento di iOS. Il PIN non cifra i dati e gli screenshot restano possibili. Conserva un backup.
+          Il blocco sospende le attività in tempo reale salvo se abiliti “Mostra anche con PIN” in Impostazioni. I widget nascondono i dati al prossimo aggiornamento di iOS. Il PIN non cifra i dati e gli screenshot restano possibili. Conserva un backup.
         </div>
       </div>
 

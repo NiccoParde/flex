@@ -8,6 +8,7 @@ export type BgTone =
 export interface NotifSettings {
   /** attività in tempo reale durante l'allenamento (cronometro + serie) */
   workout: boolean
+  liveWithLock?: boolean
   /** avviso a fine recupero */
   rest: boolean
   meals: boolean

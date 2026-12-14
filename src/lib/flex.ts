@@ -29,6 +29,9 @@ export interface WidgetData {
 export type WidgetName = 'day' | 'kcal' | 'macro' | 'steps' | 'actions'
 
 interface FlexNativePlugin {
+  appIcon(data: { name?: string }): Promise<{ name: string; supported: boolean }>
+  liveEnabled(): Promise<{ enabled: boolean }>
+  openAppSettings(): Promise<void>
   workout(data: LiveState): Promise<void>
   setWidgetData(data: WidgetData): Promise<void>
   biometricAvailable(): Promise<{ ok: boolean }>
@@ -38,10 +41,27 @@ interface FlexNativePlugin {
 
 const Native = isIOS ? registerPlugin<FlexNativePlugin>('FlexNative') : null
 
-type LiveState = { session: string; start: number; pausedAt?: number; sets: number } | { session?: never }
+export const appIcon = (name?: string) => Native?.appIcon({ name }) ?? Promise.resolve({ name: '', supported: false })
+export const liveEnabled = async () => (await Native?.liveEnabled().catch(() => undefined))?.enabled
+export const openAppSettings = () => Native?.openAppSettings().catch(() => {})
+type LiveState = { session: string; start: number; pausedAt?: number; sets: number; restEnd?: number } | { session?: never }
+let liveError = ''
+export const getLiveError = () => liveError
+export function watchLiveError(change: () => void) {
+  window.addEventListener('flex-live-status', change)
+  return () => window.removeEventListener('flex-live-status', change)
+}
 let queue = Promise.resolve()
 export function updateLiveActivity(data: LiveState) {
-  queue = queue.then(() => Native?.workout(data)).catch((error) => console.warn('Flex Live', error))
+  queue = queue.then(async () => {
+    try {
+      await Native?.workout(data)
+      liveError = ''
+    } catch (error) {
+      liveError = error instanceof Error ? error.message : 'Attività in tempo reale non disponibile'
+    }
+    window.dispatchEvent(new Event('flex-live-status'))
+  })
 }
 
 export const setWidgetData = (d: WidgetData) => Native?.setWidgetData(d).catch(() => {})

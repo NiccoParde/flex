@@ -12,7 +12,7 @@ import { useSystemDark, watchSystemTheme } from './lib/systemTheme'
 import { setWeekStartDay } from './lib/calc'
 import { App as CapApp } from '@capacitor/app'
 import { notifStatus, notifyMedal, onNotifReady, onSummaryTap, requestNotif, syncReminders } from './lib/notify'
-import { useRestAlerts } from './lib/restTimer'
+import { useRest, useRestAlerts } from './lib/restTimer'
 import { isIOS, updateLiveActivity, isNative, setWidgetData } from './lib/flex'
 import { computeMedals } from './lib/medals'
 import { healthAvailable, syncHealth } from './lib/health'
@@ -165,7 +165,7 @@ function DeepLinks() {
   const [sheet, setSheet] = useState<'workout' | 'weight' | null>(null)
   const go = useRef<(url: string) => void>(() => {})
   go.current = (url) => {
-    const action = /^app\.forma\.fitness:\/\/open\/(meal|workout|weight|oggi|cibo|corpo)$/.exec(url)?.[1]
+    const action = /^app\.forma\.fitness:\/\/open\/(meal|workout|weight|oggi|cibo|corpo)\/?(?:[?#].*)?$/.exec(url)?.[1]
     if (!action) return
     nav.popAll()
     setSheet(null)
@@ -282,7 +282,8 @@ function useGlobalSettings(locked: boolean) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [key, hydrated, permTick])
 
-  const privacy = useStore((s) => s.lock.on)
+  const privacy = useStore((s) => s.lock.on) && !notif.liveWithLock
+  const restEnd = useRest((r) => r.end)
   // attività in tempo reale durante l'allenamento
   const doneSets = active ? active.exercises.reduce((a, e) => a + e.sets.filter((s) => s.done).length, 0) : 0
   useEffect(() => {
@@ -291,12 +292,13 @@ function useGlobalSettings(locked: boolean) {
         session: active.id,
         start: active.start + (active.pausedMs ?? 0),
         pausedAt: active.pausedAt ?? undefined,
+        restEnd: !active.pausedAt && restEnd && restEnd > Date.now() ? restEnd : undefined,
         sets: doneSets,
       } : {})
       return
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [active?.id, active?.name, active?.exercises.length, doneSets, notif.workout, active?.pausedAt, active?.pausedMs, active?.start, privacy, hydrated, permTick])
+  }, [active?.id, active?.name, active?.exercises.length, doneSets, restEnd, notif.workout, active?.pausedAt, active?.pausedMs, active?.start, privacy, hydrated, permTick])
 }
 
 

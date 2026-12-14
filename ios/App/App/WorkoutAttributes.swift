@@ -8,6 +8,7 @@ struct WorkoutAttributes: ActivityAttributes {
         let start: Date
         let pausedAt: Date?
         let sets: Int
+        let restEnd: Date?
     }
 }
 

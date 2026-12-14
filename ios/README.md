@@ -67,9 +67,9 @@ Registra un pasto e verifica i valori. Con il blocco privacy attivo, Flex rimuov
 
 1. Completa la configurazione, registra un pasto e riapri Flex dopo aver chiuso il processo. Verifica che il pasto sia ancora nel diario.
 2. In Impostazioni → Blocco privacy imposta il PIN, attiva Face ID o Touch ID e prova sia lo sblocco sia l’annullamento con ritorno al PIN. Controlla l’anteprima nel selettore delle app.
-3. Disattiva il blocco privacy e abilita Allenamento in corso. Inizia una sessione e completa una serie. Confronta tempo e serie nella schermata di blocco e sulla Dynamic Island dei modelli compatibili. Prova pausa, ripresa, tocco sull’attività e fine allenamento.
-4. Riattiva il blocco durante una sessione. L’attività in tempo reale deve scomparire.
-5. Con Siri in italiano prova “Apri allenamento in Flex”, “Aggiungi un pasto in Flex” e “Registra il peso in Flex”, sia ad app chiusa sia già aperta. I comandi aprono la schermata corrispondente. Il salvataggio resta manuale. Ripeti da Comandi Rapidi.
+3. In Profilo → Impostazioni → Notifiche abilita Allenamento in corso. Se usi il PIN, scegli Mostra anche con PIN per rendere visibili timer e serie sullo schermo bloccato. Inizia una sessione e completa una serie. Confronta tempo e serie nella schermata di blocco e sulla Dynamic Island dei modelli compatibili. Prova pausa, ripresa, tocco sull’attività e fine allenamento.
+4. Con il blocco attivo disabilita Mostra anche con PIN durante la sessione. L’attività in tempo reale deve scomparire.
+5. Con Siri in italiano prova “Apri allenamento in Flex”, “Registra un pasto con Flex” e “Registra il peso in Flex”, sia ad app chiusa sia già aperta. I comandi aprono la schermata corrispondente. Il salvataggio resta manuale. Ripeti da Comandi Rapidi.
 6. In Salute concedi solo i permessi desiderati. Controlla la sincronizzazione e verifica che una seconda importazione non duplichi le voci. Prova la scansione di un codice a barre e il promemoria di fine recupero.
 
 Il blocco PIN protegge l’accesso all’interfaccia. Non cifra il database e non blocca gli screenshot.

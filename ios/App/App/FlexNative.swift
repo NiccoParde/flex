@@ -17,7 +17,8 @@ public final class FlexNative: CAPPlugin, CAPBridgedPlugin {
     public let identifier = "FlexNative"
     public let jsName = "FlexNative"
     public let pluginMethods: [CAPPluginMethod] = [
-        "setWidgetData", "biometricAvailable", "biometricAuth", "workout", "openAppSettings", "openNotificationSettings"
+        "setWidgetData", "biometricAvailable", "biometricAuth", "workout", "openAppSettings", "openNotificationSettings",
+        "appIcon", "liveEnabled"
     ].map { CAPPluginMethod(name: $0, returnType: CAPPluginReturnPromise) }
 
     @objc func setWidgetData(_ call: CAPPluginCall) {
@@ -96,6 +97,28 @@ public final class FlexNative: CAPPlugin, CAPBridgedPlugin {
         }
     }
 
+    @objc func appIcon(_ call: CAPPluginCall) {
+        DispatchQueue.main.async {
+            let app = UIApplication.shared
+            let report = {
+                call.resolve(["name": app.alternateIconName ?? "braccio_nero",
+                              "supported": app.supportsAlternateIcons])
+            }
+            guard let name = call.getString("name") else { report(); return }
+            guard app.supportsAlternateIcons else { call.reject("Icone alternative non disponibili"); return }
+            app.setAlternateIconName(name == "braccio_nero" ? nil : name) { error in
+                DispatchQueue.main.async {
+                    if let error { call.reject(error.localizedDescription) }
+                    else { report() }
+                }
+            }
+        }
+    }
+
+    @objc func liveEnabled(_ call: CAPPluginCall) {
+        call.resolve(["enabled": ActivityAuthorizationInfo().areActivitiesEnabled])
+    }
+
     // The web layer serializes updates so an end cannot race a pending request.
     @objc func workout(_ call: CAPPluginCall) {
         Task { @MainActor in
@@ -108,23 +131,28 @@ public final class FlexNative: CAPPlugin, CAPBridgedPlugin {
                     await activity.end(nil, dismissalPolicy: .immediate)
                 }
             }
-            guard let session, let start = call.getDouble("start"),
-                  ActivityAuthorizationInfo().areActivitiesEnabled else {
-                call.resolve()
+            guard let session else { call.resolve(); return }
+            guard ActivityAuthorizationInfo().areActivitiesEnabled else {
+                call.reject("Attiva le attività in tempo reale nelle impostazioni iOS di Flex.")
                 return
             }
+            guard let start = call.getDouble("start") else { call.reject("Ora di inizio mancante"); return }
             let state = WorkoutAttributes.ContentState(
                 start: Date(timeIntervalSince1970: start / 1000),
                 pausedAt: call.getDouble("pausedAt").map { Date(timeIntervalSince1970: $0 / 1000) },
-                sets: call.getInt("sets") ?? 0
+                sets: call.getInt("sets") ?? 0,
+                restEnd: call.getDouble("restEnd").map { Date(timeIntervalSince1970: $0 / 1000) }
             )
-            let content = ActivityContent(state: state, staleDate: Date().addingTimeInterval(4 * 3600))
+            let content = ActivityContent(state: state, staleDate: state.restEnd ?? Date().addingTimeInterval(4 * 3600))
             do {
                 if let current {
                     await current.update(content)
-                } else if UIApplication.shared.applicationState == .active {
+                } else if UIApplication.shared.applicationState != .background {
                     _ = try Activity.request(attributes: WorkoutAttributes(session: session),
                                              content: content, pushType: nil)
+                } else {
+                    call.reject("Riapri Flex per avviare l’attività in tempo reale.")
+                    return
                 }
                 call.resolve()
             } catch {

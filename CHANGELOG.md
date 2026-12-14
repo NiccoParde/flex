@@ -1,5 +1,11 @@
 # Flex per iOS
 
+## 1.1 · Build 5
+
+- In Aspetto scegli l’icona di Flex tra 30 disegni e 12 colori.
+- Con il blocco privacy puoi scegliere di mostrare cronometro, recupero e serie nella schermata di blocco e sulla Dynamic Island.
+- Prova “Registra un pasto con Flex” per aprire il diario da Siri.
+
 ## 1.1 · Build 4
 
 **Blocco privacy**

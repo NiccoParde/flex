@@ -1,5 +1,7 @@
 import HealthExport from './HealthExport'
-import { isIOS } from '../lib/flex'
+import { getLiveError, isIOS, liveEnabled, openAppSettings, watchLiveError } from '../lib/flex'
+import { useSyncExternalStore } from 'react'
+import AppIcon from './AppIcon'
 import { Award, Bell, BookOpen, BellRing, CalendarCheck, ChevronRight, Database, Download, Droplets, FileJson, FileSpreadsheet, HeartPulse, Info, LayoutGrid, Palette, Scale, GraduationCap, ShieldCheck, Music, Heart, FileText, CalendarRange, CalendarDays, Share2, Timer, Trash2, Upload, Utensils, Vibrate, Volume2, Dumbbell, type LucideIcon } from 'lucide-react'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useStore } from '../store'
@@ -98,6 +100,8 @@ export default function Settings() {
   const mode = useStore((x) => x.profile.mode ?? 'standard')
   const setMode = useStore((x) => x.setMode)
   const locked = useStore((x) => x.lock.on)
+  const [liveAllowed, setLiveAllowed] = useState<boolean>()
+  const liveError = useSyncExternalStore(watchLiveError, getLiveError)
   const file = useRef<HTMLInputElement>(null)
   const [restore, setRestore] = useState(false)
   const n = s.notif
@@ -106,6 +110,7 @@ export default function Settings() {
 
   const refreshHealth = () => healthAvailable().then(setHv)
   const refreshNotif = () => {
+    if (isIOS) void liveEnabled().then(setLiveAllowed)
     return notifStatus().then(setNs)
   }
   useEffect(() => {
@@ -211,6 +216,7 @@ export default function Settings() {
         {/* aspetto */}
         <SectionTitle>Aspetto</SectionTitle>
         <Card className="!py-1.5">
+          {isIOS && <Line icon={LayoutGrid} color="#4285ef" label="Icona dell’app" sub="Disegno e colore" onClick={() => nav.push(<AppIcon />)} right={<ChevronRight size={18} className="text-dim" />} />}
           <Line
             icon={Palette}
             color="#8f7bff"
@@ -229,7 +235,7 @@ export default function Settings() {
           <div className="border-t border-line" />
           <Line icon={LayoutGrid} color="#2fd27a" label="Widget" sub="Cinque formati per la schermata Home" onClick={() => nav.push(<Widgets />)} right={<ChevronRight size={18} className="text-dim" />} />
         </Card>
-        {isIOS && <p className="px-2 pt-3 text-sm text-mute">Prova Siri o Comandi Rapidi. Di’ “Apri allenamento in Flex”, “Aggiungi un pasto in Flex” o “Registra il peso in Flex”.</p>}
+        {isIOS && <p className="px-2 pt-3 text-sm text-mute">Prova Siri o Comandi Rapidi. Di’ “Apri allenamento in Flex”, “Registra un pasto con Flex” o “Registra il peso in Flex”.</p>}
 
         {/* preferenze e riservatezza */}
         <SectionTitle>Preferenze e privacy</SectionTitle>
@@ -320,7 +326,13 @@ export default function Settings() {
               </Btn>
             </div>
           )}
-          <Line icon={Dumbbell} color="#ff6b5a" label="Allenamento in corso" sub={locked ? "Attività in tempo reale sospese per privacy" : "Schermata di blocco e Dynamic Island"} right={<Toggle on={n.workout} onChange={(v) => toggleN({ workout: v })} label="Allenamento in corso" />} />
+          <Line icon={Dumbbell} color="#ff6b5a" label="Allenamento in corso" sub={locked && !n.liveWithLock ? "Sospeso dal blocco privacy" : "Schermata di blocco e Dynamic Island"} right={<Toggle on={n.workout} onChange={(v) => setN({ workout: v })} label="Allenamento in corso" />} />
+          {isIOS && n.workout && locked && <Line icon={ShieldCheck} color="#2fd27a" label="Mostra anche con PIN" sub="Chiunque può vedere timer e numero di serie sul telefono bloccato. Flex resta protetta." right={<Toggle on={!!n.liveWithLock} onChange={(v) => setN({ liveWithLock: v })} label="Mostra anche con PIN" />} />}
+          {isIOS && n.workout && (liveAllowed === false || liveError) && (
+            <button onClick={openAppSettings} className="pb-3 text-left text-sm text-warn">
+              {liveAllowed === false ? 'Attività in tempo reale disattivate in iOS.' : liveError} Apri impostazioni di Flex ›
+            </button>
+          )}
           <div className="border-t border-line" />
           <Line icon={Timer} color="#22c3a6" label="Fine recupero" sub="Avviso quando si riparte" right={<Toggle on={n.rest} onChange={(v) => toggleN({ rest: v })} label="Fine recupero" />} />
           <div className="border-t border-line" />

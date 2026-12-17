@@ -256,9 +256,9 @@ export default function ActiveWorkout() {
   return (
     <div className={cx('min-h-full pb-40', big && 'big-mode')}>
       {/* header */}
-      <div className="pt-safe sticky top-0 z-20 bg-black">
-        <div className="flex h-12 items-center gap-2 px-3">
-          <button onClick={nav.pop} className="press flex h-10 w-10 items-center justify-center rounded-full">
+      <div className="workout-header pt-safe sticky top-0 z-20 bg-black">
+        <div className="workout-controls flex h-12 items-center gap-2 px-3">
+          <button aria-label="Riduci allenamento" onClick={nav.pop} className="press flex h-10 w-10 items-center justify-center rounded-full">
             <ChevronDown size={26} />
           </button>
           <div className="flex flex-1 items-center justify-center gap-2">
@@ -340,14 +340,14 @@ export default function ActiveWorkout() {
             <div className={cx('big-card rounded-3xl bg-s2 p-3', lifted && 'shadow-2xl ring-1 ring-accent')}>
               {/* tenendo premuta l'intestazione l'esercizio si sposta */}
               <div className="flex items-center gap-3" {...handle()}>
-                <button onClick={() => nav.push(<ExerciseDetail id={e.exId} />)} className="press">
+                <button aria-label={`Dettagli di ${exName(ex)}`} onClick={() => nav.push(<ExerciseDetail id={e.exId} />)} className="press">
                   <ExThumb ex={ex} size={44} />
                 </button>
                 <div className="min-w-0 flex-1" onClick={() => nav.push(<ExerciseDetail id={e.exId} />)}>
                   <div className="truncate text-[16px] font-semibold">{exName(ex)}</div>
                   <div className="truncate text-[12px] text-mute">{ex?.primaryMuscles.map((m) => MUSCLE_IT[m]).join(', ')}</div>
                 </div>
-                <button onClick={() => setExMenu(e.id)} className="press flex h-9 w-9 items-center justify-center rounded-full">
+                <button aria-label={`Opzioni di ${exName(ex)}`} onClick={() => setExMenu(e.id)} className="press flex h-9 w-9 items-center justify-center rounded-full">
                   <MoreHorizontal size={20} className="text-mute" />
                 </button>
               </div>
@@ -383,6 +383,7 @@ export default function ActiveWorkout() {
                     className={cx('grid items-center rounded-xl px-1 py-1 transition-colors', cols, s.done && 'bg-up/12')}
                   >
                     <button
+                      aria-label={`Opzioni serie ${i + 1}, ${exName(ex)}`}
                       onClick={() => setSetMenu({ ex: e.id, set: s.id })}
                       className={cx('num relative flex flex-col items-center justify-center rounded-lg text-center leading-none font-semibold', big ? 'h-14 bg-s3 text-[20px]' : 'h-8 text-[14px]')}
                       style={{ color: TYPE_LABEL[s.type].color }}
@@ -397,13 +398,13 @@ export default function ActiveWorkout() {
                     </button>
                     {!big && <span className="num truncate text-[13px] text-dim">{prevText(track, p)}</span>}
                     {weighted && (
-                      <NumInput optional value={s.kg} placeholder={p?.kg != null ? String(p.kg) : '0'} onChange={(kg) => upSet(e.id, s.id, { kg })} className={inputCls} />
+                      <NumInput label={`Peso in kg, serie ${i + 1}`} optional value={s.kg} placeholder={p?.kg != null ? String(p.kg) : '0'} onChange={(kg) => upSet(e.id, s.id, { kg })} className={inputCls} />
                     )}
                     {measure === 'reps' && (
-                      <NumInput optional int value={s.reps} placeholder={p?.reps != null ? String(p.reps) : '0'} onChange={(reps) => upSet(e.id, s.id, { reps })} className={inputCls} />
+                      <NumInput label={`Ripetizioni, serie ${i + 1}`} optional int value={s.reps} placeholder={p?.reps != null ? String(p.reps) : '0'} onChange={(reps) => upSet(e.id, s.id, { reps })} className={inputCls} />
                     )}
                     {measure === 'distance' && (
-                      <NumInput optional value={s.km} placeholder={p?.km != null ? String(p.km) : '0'} onChange={(km) => upSet(e.id, s.id, { km })} className={inputCls} />
+                      <NumInput label={`Distanza in km, serie ${i + 1}`} optional value={s.km} placeholder={p?.km != null ? String(p.km) : '0'} onChange={(km) => upSet(e.id, s.id, { km })} className={inputCls} />
                     )}
                     {measure !== 'reps' &&
                       (s.t0 != null ? (
@@ -436,7 +437,7 @@ export default function ActiveWorkout() {
                     )}
                     <button
                       onClick={() => toggleDone(e, s, p)}
-                      aria-label={s.done ? 'Segna come da fare' : 'Completa la serie'}
+                      aria-label={`${s.done ? 'Riapri' : 'Completa'} la serie ${i + 1}`}
                       className={cx(
                         'flex items-center justify-center justify-self-end rounded-lg transition-colors',
                         big ? 'h-14 w-full' : 'h-9 w-9',
@@ -505,11 +506,13 @@ export default function ActiveWorkout() {
             <div className="h-1 bg-on-accent/10">
               <Live>{() => <div className="h-full bg-on-accent transition-[width] duration-500" style={{ width: `${(left(restEnd) / restTotal) * 100}%` }} />}</Live>
             </div>
-            <div className={cx('flex items-center gap-2 px-4', big ? 'big-actions py-4' : 'py-3')}>
+            <div className={cx('rest-controls flex items-center gap-2 px-4', big ? 'big-actions py-4' : 'py-3')}>
               <Timer size={20} />
               <span className={cx('num flex-1 font-bold', big ? 'text-[34px]' : 'text-[22px]')}><Live>{() => fmtDur(left(restEnd) * 1000)}</Live></span>
               <button
+                aria-label="Togli 15 secondi al recupero"
                 onClick={() => {
+                  tap()
                   setRestEnd((x) => (x ? x - 15000 : x))
                 }}
                 className="press rounded-full bg-on-accent/10 px-3 py-1.5 text-[13px] font-semibold"
@@ -517,7 +520,9 @@ export default function ActiveWorkout() {
                 −15
               </button>
               <button
+                aria-label="Aggiungi 15 secondi al recupero"
                 onClick={() => {
+                  tap()
                   setRestEnd((x) => (x ? x + 15000 : x))
                   setRestTotal((t) => t + 15)
                 }}
@@ -525,7 +530,10 @@ export default function ActiveWorkout() {
               >
                 +15
               </button>
-              <button onClick={() => setRestEnd(null)} className="press rounded-full bg-on-accent px-3 py-1.5 text-[13px] font-semibold text-accent">
+              <button aria-label="Salta recupero" onClick={() => {
+                tap()
+                setRestEnd(null)
+              }} className="press rounded-full bg-on-accent px-3 py-1.5 text-[13px] font-semibold text-accent">
                 Salta
               </button>
             </div>

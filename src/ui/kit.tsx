@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, Minus, Plus, X, type LucideIcon } from 'lucide-react'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { tap } from '../lib/native'
 import { useNav } from '../nav'
 
 export const cx = (...c: (string | false | null | undefined)[]) => c.filter(Boolean).join(' ')
@@ -196,7 +197,10 @@ export function MultiChips<T extends string>({ values, options, onChange }: { va
           <button
             key={o.v}
             aria-pressed={on}
-            onClick={() => onChange(on ? values.filter((x) => x !== o.v) : [...values, o.v])}
+            onClick={() => {
+              tap()
+              onChange(on ? values.filter((x) => x !== o.v) : [...values, o.v])
+            }}
             className={cx('press flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-2 text-[13px] font-semibold', on ? 'bg-accent text-on-accent' : 'bg-s2')}
           >
             {o.icon && <span style={on || !o.color ? undefined : { color: o.color }}>{o.icon}</span>}
@@ -224,7 +228,11 @@ export function Chips<T extends string>({
         return (
           <button
             key={o.v}
-            onClick={() => onChange(on ? null : o.v)}
+            aria-pressed={on}
+            onClick={() => {
+              tap()
+              onChange(on ? null : o.v)
+            }}
             className={cx(
               'flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-[13px] font-medium transition-colors',
               on ? 'bg-accent text-on-accent' : 'bg-s2 text-white',
@@ -254,6 +262,7 @@ export function Sheet({
   full?: boolean
 }) {
   const nav = useNav()
+  const titleId = useId()
   useEffect(() => {
     if (!open) return
     return nav.onBack(() => {
@@ -277,6 +286,9 @@ export function Sheet({
     <div className="fixed inset-0 z-50 flex items-end justify-center">
       <div className="anim-fade absolute inset-0 bg-scrim/60 backdrop-blur-sm" onClick={onClose} />
       <div
+        role="dialog"
+        aria-labelledby={title ? titleId : undefined}
+        aria-label={title ? undefined : 'Opzioni'}
         className={cx(
           'anim-sheet pb-safe relative flex w-full max-w-[480px] flex-col rounded-t-[28px] border-t border-line bg-s1',
           full ? 'h-[92%]' : 'max-h-[88%]',
@@ -286,14 +298,14 @@ export function Sheet({
           <div className="mx-auto mb-1 h-1 w-9 rounded-full bg-s3" />
         </div>
         {title && (
-          <div className="flex items-center justify-between px-5 pb-2">
-            <div className="text-[18px] font-semibold">{title}</div>
-            <button aria-label="Chiudi" onClick={onClose} className="press flex h-8 w-8 items-center justify-center rounded-full bg-s3">
+          <div className="flex items-center justify-between gap-3 px-5 pb-2">
+            <div id={titleId} className="min-w-0 text-[18px] font-semibold">{title}</div>
+            <button aria-label="Chiudi" onClick={onClose} className="sheet-close press flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-s3">
               <X size={16} />
             </button>
           </div>
         )}
-        <div className="no-scrollbar flex-1 overflow-y-auto px-5 pb-5">{children}</div>
+        <div className="no-scrollbar min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 pb-5">{children}</div>
       </div>
     </div>
   )
@@ -356,6 +368,7 @@ const fmtNum = (v: number | null | undefined) => (v == null || Number.isNaN(v) ?
  * - altrimenti, se esce vuoto, torna al valore che aveva prima di toccarlo.
  */
 export function NumInput({
+  label,
   value,
   onChange,
   optional,
@@ -367,6 +380,7 @@ export function NumInput({
   autoFocus,
   selectAll = true,
 }: {
+  label?: string
   value: number | null | undefined
   onChange: (v: number | null) => void
   optional?: boolean
@@ -387,6 +401,7 @@ export function NumInput({
   const re = int ? /^\d*$/ : /^\d*[.,]?\d*$/
   return (
     <input
+      aria-label={label}
       type="text"
       inputMode={int ? 'numeric' : 'decimal'}
       enterKeyHint="done"

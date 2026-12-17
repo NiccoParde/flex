@@ -37,8 +37,9 @@ html.ios[data-theme=light] { --ios-tint: #005fc8; --ios-card: var(--color-s2); }
 .ios [data-tour=rapide] button { background: transparent; padding: 0; gap: 6px; }
 .ios [data-tour=rapide] button > span:first-child { border-radius: 50%; width: 46px !important; height: 46px !important; }
 .ios [data-tour=rapide] button > span:last-child { font-size: clamp(10px, 2.9vw, 12px); }
-.ios .section-heading h2 { font-size: 21px; font-weight: 700; }
-.ios .section-heading button { color: var(--ios-tint); font-size: 15px; }
+.ios .section-heading { column-gap: 12px; flex-wrap: wrap; }
+.ios .section-heading h2 { font-size: 21px; font-weight: 700; overflow-wrap: anywhere; }
+.ios .section-heading button { color: var(--ios-tint); font-size: 15px; margin-left: auto; }
 .ios .ios-header, .ios .flex-tabs > div:last-child, .ios .anim-sheet {
   -webkit-backdrop-filter: saturate(160%) blur(26px);
   backdrop-filter: saturate(160%) blur(26px);
@@ -51,7 +52,16 @@ html.ios[data-theme=light] { --ios-tint: #005fc8; --ios-card: var(--color-s2); }
 .ios .anim-sheet { background: color-mix(in srgb, var(--color-s1) 95%, transparent); border-radius: 30px 30px 0 0; }
 .ios .anim-sheet > div:first-child > div:first-child.rounded-full { background: var(--color-dim); }
 .ios .ios-segments { border-radius: 12px; padding: 3px; background: var(--color-s3); }
-.ios .ios-segments button { min-height: 32px; border-radius: 9px; color: var(--color-white); }
+.ios .ios-segments button {
+  min-width: 0;
+  min-height: 38px;
+  padding-inline: 5px;
+  font-size: 13px;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+  border-radius: 9px;
+  color: var(--color-white);
+}
 .ios .ios-segments [aria-pressed=true] {
   background: color-mix(in srgb, var(--color-s2) 77%, var(--color-white));
   box-shadow: 0 1px 5px #0002;
@@ -89,8 +99,39 @@ html.ios[data-theme=light] { --ios-tint: #005fc8; --ios-card: var(--color-s2); }
   min-width: 40px;
   min-height: 40px;
 }
-.ios .ios-segments button { padding-inline: 5px; font-size: 13px; font-weight: 500; }
 .ios .ios-segments [aria-pressed=true] { font-weight: 650; }
+/* Amplia l'area di tocco senza ingrandire le icone o spostare i controlli. */
+.ios :where(.sheet-close, [role=switch], .section-heading button, .ios-segments button,
+         .ios-header button[aria-label="Indietro"], .workout-controls button) {
+  position: relative;
+}
+.ios :where(.sheet-close, [role=switch], .section-heading button, .ios-segments button,
+         .ios-header button[aria-label="Indietro"], .workout-controls button)::after {
+  content: "";
+  position: absolute;
+  inset-inline: 0;
+  min-height: 44px;
+  height: 100%;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.ios .sheet-close::after { margin-inline: -6px; }
+.ios .ios-header button[aria-label="Indietro"]::after { margin-inline: -2px; }
+.ios .workout-controls button::after { margin-inline: -3px; }
+.ios .rest-controls button { min-width: 44px; min-height: 44px; }
+@media (max-width: 430px) {
+  .ios .rest-controls.big-actions { flex-wrap: wrap; padding-block: 8px; }
+  .ios .rest-controls.big-actions .num { flex-basis: calc(100% - 32px); }
+  .ios .rest-controls.big-actions button { flex: 1; padding-inline: 8px; }
+  .ios .big-mode:has(.rest-controls) { padding-bottom: calc(154px + var(--sab)); }
+}
+@media (max-width: 374px) {
+  .ios .workout-controls { padding-inline: 6px; gap: 6px; }
+  .ios .workout-controls > button:last-child { padding-inline: 10px; }
+  .ios .workout-controls .num { font-size: 16px; }
+  .ios .rest-controls { padding-inline: 8px; }
+  .ios .rest-controls:not(.big-actions) > svg { display: none; }
+}
 .ios .flex-tabs button:not([aria-current]) { color: color-mix(in srgb, var(--color-white) 68%, var(--color-black)); }
 .ios .flex-tabs button:active { transform: scale(.96); }
 .privacy-lock {
@@ -120,7 +161,12 @@ html.ios[data-theme=light] { --ios-tint: #005fc8; --ios-card: var(--color-s2); }
     max-width: min(480px, 100% - env(safe-area-inset-left) - env(safe-area-inset-right));
   }
   .ios .ios-header { padding-top: 0; }
+  /* Le statistiche scorrono con le serie, i comandi restano raggiungibili. */
+  .ios .workout-header { display: contents; }
+  .ios .workout-controls { position: sticky; top: 0; z-index: 20; background: var(--color-black); }
+  .ios .rest-controls { padding-block: 6px; }
   .ios .anim-sheet { max-height: 96%; overscroll-behavior: contain; }
+  .ios .anim-sheet[role=dialog] > div:first-child { padding-top: 6px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .ios *, .ios *::before, .ios *::after { animation-duration: .01ms !important; animation-delay: 0s !important; transition-duration: .01ms !important; animation-iteration-count: 1 !important; }

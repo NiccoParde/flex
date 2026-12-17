@@ -1,5 +1,12 @@
 # Flex per iOS
 
+## 1.2 · Build 6
+
+- In orizzontale le statistiche scorrono con le serie. Il cronometro, la pausa e il pulsante Fine restano in alto.
+- Più spazio per i comandi del recupero con i pulsanti grandi. Interruttori e pulsanti di chiusura sono più facili da toccare.
+- VoiceOver indica la serie quando inserisci peso, ripetizioni o distanza e riconosce i filtri selezionati.
+- Se hai attivato le vibrazioni, senti un tocco leggero quando cambi un filtro, regoli il recupero o lo salti.
+
 ## 1.1 · Build 5
 
 - In Aspetto scegli l’icona di Flex tra 30 disegni e 12 colori.

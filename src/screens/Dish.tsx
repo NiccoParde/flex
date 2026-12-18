@@ -3,7 +3,7 @@ import { Plus, Save, Utensils, X } from 'lucide-react'
 import { useState } from 'react'
 import { useStore } from '../store'
 import { saveFood } from '../db/repo'
-import { fmtN, scaleN, sumN, uid } from '../lib/calc'
+import { fmtN, scaleN, sumN, uid, nutrientCount } from '../lib/calc'
 import { guessMeal } from '../lib/nlp'
 import { success } from '../lib/native'
 import type { Food, Nutr } from '../lib/types'
@@ -35,7 +35,11 @@ export default function Dish() {
     for (const k of Object.keys(out) as (keyof Nutr)[]) out[k] = final > 0 ? (total[k]! * g) / final : 0
     return out
   }
-  const per100 = per(100)
+  const per100: Nutr = per(100)
+  const ingredients = rows.filter(r => (r.grams ?? 0) > 0)
+  for (const key of ['fib', 'sug', 'sat', 'salt'] as const) {
+    if (nutrientCount(ingredients, key) < ingredients.length) delete per100[key]
+  }
   const portion = final / portions
   const dirty = () => setSaved(null)
 
@@ -55,15 +59,15 @@ export default function Dish() {
     success()
   }
 
-  const values: [string, number, string][] = [
+  const values: [string, number | undefined, string][] = [
     ['Calorie', per100.kcal, 'kcal'],
     ['Proteine', per100.p, 'g'],
     ['Carboidrati', per100.c, 'g'],
     ['Grassi', per100.f, 'g'],
-    ['Fibre', per100.fib!, 'g'],
-    ['Zuccheri', per100.sug!, 'g'],
-    ['Saturi', per100.sat!, 'g'],
-    ['Sale', per100.salt!, 'g'],
+    ['Fibre', per100.fib, 'g'],
+    ['Zuccheri', per100.sug, 'g'],
+    ['Saturi', per100.sat, 'g'],
+    ['Sale', per100.salt, 'g'],
   ]
 
   return (
@@ -162,7 +166,7 @@ export default function Dish() {
               <div className="grid grid-cols-4 gap-y-4">
                 {values.map(([l, v, u]) => (
                   <div key={l} className="text-center">
-                    <div className="num text-[17px] font-semibold">{fmtN(v, u === 'g' ? 1 : 0)}</div>
+                    <div className="num text-[17px] font-semibold">{v == null ? 'N/D' : fmtN(v, l === 'Sale' ? 2 : u === 'g' ? 1 : 0)}</div>
                     <div className="text-[11px] text-mute">
                       {l}
                       {u === 'g' ? ' g' : ''}
@@ -170,6 +174,7 @@ export default function Dish() {
                   </div>
                 ))}
               </div>
+              {values.some(([, v]) => v == null) && <p className="mt-3 text-xs text-mute">N/D indica un dato mancante per almeno un ingrediente.</p>}
             </Card>
 
             <Btn className="mt-4 w-full" icon={Save} disabled={!name.trim() || !!saved} onClick={save}>

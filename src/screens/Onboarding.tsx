@@ -1,7 +1,7 @@
 import { ArrowRight, Camera, Dumbbell, Flame, Gauge, Minus, BicepsFlexed, Plus, TrendingDown, TrendingUp, Upload, Utensils } from 'lucide-react'
 import { useRef, useState, type ReactNode } from 'react'
 import { useStore } from '../store'
-import { ACTIVITY, dayKey, fmtN, pal, sleepGoalOf, suggestTargets, tdee } from '../lib/calc'
+import { ACTIVITY, age, dayKey, fmtN, pal, sleepGoalOf, suggestTargets, tdee, targetEstimate } from '../lib/calc'
 import type { Goal, Profile, Targets } from '../lib/types'
 import Avatar, { toAvatar } from '../ui/Avatar'
 import { AVOID, DIETS, EXPERIENCE, JOBS } from '../ui/profile-options'
@@ -318,7 +318,9 @@ export default function Onboarding() {
         <Page title="Il tuo piano" button="Inizia a usare Flex" onNext={finish}>
           <div className="mt-3 text-center">
             <div className="num text-[72px] leading-none font-bold tracking-tighter">{fmtN(t.kcal)}</div>
-            <div className="mt-2 text-[15px] text-mute">kcal al giorno</div>
+            <div className="mt-2 text-[15px] text-mute">kcal al giorno · attività inclusa</div>
+            {age(p) < 18 ? <p className="mt-2 text-sm text-warn">Formule per adulti. Per un piano durante la crescita rivolgiti al pediatra.</p>
+              : targetEstimate(p).limited && <p className="mt-2 text-sm text-warn">Il deficit calcolato è troppo elevato per la stima automatica. Flex mostra il mantenimento.</p>}
           </div>
           <Label>Macronutrienti, modificabili</Label>
           <div className="flex flex-col gap-2">

@@ -191,6 +191,8 @@ interface Found {
   local: Food[]
   online: Food[]
   loading: boolean
+  expanded?: boolean
+  barcode?: boolean
   problem?: OnlineResult['problem']
 }
 
@@ -247,6 +249,18 @@ export function SearchMode({
     touched.current = false
     setEdit(null)
 
+    const digits = q.replace(/[\s-]/g, '')
+    if (isValidGtin(digits)) {
+      setItems([])
+      const empty = { q, many: false, barcode: true, local: [], online: [] }
+      setFound({ ...empty, loading: true })
+      const result = await lookupBarcode(normalizeGtin(digits), ac.signal).catch(() => null)
+      if (ac.signal.aborted) return
+      setFound({ ...empty, loading: false, local: result?.food ? [result.food] : [],
+        problem: !result || (!result.food && result.reason === 'offline') ? 'errore' : undefined })
+      return
+    }
+
     const draft = asOne ? [] : parseFoodText(q, mine())
     const terms = [...new Set((draft.length > 1 ? draft.map((i) => i.raw) : [q]).map(termOf))].slice(0, 5)
     setItems([])
@@ -287,24 +301,39 @@ export function SearchMode({
     void search(text)
   }
 
+  const expand = async () => {
+    if (!found || found.loading || found.many || found.barcode) return
+    run.current?.abort()
+    const ac = (run.current = new AbortController())
+    const term = termOf(found.q)
+    setFound({ ...found, loading: true, problem: undefined })
+    const wider = await localFoods(term, 100)
+    if (ac.signal.aborted) return
+    const local = dedupeFoods([...found.local, ...wider])
+    const result = await onlineFoods(term, [...local, ...found.online], ac.signal, true).catch(() => null)
+    if (ac.signal.aborted || !result) return
+    setFound({ ...found, expanded: true, loading: false, local, online: [...found.online, ...result.foods], problem: result.problem })
+  }
+
   // elenco per un solo alimento: prima le corrispondenze migliori, divise tra alimenti e prodotti
   const [base, products, productsFirst] = useMemo(() => {
     if (!found || found.many) return [[], [], false] as [Food[], Food[], boolean]
     const all = [...found.local, ...found.online]
+    if (found.barcode) return [[], all, true] as [Food[], Food[], boolean]
     const best = searchLocal(termOf(found.q), 12, [...recents.filter((r) => r.source !== 'crea'), ...all]).map((r) => r.food)
     const ranked = dedupeFoods([...best, ...all])
     const foods = ranked.filter((f) => f.source !== 'off')
     // prima gli alimenti dello stesso genere del più simile ("uova": le uova prima del caviale)
     const kind = foods[0] && catOf(foods[0])
     foods.sort((a, b) => Number(catOf(b) === kind) - Number(catOf(a) === kind))
-    const packaged = ranked.filter((f) => f.source === 'off').slice(0, 30)
+    const packaged = ranked.filter((f) => f.source === 'off').slice(0, found.expanded ? undefined : 30)
     // se nessun alimento generico ha tutte le parole cercate (es. una marca), prima i prodotti
     const words = norm(termOf(found.q)).split(' ').map(stem)
     const covers = (f: Food) => {
       const text = norm(`${f.name} ${f.aliases ?? ''}`)
       return words.every((w) => text.includes(w))
     }
-    return [foods.slice(0, 20), packaged, packaged.length > 0 && !foods.some(covers)]
+    return [foods.slice(0, found.expanded ? undefined : 20), packaged, packaged.length > 0 && !foods.some(covers)]
   }, [found, recents])
 
   // aggiunti di recente, con l'ultima quantità usata
@@ -335,7 +364,7 @@ export function SearchMode({
     multi.onDone()
   }
 
-  const pick = (f: Food) => onPick(f, gramsFor(found?.q ?? '', f), parseFoodText(found?.q ?? '')[0]?.meal)
+  const pick = (f: Food) => found?.barcode ? onPick(f) : onPick(f, gramsFor(found?.q ?? '', f), parseFoodText(found?.q ?? '')[0]?.meal)
 
   const field = {
     value: text,
@@ -419,6 +448,15 @@ export function SearchMode({
 
       {shown && !many && (
         <div className="flex flex-col">
+          {!shown.barcode && !shown.loading && shown.q === text.trim() && (
+            <div className="mt-3 text-center text-[13px]">
+              {!shown.expanded || shown.problem === 'errore' ?
+                <button className="press min-h-11 w-full rounded-full bg-s2 font-semibold" onClick={expand}>
+                  {online ? 'Estendi la ricerca nel mondo' : 'Mostra più risultati locali'}
+                </button> :
+                <span className="text-mute">{base.length} alimenti · {products.length} prodotti{!shown.problem && ' · Ricerca mondiale'}</span>}
+            </div>
+          )}
           {base.length > 0 && (
             <div className={productsFirst ? 'order-2' : undefined}>
               <Label>
@@ -432,7 +470,7 @@ export function SearchMode({
           {(products.length > 0 || shown.loading) && (
             <div className="order-1">
               <Label>
-                <Globe size={13} /> Prodotti
+                <Globe size={13} /> {shown.barcode ? 'Codice a barre' : 'Prodotti · Open Food Facts'}
                 {shown.loading && <Loader2 size={13} className="animate-spin" />}
               </Label>
               {products.map((f) => (

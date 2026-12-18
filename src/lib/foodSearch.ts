@@ -9,7 +9,7 @@ import type { Food } from './types'
 export function dedupeFoods(list: Food[]) {
   const out = new Map<string, Food>()
   for (const f of list) {
-    const key = `${sameFoodKey(f.name)}|${norm(f.brand ?? '')}`
+    const key = f.barcode ? 'ean:' + f.barcode : `${sameFoodKey(f.name)}|${norm(f.brand ?? '')}`
     const cur = out.get(key)
     if (!cur || (cur.source === 'usda' && f.source === 'crea')) out.set(key, f)
   }
@@ -25,12 +25,12 @@ export interface OnlineResult {
 }
 
 /** solo i prodotti in rete che il telefono non ha già */
-export async function onlineFoods(q: string, have: Food[], signal?: AbortSignal): Promise<OnlineResult> {
+export async function onlineFoods(q: string, have: Food[], signal?: AbortSignal, worldwide = false): Promise<OnlineResult> {
   if (navigator.onLine === false) return { foods: [], problem: 'offline' }
   if (q.trim().length < 2) return { foods: [] }
   try {
     const known = new Set(have.map((f) => f.id))
-    return { foods: dedupeFoods((await searchOFF(q.trim(), signal)).filter((f) => !known.has(f.id))) }
+    return { foods: dedupeFoods((await searchOFF(q.trim(), signal, worldwide)).filter((f) => !known.has(f.id))) }
   } catch (e) {
     if ((e as Error).name === 'AbortError') throw e
     return { foods: [], problem: 'errore' }

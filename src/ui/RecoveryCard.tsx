@@ -21,7 +21,7 @@ export default function RecoveryCard({ workouts, byId }: { workouts: Workout[]; 
         {!rows.length && (
           <div className="flex items-start gap-3">
             <Tile icon={BatteryCharging} color="#2fd27a" size={32} />
-            <div className="text-[13px] leading-snug text-mute">Nessun allenamento negli ultimi 7 giorni: tutti i muscoli risultano recuperati.</div>
+            <div className="text-[13px] leading-snug text-mute">Nessuna serie con dettagli muscolari negli ultimi 7 giorni. Le attività importate senza serie non consentono questa stima.</div>
           </div>
         )}
         {(all ? rows : rows.slice(0, SHOWN)).map((r) => {

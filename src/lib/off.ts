@@ -2,9 +2,11 @@
  * Open Food Facts — API REST v2 pubbliche (nessun token).
  * Prodotto:  https://world.openfoodfacts.org/api/v2/product/{barcode}.json
  * Ricerca:   https://world.openfoodfacts.org/cgi/search.pl?search_terms=…&search_simple=1&action=process&json=1
- *            di riserva https://search.openfoodfacts.org/search?q=… (meno risultati, ma risponde quando l'altra è satura)
+ * Ricerca mondiale e alternativa per l'Italia: https://search.openfoodfacts.org/search?q=…
  * Ogni prodotto ottenuto con successo viene salvato in `cached_foods` (record completo) e in `foods` (riga ricercabile).
  */
+import { Capacitor, CapacitorHttp } from '@capacitor/core'
+import { APP_VERSION } from './version'
 import { cacheOffProducts, foodByBarcode } from '../db/repo'
 import type { Food } from './types'
 import { offToFood, type OffProduct } from './off-map'
@@ -37,17 +39,22 @@ const EU = new Set(
 const online = () => typeof navigator === 'undefined' || navigator.onLine !== false
 
 async function getJson(url: string, signal?: AbortSignal) {
-  for (let attempt = 0; ; attempt++) {
-    try {
-      const r = await fetch(url, { signal, headers: { Accept: 'application/json' } })
-      if (r.status === 404) return null
-      if (!r.ok) throw new Error('OFF ' + r.status)
-      return await r.json()
-    } catch (e) {
-      if (signal?.aborted || attempt >= 1) throw e
-      await new Promise((res) => setTimeout(res, 900))
-    }
+  signal?.throwIfAborted()
+  if (Capacitor.isNativePlatform()) {
+    // Il servizio di ricerca mondiale può rispondere senza intestazioni CORS per WKWebView.
+    const r = await CapacitorHttp.get({
+      url, responseType: 'json', connectTimeout: 5000, readTimeout: 8500,
+      headers: { Accept: 'application/json', 'User-Agent': `Flex-iOS/${APP_VERSION} (github.com/iBaggia/flex_IOS)` },
+    })
+    signal?.throwIfAborted()
+    if (r.status === 404) return null
+    if (r.status < 200 || r.status >= 300) throw new Error('OFF ' + r.status)
+    return typeof r.data === 'string' ? JSON.parse(r.data) : r.data
   }
+  const r = await fetch(url, { signal, headers: { Accept: 'application/json' } })
+  if (r.status === 404) return null
+  if (!r.ok) throw new Error('OFF ' + r.status)
+  return r.json()
 }
 
 /** prodotti da salvare in cache (record completo + alimento normalizzato) */
@@ -57,8 +64,8 @@ const toCache = (ps: OffProduct[]) =>
     return food ? [{ code: p.code, payload: p, food }] : []
   })
 
-async function searchBackup(q: string, signal?: AbortSignal): Promise<OffProduct[]> {
-  const j = await getJson(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&page_size=40&langs=it,en&fields=${FIELDS}`, signal)
+async function searchWorld(q: string, signal: AbortSignal | undefined, limit: number): Promise<OffProduct[]> {
+  const j = await getJson(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&page_size=${limit}&langs=it,en,fr,de,es&fields=${FIELDS}`, signal)
   // qui le marche arrivano come elenco ("xx:coop")
   return ((j?.hits ?? []) as (Omit<OffProduct, 'brands'> & { brands?: string | string[] })[]).map((h) => ({
     ...h,
@@ -70,19 +77,26 @@ async function searchBackup(q: string, signal?: AbortSignal): Promise<OffProduct
  * Ricerca online (fallback). I prodotti venduti in Italia vengono prima;
  * tutti i risultati validi finiscono nella cache locale per l'uso offline.
  */
-export async function searchOFF(q: string, signal?: AbortSignal): Promise<Food[]> {
+export async function searchOFF(q: string, signal?: AbortSignal, worldwide = false): Promise<Food[]> {
   const url =
     `${OFF_BASE}/cgi/search.pl?search_terms=${encodeURIComponent(q)}&search_simple=1&action=process&json=1` +
-    `&page_size=40&sort_by=unique_scans_n&fields=${FIELDS}&lc=it&cc=it`
+    `&page_size=${worldwide ? 100 : 40}&sort_by=unique_scans_n&fields=${FIELDS}&lc=it` + (worldwide ? '' : '&cc=it')
+  const classic = async (): Promise<OffProduct[]> => (await getJson(url, signal))?.products ?? []
+  const international = () => searchWorld(q, signal, worldwide ? 100 : 40)
+  const [first, second] = worldwide ? [international, classic] : [classic, international]
   let products: OffProduct[]
   try {
-    products = (await getJson(url, signal))?.products ?? []
+    products = await first()
   } catch (e) {
-    if (signal?.aborted) throw e
-    // la ricerca classica a volte è sovraccarica (errore 503): si passa a quella nuova
-    products = await searchBackup(q, signal)
+    if (signal?.aborted || (e instanceof Error && e.message === 'OFF 429')) throw e
+    products = []
   }
-  const items = toCache(products)
+  let items = toCache(products)
+  if (!items.length) {
+    products = await second()
+    items = toCache(products)
+  }
+  signal?.throwIfAborted()
   void cacheOffProducts(items).catch((e) => console.warn('[off] cache', e))
   const byCode = new Map(products.map((p) => [p.code, p]))
   // prima i prodotti venduti in Italia, poi quelli del resto d'Europa, poi il resto del mondo (ordine di popolarità invariato)

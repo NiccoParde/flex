@@ -33,9 +33,9 @@ export default function Today() {
   const today = dayKey()
   const tot = dayTotals(s.log, today)
   const t = s.targets
-  // gli allenamenti del giorno allargano le calorie disponibili
+  // Il fabbisogno giornaliero tiene già conto dell'attività fisica.
   const burned = burnedOn(s.workouts, today, currentWeight(s.body, s.profile))
-  const budget = t.kcal + burned
+  const budget = t.kcal
   const left = Math.round(budget - tot.kcal)
   const [wOpen, setWOpen] = useState(false)
   const [chooser, setChooser] = useState(false)
@@ -152,7 +152,7 @@ export default function Today() {
               </div>
               {burned > 0 && (
                 <div className="num mt-0.5 text-[12.5px] text-mute">
-                  Obiettivo {fmtN(t.kcal)} + {fmtN(burned)} di allenamento
+                  Allenamento · {fmtN(burned)} kcal, separate dall’obiettivo
                 </div>
               )}
               </div>

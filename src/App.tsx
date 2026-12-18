@@ -2,7 +2,6 @@ import { BicepsFlexed, Dumbbell, GraduationCap, House, User, UtensilsCrossed, ty
 import { useEffect, useRef, useState } from 'react'
 import { NavProvider, useNav, type Tab } from './nav'
 import { currentWeight, useStore } from './store'
-import { burnedOn } from './lib/sports'
 import { bootData } from './db/boot'
 import PRToast from './ui/PRToast'
 import { activeMs, dayKey, dayTotals, fmtDur, weekStart } from './lib/calc'
@@ -235,6 +234,7 @@ function useGlobalSettings(locked: boolean) {
   const hydrated = useStore((s) => s.hydrated)
   const onboarded = useStore((s) => s.onboarded)
   const [permTick, setPermTick] = useState(0)
+  useHealthAutoSync(locked, permTick)
   const garmin = useStore(s => s.settings.health && s.settings.garminAuto)
 
   useEffect(() => unlockAudio(), [])
@@ -327,13 +327,12 @@ function useWidgetSync() {
   const macro = useStore((s) => s.settings.macro)
   const stepGoal = useStore((s) => s.settings.stepGoal)
   const locked = useStore((s) => s.lock.on)
-  const weight = useStore((s) => currentWeight(s.body, s.profile))
   useEffect(() => {
     if (!isNative || !hydrated) return
     const t = setTimeout(() => {
       const today = dayKey()
       const tot = dayTotals(log, today)
-      const budget = targets.kcal + burnedOn(workouts, today, weight)
+      const budget = targets.kcal
       const ws = weekStart(today)
       void setWidgetData({
         date: today,
@@ -357,7 +356,7 @@ function useWidgetSync() {
       })
     }, 0)
     return () => clearTimeout(t)
-  }, [hydrated, log, water, steps, workouts, targets, weight, notif.train, notif.trainDays.length, macro, stepGoal, locked])
+  }, [hydrated, log, water, steps, workouts, targets, notif.train, notif.trainDays.length, macro, stepGoal, locked])
 }
 
 /** obiettivi nuovi: avviso nell'app e notifica; la prima volta (e quando cambia l'elenco) registra solo quelli già raggiunti */
@@ -396,26 +395,27 @@ function useMedalWatch() {
   }, [hydrated, workouts, log, water, body, targets, steps, counters, clips])
 }
 
-/** con Salute collegata aggiorna passi e sonno all'apertura (al massimo ogni 2 ore) */
-function useHealthAutoSync() {
+/** Al primo sblocco e al rientro, senza aprire richieste di autorizzazione. */
+function useHealthAutoSync(locked: boolean, resume: number) {
   const hydrated = useStore((s) => s.hydrated)
   const on = useStore((s) => s.settings.health)
+  const last = useRef(0)
   useEffect(() => {
-    if (!isNative || !hydrated || !on) return
-    const last = Number(localStorage.getItem('flex-hc-last') ?? 0)
-    if (Date.now() - last < 2 * 3600_000) return
+    if (!isNative || !hydrated || !on || locked || Date.now() - last.current < 15 * 60_000) return
+    let active = true
     void healthAvailable().then(async (a) => {
-      if (!a.ok) return
+      if (!a.ok || !active) return
       try {
         const r = await syncHealth(7)
-        if (!useStore.getState().settings.health) return
-        await useStore.getState().appendData({ body: r.body, steps: r.stepsByDay, sleep: r.sleepByDay })
-        localStorage.setItem('flex-hc-last', String(Date.now()))
+        if (!active || !useStore.getState().settings.health) return
+        await useStore.getState().appendData({ body: r.body, steps: r.stepsByDay, sleep: r.sleepByDay, vitals: r.vitals })
+        last.current = Date.now()
       } catch {
         /* permessi revocati: l'utente può ricollegare dalle impostazioni */
       }
     })
-  }, [hydrated, on])
+    return () => { active = false }
+  }, [hydrated, on, locked, resume])
 }
 
 export default function App() {
@@ -427,7 +427,6 @@ export default function App() {
   useRestAlerts()
   useWidgetSync()
   useMedalWatch()
-  useHealthAutoSync()
   useEffect(() => {
     bootData().catch((e) => {
       console.error(e)

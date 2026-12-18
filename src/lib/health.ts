@@ -6,13 +6,14 @@ import { Health, type HealthDataType } from '@capgo/capacitor-health'
 import { dayKey, uid } from './calc'
 import type { BodyEntry } from './types'
 import { readWorkoutPages } from './workoutImport'
+import { dailyHrv, sleepNights, sleepMinutes, type Vitals } from './vitals'
 
 
 const native = Capacitor.isNativePlatform()
 const iosSource = 'app.forma.fitness6589'
 /** ciò che Flex stesso ha scritto non va riletto come dato di un'altra app */
 const mine = (s: { sourceId?: string }) => s.sourceId === iosSource
-const READ: HealthDataType[] = ['weight', 'bodyFat', 'steps', 'sleep', 'workouts']
+const READ: HealthDataType[] = ['weight', 'bodyFat', 'steps', 'sleep', 'workouts', 'heartRate', 'restingHeartRate', 'heartRateVariability']
 
 // il plugin si usa direttamente: restituirlo da una funzione async blocca l'attesa per sempre (vedi notify.ts)
 
@@ -45,6 +46,8 @@ export async function connectHealth(): Promise<{ ok: boolean; msg: string }> {
 }
 
 export interface HealthSync {
+  vitals: Vitals
+  unavailable: string[]
   body: BodyEntry[]
   stepsAvg?: number
   sleepAvg?: number
@@ -75,7 +78,7 @@ export async function syncHealth(days = 30): Promise<HealthSync> {
   const end = new Date()
   const start = new Date(Date.now() - days * 86_400_000)
   const opt = { startDate: start.toISOString(), endDate: end.toISOString() }
-  const out: HealthSync = { body: [], weights: 0, stepsByDay: {}, sleepByDay: {} }
+  const out: HealthSync = { body: [], weights: 0, stepsByDay: {}, sleepByDay: {}, vitals: {}, unavailable: [] }
 
   const byDay = new Map<string, BodyEntry>()
   const entry = (date: string) => {
@@ -113,22 +116,42 @@ export async function syncHealth(days = 30): Promise<HealthSync> {
   } catch {
     /* permesso negato */
   }
+  const first = new Date(end)
+  first.setHours(0, 0, 0, 0)
+  first.setDate(first.getDate() - 29)
+  const previous = new Date(first)
+  previous.setDate(previous.getDate() - 1)
+  const period = { startDate: first.toISOString(), endDate: opt.endDate }
+  const day = (k: string) => out.vitals[k] ??= {}
   try {
-    const sl = await h.readSamples({ dataType: 'sleep', limit: 1000, ...opt })
-    const night = new Map<string, number>()
-    for (const s of sl.samples) {
-      if (mine(s) || (s.sleepState && (s.sleepState === 'inBed' || s.sleepState === 'awake'))) continue
-      const min = (new Date(s.endDate).getTime() - new Date(s.startDate).getTime()) / 60000
-      if (min <= 0 || min > 14 * 60) continue
-      const k = dayKey(new Date(s.endDate))
-      night.set(k, (night.get(k) ?? 0) + min)
+    const sl = await h.readSamples({ dataType: 'sleep', limit: 0, ...period, startDate: previous.toISOString() })
+    for (const [k, stages] of Object.entries(sleepNights(sl.samples.filter(s => !mine(s))))) {
+      if (k < dayKey(first) || k > dayKey(end)) continue
+      day(k).stages = stages
+      const minutes = sleepMinutes(stages)
+      if (minutes >= 120) out.sleepByDay[k] = Math.round(minutes / 6) / 10
     }
-    for (const [k, m] of night) if (m >= 120) out.sleepByDay[k] = Math.round((m / 60) * 10) / 10
-    const hrs = [...night.values()].filter((m) => m >= 180).map((m) => m / 60)
-    if (hrs.length) out.sleepAvg = Math.round((hrs.reduce((a, b) => a + b, 0) / hrs.length) * 10) / 10
-  } catch {
-    /* permesso negato */
-  }
+    const hrs = Object.values(out.sleepByDay).filter(h => h >= 3)
+    if (hrs.length) out.sleepAvg = Math.round(hrs.reduce((a, b) => a + b, 0) * 10 / hrs.length) / 10
+  } catch { out.unavailable.push('sonno') }
+
+  try {
+    const heart = await h.queryAggregated({ ...period, dataType: 'heartRate', bucket: 'day', aggregation: ['average', 'min', 'max'] })
+    for (const sample of heart.samples) {
+      const row = day(dayKey(Date.parse(sample.startDate)))
+      row.avg = Math.round(sample.values?.average ?? sample.value)
+      if (sample.values?.min) row.min = Math.round(sample.values.min)
+      if (sample.values?.max) row.max = Math.round(sample.values.max)
+    }
+  } catch { out.unavailable.push('frequenza cardiaca') }
+  try {
+    const rest = await h.queryAggregated({ ...period, dataType: 'restingHeartRate', bucket: 'day', aggregation: 'average' })
+    for (const sample of rest.samples) day(dayKey(Date.parse(sample.startDate))).rest = Math.round(sample.value)
+  } catch { out.unavailable.push('frequenza a riposo') }
+  try {
+    const hrv = await h.readSamples({ ...period, dataType: 'heartRateVariability', limit: 0 })
+    for (const [k, value] of Object.entries(dailyHrv(hrv.samples))) day(k).hrv = value
+  } catch { out.unavailable.push('HRV') }
   return out
 }
 

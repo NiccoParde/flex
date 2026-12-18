@@ -37,7 +37,6 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { addDays, dayKey, dayTotals, fmtN, weekStart } from './calc'
-import { burnedOn } from './sports'
 import { bestsOf, type Bests } from './training'
 import type { BodyEntry, LogEntry, Targets, Workout } from './types'
 
@@ -165,7 +164,7 @@ export function computeMedals(d: MedalInput): Medal[] {
   const proteinDays = days.filter((k) => dayTotals(d.log, k).p >= d.targets.p * 0.9).length
   const kcalDays = days.filter((k) => {
     const t = dayTotals(d.log, k).kcal
-    return d.targets.kcal > 0 && t >= d.targets.kcal * 0.9 && t <= (d.targets.kcal + burnedOn(d.workouts, k, d.weight)) * 1.05
+    return d.targets.kcal > 0 && t >= d.targets.kcal * 0.9 && t <= d.targets.kcal * 1.05
   }).length
   const weighDates = d.body.filter((b) => b.weight).map((b) => b.date)
   const measures = d.body.filter((b) => Object.keys(b.m).length > 0).length

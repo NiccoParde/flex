@@ -166,7 +166,7 @@ export function estimatedKcal(w: Workout, weightKg: number) {
 /** calorie di una sessione: quelle scritte a mano, altrimenti la stima */
 export const workoutKcal = (w: Workout, weightKg: number) => w.kcal ?? estimatedKcal(w, weightKg)
 
-/** calorie bruciate in un giorno: si aggiungono a quelle che si possono ancora mangiare */
+/** Calorie degli allenamenti, mostrate separatamente dal fabbisogno giornaliero. */
 export const burnedOn = (workouts: Workout[], date: string, weightKg: number) => workouts.reduce((a, w) => (dayKey(w.start) === date ? a + workoutKcal(w, weightKg) : a), 0)
 
 export const fmtKm = (km: number) => `${km.toLocaleString('it-IT', { maximumFractionDigits: 2 })} km`

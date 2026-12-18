@@ -6,6 +6,7 @@ import * as repo from './db/repo'
 import { DEFAULT_SETTINGS, MACRO_DEFAULT, type Settings } from './lib/theme'
 import { deleteMedia } from './lib/media'
 import { garminStart, isGarminWorkout } from './lib/workoutImport'
+import type { Vitals } from './lib/vitals'
 import { placeFood } from './lib/meals'
 import { defaultTarget, kindOf } from './lib/measure'
 import { upgradeKitchen, upgradeTastes } from './lib/upgrade'
@@ -27,6 +28,8 @@ const DEFAULT_PROFILE: Profile = {
 }
 
 export interface State {
+  /** Riepiloghi in memoria. I campioni cardiaci non entrano nel backup. */
+  vitals: Vitals
   onboarded: boolean
   profile: Profile
   targets: Targets
@@ -136,7 +139,7 @@ export interface State {
 
   importData: (d: Partial<State>) => Promise<void>
   /** aggiunge dati importati (CSV, Salute) senza toccare quelli esistenti */
-  appendData: (d: { log?: LogEntry[]; workouts?: Workout[]; body?: BodyEntry[]; water?: Record<string, number>; sleep?: Record<string, number>; steps?: Record<string, number> }) => Promise<void>
+  appendData: (d: { log?: LogEntry[]; workouts?: Workout[]; body?: BodyEntry[]; water?: Record<string, number>; sleep?: Record<string, number>; steps?: Record<string, number>; vitals?: Vitals }) => Promise<void>
   reset: () => void
 }
 
@@ -246,6 +249,7 @@ export const useStore = create<State>()(
       mealSlots: {},
       sleep: {},
       sleepAuto: {},
+      vitals: {},
       sleepEst: {},
       sleepSkip: {},
       steps: {},
@@ -308,7 +312,8 @@ export const useStore = create<State>()(
             recents.push(f)
           }
         }
-        set({ log, workouts, routines, recents, hydrated: true })
+        set(s => ({ log, workouts, routines, recents, hydrated: true,
+          targets: s.autoTargets ? suggestTargets(s.profile, currentWeight(s.body, s.profile), currentBF(s.body)) : s.targets }))
       },
 
       setProfile: (p) =>
@@ -537,8 +542,7 @@ export const useStore = create<State>()(
           const sleepAuto = { ...s.sleepAuto }
           const sleepEst = { ...s.sleepEst }
           for (const [k, v] of Object.entries(d.sleep ?? {})) {
-            // un valore scritto a mano non viene sovrascritto; uno identico veniva già da qui
-            if (sleep[k] != null && !sleepAuto[k] && Math.abs(sleep[k] - v) > 0.05) continue
+            if (s.sleepSkip[k] || (sleep[k] != null && !sleepAuto[k])) continue
             sleep[k] = v
             sleepAuto[k] = true
             // Salute ha la precedenza sulle stime importate
@@ -554,6 +558,7 @@ export const useStore = create<State>()(
             sleep,
             sleepAuto,
             sleepEst,
+            vitals: d.vitals ?? s.vitals,
             steps,
             targets: s.autoTargets ? suggestTargets(s.profile, currentWeight(body, s.profile), currentBF(body)) : s.targets,
           }
@@ -574,6 +579,7 @@ export const useStore = create<State>()(
           mealSlots: {},
           sleep: {},
           sleepAuto: {},
+          vitals: {},
           sleepEst: {},
           sleepSkip: {},
           steps: {},

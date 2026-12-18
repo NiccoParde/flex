@@ -2,7 +2,7 @@
  * Mappatura deterministica di un prodotto Open Food Facts → alimento dell'app.
  * Senza dipendenze: usata dal client e dallo script Node che costruisce il pacchetto offline.
  */
-import { catFromOff } from './cats'
+import { catFromOff } from './cats.ts'
 import type { Food, Portion } from './types'
 
 /** sottoinsieme del payload OFF usato dall'app */
@@ -36,8 +36,10 @@ export function parseServing(s?: string, q?: number | string): number | null {
 }
 
 const n = (o: OffProduct['nutriments'], k: string) => {
-  const v = Number(o?.[k])
-  return isFinite(v) ? v : undefined
+  const raw = o?.[k]
+  if (raw == null || String(raw).trim() === '') return
+  const v = Number(String(raw).replace(',', '.'))
+  return Number.isFinite(v) && v >= 0 ? v : undefined
 }
 
 export function offToFood(p: OffProduct): Food | null {
@@ -49,7 +51,9 @@ export function offToFood(p: OffProduct): Food | null {
     const kj = n(nu, 'energy-kj_100g') ?? n(nu, 'energy_100g')
     if (kj != null) kcal = kj / 4.184
   }
-  if (kcal == null) return null
+  if (kcal == null || kcal > 1000) return null
+  const sodium = n(nu, 'sodium_100g')
+  const salt = n(nu, 'salt_100g') ?? (sodium == null ? undefined : sodium * 2.5)
   const portions: Portion[] = []
   const sg = parseServing(p.serving_size, p.serving_quantity)
   if (sg) portions.push({ label: 'porzione', g: sg })
@@ -67,7 +71,7 @@ export function offToFood(p: OffProduct): Food | null {
       fib: n(nu, 'fiber_100g'),
       sug: n(nu, 'sugars_100g'),
       sat: n(nu, 'saturated-fat_100g'),
-      salt: n(nu, 'salt_100g'),
+      salt: salt != null && salt <= 100 ? salt : undefined,
     },
     portions,
     source: 'off',

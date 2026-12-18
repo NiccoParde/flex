@@ -3,7 +3,7 @@ import { Activity, Beef, Cake, Camera, Candy, ChevronRight, CircleDot, Droplet, 
 import { useRef, useState, type ReactNode } from 'react'
 import { currentBF, currentWeight, useStore } from '../store'
 import { useNav } from '../nav'
-import { ACTIVITY, age, bmr, fmtN, pal, sleepGoalOf, tdee } from '../lib/calc'
+import { ACTIVITY, age, bmr, fmtN, pal, sleepGoalOf, tdee, targetEstimate, saturatedLimit } from '../lib/calc'
 import { APP_NAME, APP_VERSION_LABEL } from '../lib/version'
 import type { Goal, Targets } from '../lib/types'
 import Avatar, { toAvatar } from '../ui/Avatar'
@@ -126,7 +126,7 @@ export default function Profile() {
               <Item icon={Wheat} color="var(--color-carb)" label="Carboidrati" value={`${s.targets.c} g`} onClick={() => setEdit('target')} />
               <Item icon={Droplet} color="var(--color-fat)" label="Grassi" value={`${s.targets.f} g`} onClick={() => setEdit('target')} />
               <Item icon={Sparkles} color="var(--color-fib)" label="Fibre" value={`${s.targets.fib} g`} onClick={() => setEdit('target')} />
-              <Item icon={Candy} color="var(--color-sug)" label="Zuccheri" value={`Max ${s.targets.sug} g`} onClick={() => setEdit('target')} />
+              <Item icon={Candy} color="var(--color-sug)" label="Zuccheri totali" value={s.targets.sug ? `Max ${s.targets.sug} g` : 'Solo conteggio'} onClick={() => setEdit('target')} />
               <Item icon={CircleDot} color="var(--color-salt)" label="Sale" value={`Max ${s.targets.salt} g`} onClick={() => setEdit('target')} />
               <Item icon={Droplets} color="#22b8f0" label="Acqua" value={`${fmtN(s.targets.water / 1000, 2)} L`} onClick={() => setEdit('target')} />
             </Card>
@@ -419,6 +419,11 @@ function F({ k, label, unit }: { k: keyof Targets; label: string; unit: string }
 }
 
 function TargetSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const profile = useStore(s => s.profile)
+  const body = useStore(s => s.body)
+  const kg = currentWeight(body, profile)
+  const bf = currentBF(body)
+  const estimate = targetEstimate(profile, kg, bf)
   const targets = useStore((s) => s.targets)
   const autoTargets = useStore((s) => s.autoTargets)
   const setAuto = useStore((s) => s.setAuto)
@@ -440,13 +445,29 @@ function TargetSheet({ open, onClose }: { open: boolean; onClose: () => void }) 
         <F k="c" label="Carboidrati" unit="g" />
         <F k="f" label="Grassi" unit="g" />
         <F k="fib" label="Fibre" unit="g" />
-        <F k="sug" label="Zuccheri max" unit="g" />
+        <F k="sug" label="Zuccheri totali max" unit="g" />
         <F k="salt" label="Sale max" unit="g" />
         <F k="water" label="Acqua" unit="ml" />
       </div>
       <div className={cx('mt-3 px-1 text-[12px]', Math.abs(kcalFromMacro - targets.kcal) > 60 ? 'text-warn' : 'text-dim')}>
         I macro equivalgono a {fmtN(kcalFromMacro)} kcal
       </div>
+      {autoTargets && estimate.limited && <p className="mt-2 text-sm text-warn">Il ritmo scelto porterebbe il calcolo sotto la soglia di controllo di Flex. Il deficit è sospeso e viene mostrato il mantenimento. Verifica il piano con un professionista.</p>}
+      {age(profile) < 18 && <p className="mt-2 text-sm text-warn">Queste formule sono per adulti. Per un piano durante la crescita rivolgiti al pediatra.</p>}
+      <details className="mt-4 rounded-2xl bg-s2 p-4 text-[13px] leading-relaxed">
+        <summary className="font-semibold">Come calcola gli obiettivi Flex?</summary>
+        <div className="mt-2 space-y-2 text-mute">
+          <p>La stima di mantenimento è {fmtN(estimate.maintenance)} kcal al giorno
+            {profile.tdeeOverride != null ? ' dal valore impostato nel profilo.' :
+              ` da ${fmtN(bmr(profile, kg, bf))} kcal a riposo (${bf != null && bf > 3 && bf < 60 ? 'Katch-McArdle' : 'Mifflin-St Jeor'}) × ${fmtN(pal(profile), 3)} di attività.`}
+            {' '}Gli allenamenti restano separati per evitare doppi conteggi.</p>
+          <p>{autoTargets ? 'In modalità standard il ritmo in kg/settimana modifica la stima di circa 1.100 kcal giornaliere per ogni kg/settimana. È un’approssimazione, non una previsione del peso.' : 'Hai impostato obiettivi manuali. I valori automatici sono solo un confronto.'}</p>
+          <p>Il piano automatico parte da {fmtN(estimate.perKg, 2)} g di proteine per kg su {fmtN(kg, 1)} kg. Riserva il 27% delle calorie ai grassi e circa il 45% o più ai carboidrati. Per questo la quota proteica può diminuire. Proteine e carboidrati valgono circa 4 kcal/g, grassi 9 kcal/g.</p>
+          <p>Fibre · 14 g ogni 1.000 kcal, minimo {profile.sex === 'm' ? 30 : 25} g. Acqua · 35 ml/kg arrotondati al bicchiere da 250 ml. Sono stime modificabili.</p>
+          <p>Grassi saturi · fino al 10% delle calorie ({fmtN(saturatedLimit(targets.kcal), 1)} g). Sale · riferimento per adulti sotto 5 g al giorno, compreso quello già negli alimenti.</p>
+          <p>Il riferimento OMS sotto il 10% vale per gli zuccheri liberi. Le etichette riportano i totali. Lascia 0 per il solo conteggio o scegli un limite personale.</p>
+        </div>
+      </details>
       <Btn className="mt-6 w-full" onClick={onClose}>
         Fatto
       </Btn>

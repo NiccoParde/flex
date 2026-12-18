@@ -5,7 +5,7 @@ import { useNav } from '../nav'
 import { currentWeight, useStore } from '../store'
 import { burnedOn } from '../lib/sports'
 import { useSections } from '../ui/layout'
-import { addDays, dayKey, dayTotals, dow, entryN, fmtDay, fmtN, fmtShort, sumN } from '../lib/calc'
+import { addDays, dayKey, dayTotals, dow, entryN, fmtDay, fmtN, fmtShort, sumN, saturatedLimit, nutrientCount } from '../lib/calc'
 import { guessMeal } from '../lib/nlp'
 import { shoppingList } from '../lib/recipes'
 import type { LogEntry } from '../lib/types'
@@ -52,7 +52,7 @@ export default function Nutrition() {
   const workouts = useStore((s) => s.workouts)
   const weight = useStore((s) => currentWeight(s.body, s.profile))
   const burned = burnedOn(workouts, date, weight)
-  const budget = t.kcal + burned
+  const budget = t.kcal
   const left = budget - tot.kcal
 
   const hist = useMemo(() => {
@@ -67,16 +67,17 @@ export default function Nutrition() {
   const avg = logged.length ? logged.reduce((a, h) => a + h.value, 0) / logged.length : 0
 
   const gradeSlot = slots.find((x) => x.id === gradeFor)
-  const gradeResult = gradeSlot ? gradeMeal(inSlot(gradeSlot.id), gradeSlot.type, goal, t, burned) : null
+  const gradeResult = gradeSlot ? gradeMeal(inSlot(gradeSlot.id), gradeSlot.type, goal, t) : null
+  const coverage = (key: 'fib' | 'sug' | 'sat' | 'salt') => nutrientCount(entries, key)
 
   const nutrients = [
     { l: 'Carboidrati', v: tot.c, max: t.c, c: MC.c },
     { l: 'Proteine', v: tot.p, max: t.p, c: MC.p },
     { l: 'Grassi', v: tot.f, max: t.f, c: MC.f },
-    { l: 'Fibre', v: tot.fib, max: t.fib, c: MC.fib, dec: 1 },
-    { l: 'Zuccheri', v: tot.sug, max: t.sug, c: MC.sug, dec: 1, limit: true },
-    { l: 'Grassi saturi', v: tot.sat, max: Math.round((t.kcal * 0.1) / 9), c: MC.sat, dec: 1, limit: true },
-    { l: 'Sale', v: tot.salt, max: t.salt, c: MC.salt, dec: 1, limit: true },
+    { l: 'Fibre', v: tot.fib, max: t.fib, c: MC.fib, dec: 1, known: coverage('fib') },
+    { l: 'Zuccheri totali', v: tot.sug, max: t.sug, c: MC.sug, dec: 1, limit: t.sug > 0, known: coverage('sug') },
+    { l: 'Grassi saturi', v: tot.sat, max: saturatedLimit(t.kcal), c: MC.sat, dec: 1, limit: true, known: coverage('sat') },
+    { l: 'Sale', v: tot.salt, max: t.salt, c: MC.salt, dec: 2, limit: true, known: coverage('salt') },
   ]
 
   const layout = useSections('cibo', [
@@ -97,7 +98,7 @@ export default function Nutrition() {
                 {[
                   { l: 'Mangiate', v: fmtN(tot.kcal) },
                   { l: 'Obiettivo', v: fmtN(t.kcal) },
-                  ...(burned > 0 ? [{ l: 'Allenamento', v: `+${fmtN(burned)}` }] : []),
+                  ...(burned > 0 ? [{ l: 'Allenamento · a parte', v: fmtN(burned) }] : []),
                 ].map((x) => (
                   <div key={x.l}>
                     <div className="text-[12px] text-mute">{x.l}</div>
@@ -118,6 +119,8 @@ export default function Nutrition() {
               <div className="flex flex-col gap-3.5">
                 {nutrients.map((m) => {
                   const over = m.limit && m.v > m.max
+                  const unknown = entries.length > 0 && m.known === 0
+                  const partial = m.known != null && m.known > 0 && m.known < entries.length
                   return (
                     <div key={m.l}>
                       <div className="mb-1.5 flex items-baseline justify-between text-[13px]">
@@ -126,13 +129,17 @@ export default function Nutrition() {
                           {m.l}
                         </span>
                         <span className="num text-mute">
-                          <b className={cx('font-semibold', over ? 'text-down' : 'text-white')}>{fmtN(m.v, m.dec ?? 0)}</b> / {m.max} g{m.limit ? ' max' : ''}
+                          <b className={cx('font-semibold', over ? 'text-down' : 'text-white')}>{unknown ? 'N/D' : (partial ? '≥ ' : '') + fmtN(m.v, m.dec ?? 0)}</b>
+                          {m.max > 0 && ' / ' + fmtN(m.max, 2)} g{m.limit ? ' max' : ''}
                         </span>
                       </div>
-                      <Progress value={m.v} max={m.max} color={over ? 'var(--color-down)' : m.c} />
+                      {m.max > 0 && !unknown && <Progress value={m.v} max={m.max} color={over ? 'var(--color-down)' : m.c} />}
                     </div>
                   )
                 })}
+                <p className="text-xs text-mute">Gli zuccheri totali includono quelli di frutta e latte. Il limite per gli zuccheri liberi non si può dedurre dal totale.</p>
+                {nutrients.some(m => m.known != null && m.known < entries.length) &&
+                  <p className="text-xs text-mute">Alcune etichette sono incomplete. ≥ indica il totale dei soli dati disponibili, N/D un valore assente.</p>}
               </div>
             </Card>
         </>
@@ -176,7 +183,7 @@ export default function Nutrition() {
             {slots.map((m) => {
               const list = inSlot(m.id)
               const mt = sumN(list.map(entryN))
-              const grade = gradeMeal(list, m.type, goal, t, burned)
+              const grade = gradeMeal(list, m.type, goal, t)
               const Icon = MEALS.find((x) => x.v === m.type)!.icon
               return (
                 <div key={m.id} className="mt-5">

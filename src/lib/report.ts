@@ -2,8 +2,8 @@
  * Riepiloghi settimanali, mensili e annuali, anche da mostrare a nutrizionista, fisioterapista o coach.
  * Gli stessi blocchi diventano schermata, PDF e testo; il CSV ha una riga per giorno.
  */
-import { addDays, dayKey, dayTotals, fmtN, fromKey, weekStart, wSets, wVolume } from './calc'
-import { burnedOn, fmtKm, sportOf, workoutKcal, workText } from './sports'
+import { addDays, dayKey, dayTotals, fmtN, fromKey, weekStart, wSets, wVolume, nutrientCount } from './calc'
+import { fmtKm, sportOf, workoutKcal, workText } from './sports'
 import { currentWeight } from '../store'
 import { heatColor, muscleSets, SETS_FOR_MAX } from './heatmap'
 import { MUSCLE_IT, MUSCLES, type PrimaryMuscle } from './muscles'
@@ -76,7 +76,8 @@ export function buildReport(d: ReportData, r: Range, sections: Section[], byId: 
   const weeks = Math.max(1, days / 7)
   const workouts = d.workouts.filter((w) => inRange(dayKey(w.start), r))
   const body = d.body.filter((b) => inRange(b.date, r))
-  const logged = [...new Set(d.log.filter((e) => inRange(e.date, r)).map((e) => e.date))].sort()
+  const entries = d.log.filter(e => inRange(e.date, r))
+  const logged = [...new Set(entries.map(e => e.date))].sort()
   const totals = logged.map((k) => ({ date: k, ...dayTotals(d.log, k) }))
   const weight = currentWeight(d.body, d.profile)
 
@@ -135,7 +136,12 @@ export function buildReport(d: ReportData, r: Range, sections: Section[], byId: 
   if (sections.includes('alimentazione')) {
     const t = d.targets
     const m = (k: 'kcal' | 'p' | 'c' | 'f' | 'fib' | 'sug' | 'sat' | 'salt') => avg(totals.map((x) => x[k] ?? 0))
-    const onTarget = totals.filter((x) => t.kcal > 0 && x.kcal >= t.kcal * 0.9 && x.kcal <= (t.kcal + burnedOn(d.workouts, x.date, weight)) * 1.05).length
+    const grams = (key: 'fib' | 'sug' | 'sat' | 'salt') => {
+      const count = nutrientCount(entries, key)
+      if (!count) return 'N/D'
+      return (count < entries.length ? '≥ ' : '') + fmtN(m(key), key === 'salt' ? 2 : 1) + ' g'
+    }
+    const onTarget = totals.filter((x) => t.kcal > 0 && x.kcal >= t.kcal * 0.9 && x.kcal <= t.kcal * 1.05).length
     blocks.push({
       title: 'Alimentazione',
       rows: totals.length
@@ -144,13 +150,13 @@ export function buildReport(d: ReportData, r: Range, sections: Section[], byId: 
             ['Calorie medie', `${fmtN(m('kcal'))} kcal (target ${fmtN(t.kcal)})`],
             ['Proteine medie', `${fmtN(m('p'))} g (target ${t.p})`],
             ['Carboidrati medi', `${fmtN(m('c'))} g (target ${t.c})`],
-            ['Grassi medi', `${fmtN(m('f'))} g (target ${t.f}) · saturi ${fmtN(m('sat'))} g`],
-            ['Fibre, zuccheri, sale', `${fmtN(m('fib'))} g · ${fmtN(m('sug'))} g · ${fmtN(m('salt'), 1)} g`],
+            ['Grassi medi', `${fmtN(m('f'))} g (target ${t.f}) · saturi ${grams('sat')}`],
+            ['Fibre, zuccheri totali, sale', `${grams('fib')} · ${grams('sug')} · ${grams('salt')}`],
             ['Giorni in linea con le calorie', String(onTarget)],
           ]
         : [['Diario', 'Nessun pasto registrato nel periodo']],
       table: totals.length && totals.length <= 31 ? { head: ['Giorno', 'kcal', 'Proteine', 'Carbo', 'Grassi'], rows: totals.map((x) => [short(x.date), fmtN(x.kcal), `${fmtN(x.p)} g`, `${fmtN(x.c)} g`, `${fmtN(x.f)} g`]) } : undefined,
-      note: totals.length ? 'Le medie riguardano solo i giorni con almeno un alimento registrato. I valori nutrizionali sono indicativi.' : undefined,
+      note: totals.length ? 'Le medie riguardano i giorni con almeno un alimento registrato. ≥ indica una stima parziale, N/D un dato assente.' : undefined,
     })
   }
 
@@ -227,9 +233,11 @@ export function reportCsv(d: ReportData, r: Range, sections: Section[], today = 
   for (let k = r.from; k <= last; k = addDays(k, 1)) {
     const row = [k]
     if (has('alimentazione')) {
-      const any = d.log.some((e) => e.date === k)
-      const t = dayTotals(d.log, k)
-      row.push(...(['kcal', 'p', 'c', 'f', 'fib', 'sug', 'sat', 'salt'] as const).map((x) => (any ? n(t[x] ?? 0) : '')))
+      const entries = d.log.filter(e => e.date === k)
+      const t = dayTotals(entries, k)
+      // I valori incompleti non diventano zeri nelle medie del foglio di calcolo.
+      row.push(...(['kcal', 'p', 'c', 'f', 'fib', 'sug', 'sat', 'salt'] as const).map(x =>
+        entries.length && nutrientCount(entries, x) === entries.length ? n(t[x], x === 'salt' ? 2 : 1) : ''))
     }
     if (has('allenamento')) {
       const w = d.workouts.filter((x) => dayKey(x.start) === k)

@@ -5,6 +5,7 @@ import { useStore } from '../store'
 import { addDays, dayKey, dow, fmtN, fmtShort, sleepGoalOf, fmtFrom } from '../lib/calc'
 import { tap } from '../lib/native'
 import { movingAverage } from '../lib/trends'
+import VitalsCard from './VitalsCard'
 import { Chart, KindSwitch, useKind } from './charts'
 import { LiquidBar } from './extras'
 import { Btn, Card, Segmented, SectionTitle, Sheet, Stepper } from './kit'
@@ -222,6 +223,7 @@ export default function SleepSection() {
       <SectionTitle>Sonno</SectionTitle>
       <Today />
       <Trend />
+      <VitalsCard />
     </div>
   )
 }

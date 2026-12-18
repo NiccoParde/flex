@@ -73,7 +73,7 @@ function DayChips({ value, onToggle }: { value: number[]; onToggle: (d: number) 
 const MODES: Record<PlanMode, string> = {
   standard: 'Obiettivi secondo il tuo profilo: dimagrimento, mantenimento o massa.',
   viaggio: 'Calorie di mantenimento e proteine più flessibili. Promemoria di allenamento sospesi.',
-  infortunio: 'Calorie di mantenimento leggermente ridotte e più proteine. Promemoria di allenamento sospesi.',
+  infortunio: 'Calorie di mantenimento e promemoria di allenamento sospesi. Verifica gli obiettivi con un professionista.',
 }
 
 const DAYS = ['D', 'L', 'M', 'M', 'G', 'V', 'S']
@@ -156,9 +156,11 @@ export default function Settings() {
     setBusy(true)
     setHmsg('')
     try {
+      const access = await connectHealth()
+      if (!access.ok) { setHmsg(access.msg); return }
       const report = await syncWorkouts('all')
       const r = await syncHealth(30)
-      await appendData({ body: r.body, steps: r.stepsByDay, sleep: r.sleepByDay })
+      await appendData({ body: r.body, steps: r.stepsByDay, sleep: r.sleepByDay, vitals: r.vitals })
       const p: Parameters<typeof setProfile>[0] = {}
       if (r.stepsAvg) p.steps = r.stepsAvg
       if (r.sleepAvg && !useStore.getState().profile.sleep) p.sleep = r.sleepAvg
@@ -167,11 +169,15 @@ export default function Settings() {
       const workoutStatus = report
         ? `${report.added} nuovi allenamenti · ${report.garmin} visibili da Garmin`
         : 'Controlla la lettura degli allenamenti in Garmin Connect'
-      setHmsg(`${r.body.length} misure · ${workoutStatus}${r.stepsAvg ? ` · ${r.stepsAvg} passi/giorno` : ''}${r.sleepAvg ? ` · ${r.sleepAvg} h di sonno` : ''}`)
+      const days = Object.values(r.vitals)
+      const cardiac = `${days.filter(d => d.avg || d.rest).length} giorni con battiti · ${days.filter(d => d.hrv).length} con HRV`
+      setHmsg([`${r.body.length} misure`, workoutStatus, r.stepsAvg && `${r.stepsAvg} passi/giorno`, r.sleepAvg && `${r.sleepAvg} h di sonno`, cardiac,
+        r.unavailable.length && 'Errore di lettura per ' + r.unavailable.join(', ')].filter(Boolean).join(' · '))
     } catch {
       setHmsg('Sincronizzazione non riuscita')
+    } finally {
+      setBusy(false)
     }
-    setBusy(false)
   }
   const healthTap = () => {
     if (busy || workoutBusy) return
@@ -436,7 +442,7 @@ export default function Settings() {
             color="#ff5a5f"
             label="Salute di Apple"
             onClick={healthTap}
-            sub={hv == null ? 'Controllo…' : hv.ok ? (s.health ? 'Collegato · misure, passi, sonno e attività Garmin' : 'Disponibile: tocca Collega') : (hv.reason ?? 'Non disponibile')}
+            sub={hv == null ? 'Controllo…' : hv.ok ? (s.health ? 'Misure, passi, sonno, cuore e allenamenti' : 'Disponibile · tocca Collega') : (hv.reason ?? 'Non disponibile')}
             right={s.health && hv?.ok ? <span className="rounded-full bg-up/15 px-2.5 py-0.5 text-[11.5px] font-semibold text-up">Attivo</span> : undefined}
           />
           <div className="flex gap-2 pb-2">
@@ -498,8 +504,8 @@ export default function Settings() {
           <Line icon={GraduationCap} color="#2fd27a" label="Tutorial interattivo" sub="Un giro guidato tra le sezioni" onClick={startTour} right={<ChevronRight size={18} className="text-dim" />} />
           <Line icon={BookOpen} color="#4f8cff" label="Guida di Flex" sub="Descrizione di sezioni e funzioni" onClick={() => nav.push(<Guide />)} right={<ChevronRight size={18} className="text-dim" />} />
           <Line icon={Database} color="#ff9f2f" label="Ricette" sub="Cinque siti italiani" right={<span className="text-[13.5px] text-mute">Online</span>} />
-          <Line icon={Database} color="#22c3a6" label="Alimenti generici" right={<span className="text-[13.5px] text-mute">CREA · USDA · Cucina Europea</span>} />
-          <Line icon={Database} color="#ff8a3d" label="Prodotti confezionati" right={<span className="text-[13.5px] text-mute">Open Food Facts · Italia ed Europa</span>} />
+          <Line icon={Database} color="#22c3a6" label="Alimenti generici" sub="Voci curate su riferimenti CREA/BDA e USDA FoodData Central" />
+          <Line icon={Database} color="#ff8a3d" label="Prodotti confezionati" sub="Open Food Facts · Italia e ricerca mondiale" />
           <Line icon={Database} color="#d65cff" label="Esercizi" right={<span className="text-[13.5px] text-mute">Free Exercise DB</span>} />
           <Line icon={Database} color="#338ced" label="Modello 3D" right={<span className="text-[13.5px] text-mute">BodyParts3D</span>} />
           <Line

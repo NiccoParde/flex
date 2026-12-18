@@ -1,4 +1,4 @@
-import { e1rm as estimate1rm, isWorkSet, workoutVolume } from './training'
+import { e1rm as estimate1rm, isWorkSet, workoutVolume } from './training.ts'
 import type { BodyEntry, LogEntry, Nutr, Profile, Targets, WExercise, Workout } from './types'
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4)
@@ -94,6 +94,9 @@ export const sumN = (list: Nutr[]): Required<Nutr> =>
 export const entryN = (e: LogEntry) => scaleN(e.food.per100, e.grams)
 export const dayTotals = (log: LogEntry[], date: string) => sumN(log.filter((e) => e.date === date).map(entryN))
 
+/** Distingue un dato assente da uno zero dichiarato anche dopo la somma. */
+export const nutrientCount = (items: Pick<LogEntry, 'food'>[], key: keyof Nutr) =>
+  items.filter(item => item.food.per100[key] != null).length
 
 
 /* ---------- Metabolismo ---------- */
@@ -122,24 +125,35 @@ export const sleepGoalOf = (p: Profile) => (p.sleep ? Math.min(12, Math.max(3, M
 
 const PROT_KG = { principiante: 1.6, intermedio: 1.8, avanzato: 2.0 } as const
 
-export const suggestTargets = (p: Profile, weight = p.weight, bf?: number): Targets => {
+export const saturatedLimit = (kcal: number) => Math.floor(kcal / 9) / 10
+
+export function targetEstimate(p: Profile, weight = p.weight, bf?: number) {
   const mode = p.mode ?? 'standard'
-  // in viaggio si mantiene; durante un infortunio ci si muove meno ma servono più proteine
-  const t = (p.tdeeOverride ?? tdee(p, weight, bf)) * (mode === 'infortunio' ? 0.95 : 1)
-  const delta = mode !== 'standard' ? 0 : p.goal === 'cut' ? -p.rate * 1100 : p.goal === 'bulk' ? p.rate * 1100 : 0
-  const kcal = Math.round((t + delta) / 10) * 10
-  const perKg =
-    mode === 'infortunio' ? 2 : mode === 'viaggio' ? 1.6 : p.experience ? PROT_KG[p.experience] + (p.goal === 'cut' ? 0.3 : 0) : p.goal === 'cut' ? 2.2 : 1.8
-  const pG = Math.round(weight * perKg)
+  const maintenance = p.tdeeOverride ?? tdee(p, weight, bf)
+  const delta = mode !== 'standard' || age(p) < 18 ? 0 : p.goal === 'cut' ? -p.rate * 1100 : p.goal === 'bulk' ? p.rate * 1100 : 0
+  // Protezione del calcolo automatico, non una soglia clinica di sicurezza.
+  const limited = delta < 0 && maintenance + delta < Math.max(1000, bmr(p, weight, bf))
+  const kcal = Math.max(0, Math.round((maintenance + (limited ? 0 : delta)) / 10) * 10)
+  const training = p.precise ? (p.trainDays ?? 3) > 0 : p.activity > 1.2
+  const perKg = !training ? 0.83 : mode === 'viaggio' ? 1.6 : mode === 'infortunio' ? 2 :
+    Math.min(2, (p.experience ? PROT_KG[p.experience] : 1.8) + (p.goal === 'cut' ? 0.3 : 0))
   const fG = Math.round((kcal * 0.27) / 9)
-  const cG = Math.max(50, Math.round((kcal - pG * 4 - fG * 9) / 4))
+  // Riserva circa il 45% ai carboidrati anche se il valore proteico per kg è molto alto.
+  const pG = Math.max(0, Math.min(Math.round(weight * perKg), Math.floor((kcal * 0.55 - fG * 9) / 4)))
+  const cG = Math.max(0, Math.round((kcal - pG * 4 - fG * 9) / 4))
+  return { maintenance, limited, kcal, perKg, pG, cG, fG }
+}
+
+export const suggestTargets = (p: Profile, weight = p.weight, bf?: number): Targets => {
+  const { kcal, pG, cG, fG } = targetEstimate(p, weight, bf)
   return {
     kcal,
     p: pG,
     c: cG,
     f: fG,
     fib: Math.max(p.sex === 'm' ? 30 : 25, Math.round((kcal / 1000) * 14)),
-    sug: Math.round((kcal * 0.1) / 4),
+    // Le etichette riportano gli zuccheri totali. Zero disattiva il limite personale.
+    sug: 0,
     salt: 5,
     water: Math.round((weight * 35) / 250) * 250,
   }

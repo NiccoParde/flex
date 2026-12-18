@@ -2,8 +2,8 @@
  * Voto del pasto, da A a F: regole fisse e spiegate, nessuna IA.
  * Si parte da 62 punti, si aggiungono i punti forti e si tolgono quelli deboli in base all'obiettivo.
  */
-import { catOf } from './cats'
-import { scaleN } from './calc'
+import { catOf } from './cats.ts'
+import { scaleN } from './calc.ts'
 import type { Food, Goal, Meal, Targets } from './types'
 
 export type GradeId = 'A' | 'B' | 'C' | 'D' | 'E' | 'F'
@@ -40,7 +40,7 @@ export interface MealGrade {
   partial: boolean
 }
 
-export function gradeMeal(items: GradeItem[], type: Meal, goal: Goal, t: Targets, burned = 0): MealGrade | null {
+export function gradeMeal(items: GradeItem[], type: Meal, goal: Goal, t: Targets): MealGrade | null {
   const list = items.map((i) => ({ cat: catOf(i.food), n: scaleN(i.food.per100, i.grams), per100: i.food.per100, g: i.grams }))
   const kcal = list.reduce((a, x) => a + x.n.kcal, 0)
   if (kcal < 50) return null // un caffè o un bicchiere d'acqua non sono un pasto
@@ -50,7 +50,7 @@ export function gradeMeal(items: GradeItem[], type: Meal, goal: Goal, t: Targets
 
   // un nutriente conta solo se è noto per almeno metà delle calorie
   let partial = false
-  const known = (key: 'fib' | 'sug' | 'sat' | 'salt') => {
+  const known = (key: 'fib' | 'sat' | 'salt') => {
     const has = list.filter((x) => x.per100[key] != null)
     const k = has.reduce((a, x) => a + x.n.kcal, 0)
     if (k < kcal * 0.9) partial = true
@@ -90,20 +90,6 @@ export function gradeMeal(items: GradeItem[], type: Meal, goal: Goal, t: Targets
     else if (v < ref * 0.3) add(smallSnack ? -2 : -6, 'Poche fibre')
   }
 
-  // zuccheri: quelli di frutta, verdura e del latte non sono aggiunti
-  const sug = known('sug')
-  if (sug) {
-    const s = sug.has.reduce((a, x) => {
-      if (FRUIT_VEG.has(x.cat) || x.cat === 'legumi') return a
-      return a + Math.max(0, x.n.sug! - (x.cat === 'latte' ? x.g * 0.047 : 0))
-    }, 0)
-    const share = (s * 4) / sug.kcal
-    if (share > 0.3) add(-22, 'Troppi zuccheri')
-    else if (share > 0.18) add(-14, 'Tanti zuccheri')
-    else if (share > 0.1) add(-6, 'Zuccheri leggermente alti')
-    else if (share <= 0.05) add(5, 'Pochi zuccheri')
-  }
-
   // grassi saturi
   const sat = known('sat')
   let satShare: number | null = null
@@ -126,7 +112,7 @@ export function gradeMeal(items: GradeItem[], type: Meal, goal: Goal, t: Targets
     else if (per1000 > 2.8) add(-7, 'Salato')
     else if (per1000 > 2.2) add(-3, 'Sale leggermente alto')
     else if (per1000 <= 1.2) add(4, 'Poco sale')
-    if (g > 3.5) add(-5, 'Più di metà del sale del giorno')
+    if (t.salt > 0 && g > t.salt / 2) add(-5, 'Più di metà del sale del giorno')
   }
 
   // dolci, snack, alcol e salumi
@@ -135,11 +121,9 @@ export function gradeMeal(items: GradeItem[], type: Meal, goal: Goal, t: Targets
   else if (treats > 0.15) add(-Math.round(treats * 22), 'Contiene dolci, snack, salumi o alcol')
 
   // calorie rispetto al pasto che dovrebbe essere
-  const ratio = kcal / (t.kcal * SHARE[type])
-  // nei giorni di allenamento il margine in alto si allarga delle calorie bruciate, il minimo resta quello
-  const over = kcal / ((t.kcal + burned) * SHARE[type])
-  if (over > 1.6) add(goal === 'cut' ? -18 : goal === 'maintain' ? -12 : -4, 'Troppe calorie per questo pasto')
-  else if (over > 1.25) add(goal === 'cut' ? -10 : goal === 'maintain' ? -6 : 0, goal === 'bulk' ? undefined : 'Porzione leggermente abbondante')
+  const ratio = kcal / (Math.max(1, t.kcal) * SHARE[type])
+  if (ratio > 1.6) add(goal === 'cut' ? -18 : goal === 'maintain' ? -12 : -4, 'Troppe calorie per questo pasto')
+  else if (ratio > 1.25) add(goal === 'cut' ? -10 : goal === 'maintain' ? -6 : 0, goal === 'bulk' ? undefined : 'Porzione leggermente abbondante')
   else if (ratio >= 0.5) add(6, 'Calorie giuste per il tuo obiettivo')
   else if (goal === 'bulk' && (type === 'pranzo' || type === 'cena')) add(-8, 'Poche calorie per mettere massa')
 

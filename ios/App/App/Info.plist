@@ -8,7 +8,7 @@
     <key>NSFaceIDUsageDescription</key><string>Sblocca Flex con Face ID al posto del PIN dell’app.</string>
     <key>NSCameraUsageDescription</key><string>Scansiona i codici a barre degli alimenti.</string>
     <key>NSHealthUpdateUsageDescription</key><string>Salva in Salute solo i dati che scegli in Flex, come misure, sonno, alimentazione, acqua e allenamenti.</string>
-    <key>NSHealthShareUsageDescription</key><string>Importa misure, passi, sonno e allenamenti da Salute, comprese le attività sincronizzate da Garmin Connect.</string>
+    <key>NSHealthShareUsageDescription</key><string>Flex legge misure, passi, allenamenti anche da Garmin Connect, fasi del sonno, frequenza cardiaca e variabilità per mostrare i tuoi andamenti e stimare il recupero.</string>
 	<key>CFBundleDevelopmentRegion</key>
 	<string>it</string>
 	<key>CFBundleDisplayName</key>

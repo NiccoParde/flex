@@ -36,7 +36,7 @@ const PARTS: Part[] = [
       'In alto l’anello delle attività: passi o minuti di allenamento, alimentazione e sonno. Toccando «Sonno» si apre la registrazione in Corpo.',
       'Seguono le calorie rimanenti con la loro ruota, carboidrati, proteine e grassi.',
       'Il pulsante «Layout», in alto in Home e in ogni scheda, sposta (trascinandole), nasconde e ripristina le sezioni.',
-      'Le calorie degli allenamenti del giorno si aggiungono a quelle rimanenti. Se il livello di attività del Profilo comprende già gli allenamenti, conviene sceglierne uno più basso.',
+      'Le calorie rimanenti sono l’obiettivo meno il cibo registrato. Il livello di attività comprende già gli allenamenti. Scegli quello che descrive la tua settimana.',
       'Azioni rapide: pasto, allenamento, peso e sezione Corpo.',
       'In fondo acqua, riquadro Corpo, andamento della settimana, ricette e lista della spesa.',
     ],
@@ -104,7 +104,7 @@ const PARTS: Part[] = [
     image: 'voto',
     points: [
       'Ogni pasto riceve un voto da A a F; toccando la riga se ne leggono i motivi.',
-      'Contano proteine, fibre, frutta e verdura, zuccheri, grassi saturi, sale, dolci e alcol.',
+      'Contano proteine, fibre, frutta e verdura, grassi saturi, sale, dolci e alcol. Gli zuccheri totali restano visibili nel diario.',
       'Le calorie sono confrontate con l’obiettivo di definizione, mantenimento o massa.',
       'Sono regole fisse e non costituiscono un parere medico.',
     ],

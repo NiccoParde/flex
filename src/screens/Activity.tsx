@@ -3,7 +3,7 @@ import { Bookmark, Check, Flame, Gauge, MapPin, Pencil, Search, Timer, Trash2, Z
 import { useEffect, useMemo, useState } from 'react'
 import { useNav } from '../nav'
 import { currentWeight, useStore } from '../store'
-import { dayKey, fmtDay, fmtMin, fmtN, uid } from '../lib/calc'
+import { dayKey, fmtDay, fmtDur, fmtMin, fmtN, uid } from '../lib/calc'
 import { success, tap } from '../lib/native'
 import { activityKcal, EFFORT, fmtKm, minutesOf, paceText, SPORT_GROUP_COLOR, SPORT_GROUPS, sportOf, SPORTS, workoutKcal, type Sport } from '../lib/sports'
 import type { Activity, Routine, RoutineActivity, Workout } from '../lib/types'
@@ -315,13 +315,15 @@ export function ActivityDetail({ w }: { w: Workout }) {
   const a = w.activity!
   const sport = sportOf(a.sport)
   const min = minutesOf(w)
-  const pace = paceText(a.sport, a.km, min)
+  const seconds = a.origin?.seconds
+  const pace = paceText(a.sport, a.km, seconds ? seconds / 60 : min)
+  const energy = workoutKcal(w, weight)
   const tiles = [
-    { icon: Timer, color: '#4f8cff', v: fmtMin((w.end ?? w.start) - w.start), l: 'Durata' },
-    { icon: Flame, color: '#ff6b5a', v: `${fmtN(workoutKcal(w, weight))} kcal`, l: w.kcal != null ? 'Calorie' : 'Calorie stimate', on: () => setKcalOpen(true) },
+    { icon: Timer, color: '#4f8cff', v: seconds ? fmtDur(seconds * 1000) : fmtMin((w.end ?? w.start) - w.start), l: 'Durata' },
+    { icon: Flame, color: '#ff6b5a', v: a.origin && !energy ? 'N/D' : `${fmtN(energy)} kcal`, l: w.kcal != null || a.origin ? 'Calorie' : 'Calorie stimate', on: () => setKcalOpen(true) },
     ...(a.km ? [{ icon: MapPin, color: '#2fd27a', v: fmtKm(a.km), l: 'Distanza' }] : []),
     ...(pace ? [{ icon: Gauge, color: '#8f7bff', v: pace, l: pace.includes('km/h') ? 'Velocità media' : 'Passo medio' }] : []),
-    { icon: Zap, color: '#ffa53d', v: EFFORT[a.effort], l: 'Intensità' },
+    ...(!a.origin ? [{ icon: Zap, color: '#ffa53d', v: EFFORT[a.effort], l: 'Intensità' }] : []),
   ]
   return (
     <div className="min-h-full pb-12">
@@ -330,6 +332,7 @@ export function ActivityDetail({ w }: { w: Workout }) {
         <div className="mt-3 flex justify-center">
           <Tile icon={workoutIcon(sport.icon)} color={SPORT_GROUP_COLOR[sport.group]} size={64} />
         </div>
+        {a.origin && <p className="mt-2 text-center text-sm text-mute">{a.origin.name} · {a.origin.sourceId === 'garmin.tcx' ? 'File TCX' : 'Apple Salute'}</p>}
         <div className="mt-5 grid grid-cols-2 gap-2">
           {tiles.map((t) => (
             <Card key={t.l} className="relative !p-3.5" onClick={'on' in t ? t.on : undefined}>

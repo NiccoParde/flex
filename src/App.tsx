@@ -16,6 +16,7 @@ import { useRest, useRestAlerts } from './lib/restTimer'
 import { isIOS, updateLiveActivity, isNative, setWidgetData } from './lib/flex'
 import { computeMedals } from './lib/medals'
 import { healthAvailable, syncHealth } from './lib/health'
+import { syncWorkouts, useWorkoutSync } from './lib/workoutSync'
 import { playSound, unlockAudio } from './lib/sound'
 import { syncSteps } from './lib/steps'
 import { cleanExports } from './lib/files'
@@ -234,6 +235,7 @@ function useGlobalSettings(locked: boolean) {
   const hydrated = useStore((s) => s.hydrated)
   const onboarded = useStore((s) => s.onboarded)
   const [permTick, setPermTick] = useState(0)
+  const garmin = useStore(s => s.settings.health && s.settings.garminAuto)
 
   useEffect(() => unlockAudio(), [])
   useEffect(() => watchSystemTheme(), [])
@@ -264,6 +266,17 @@ function useGlobalSettings(locked: boolean) {
   useEffect(() => {
     if (isNative && hydrated) void syncSteps()
   }, [hydrated, permTick])
+  // Connect può aver appena scritto una sessione in Salute, anche se i passi sono già aggiornati.
+  useEffect(() => {
+    if (!isIOS || !hydrated || !onboarded || locked || !garmin || useWorkoutSync.getState().busy) return
+    // Il selettore file e il foglio dei permessi possono riattivare l'app.
+    // Mantieni visibile l'esito se nel frattempo è partita un'importazione manuale.
+    const before = useWorkoutSync.getState()
+    const timer = setTimeout(() => {
+      if (before === useWorkoutSync.getState()) void syncWorkouts('auto')
+    }, 800)
+    return () => clearTimeout(timer)
+  }, [hydrated, onboarded, locked, garmin, permTick])
   useEffect(() => {
     applyTheme({ accent, bg, macro, text })
     const tone = BG_TONES[bg] ?? BG_TONES.nero
@@ -394,7 +407,7 @@ function useHealthAutoSync() {
     void healthAvailable().then(async (a) => {
       if (!a.ok) return
       try {
-        const r = await syncHealth(7, false)
+        const r = await syncHealth(7)
         if (!useStore.getState().settings.health) return
         await useStore.getState().appendData({ body: r.body, steps: r.stepsByDay, sleep: r.sleepByDay })
         localStorage.setItem('flex-hc-last', String(Date.now()))

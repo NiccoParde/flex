@@ -5,6 +5,7 @@ import { Capacitor } from '@capacitor/core'
 import { Health, type HealthDataType } from '@capgo/capacitor-health'
 import { dayKey, uid } from './calc'
 import type { BodyEntry } from './types'
+import { readWorkoutPages } from './workoutImport'
 
 
 const native = Capacitor.isNativePlatform()
@@ -45,9 +46,6 @@ export async function connectHealth(): Promise<{ ok: boolean; msg: string }> {
 
 export interface HealthSync {
   body: BodyEntry[]
-  healthWorkouts: import('./types').Workout[]
-  workoutsFound: number
-  workoutsError?: string
   stepsAvg?: number
   sleepAvg?: number
   weights: number
@@ -72,44 +70,12 @@ export async function readHealthSteps(days = 7): Promise<Record<string, number>>
 }
 
 /** Legge gli ultimi `days` giorni. Il peso e il grasso diventano misure corpo; passi e sonno sono medie. */
-export async function syncHealth(days = 30, includeWorkouts = true): Promise<HealthSync> {
+export async function syncHealth(days = 30): Promise<HealthSync> {
   const h = Health
   const end = new Date()
   const start = new Date(Date.now() - days * 86_400_000)
   const opt = { startDate: start.toISOString(), endDate: end.toISOString() }
-  const out: HealthSync = { body: [], healthWorkouts: [], workoutsFound: 0, weights: 0, stepsByDay: {}, sleepByDay: {} }
-
-  if (includeWorkouts) {
-    try {
-      // Chi aveva collegato Salute prima degli allenamenti può non aver mai visto la richiesta.
-      await h.requestAuthorization({ read: ['workouts'] })
-      const imported = await h.queryWorkouts({ startDate: '2000-01-01T00:00:00.000Z', endDate: end.toISOString(), limit: 1000, ascending: false })
-      const types: Record<string, string> = {
-        running: 'corsa', walking: 'camminata', hiking: 'trekking', cycling: 'bici',
-        bikingStationary: 'cyclette', swimming: 'nuoto', swimmingPool: 'nuoto',
-        swimmingOpenWater: 'nuoto', yoga: 'yoga', pilates: 'pilates',
-        soccer: 'calcio', basketball: 'basket', tennis: 'tennis',
-        traditionalStrengthTraining: 'pesi', strengthTraining: 'pesi', weightlifting: 'pesi',
-        rowing: 'canottaggio', elliptical: 'ellittica', skiing: 'sci',
-        crossCountrySkiing: 'sci-fondo', snowboarding: 'snowboard',
-      }
-      out.healthWorkouts = imported.workouts.filter(w => w.platformId && !mine(w))
-        .map(w => ({
-          id: `${/garmin/i.test(w.sourceName ?? '') ? 'garmin' : 'health'}-${w.platformId}`,
-          name: `${types[w.workoutType] ?? w.workoutType} · ${w.sourceName ?? 'Salute'}`,
-          start: new Date(w.startDate).getTime(),
-          end: new Date(w.endDate).getTime(),
-          exercises: [],
-          activity: { sport: types[w.workoutType] ?? 'altro', effort: 1, kcal: w.totalEnergyBurned ?? 0, km: w.totalDistance ? w.totalDistance / 1000 : undefined },
-          kcal: w.totalEnergyBurned,
-          sourceId: w.sourceId,
-          sourceName: w.sourceName,
-        }))
-      out.workoutsFound = out.healthWorkouts.length
-    } catch (e) {
-      out.workoutsError = e instanceof Error ? e.message : 'Lettura degli allenamenti non riuscita'
-    }
-  }
+  const out: HealthSync = { body: [], weights: 0, stepsByDay: {}, sleepByDay: {} }
 
   const byDay = new Map<string, BodyEntry>()
   const entry = (date: string) => {
@@ -164,4 +130,13 @@ export async function syncHealth(days = 30, includeWorkouts = true): Promise<Hea
     /* permesso negato */
   }
   return out
+}
+
+export async function readHealthWorkouts(auto: boolean) {
+  // Solo un gesto esplicito può mostrare la richiesta iOS. Una risposta vuota
+  // non permette di distinguere un permesso negato da un archivio vuoto.
+  if (!auto) await Health.requestAuthorization({ read: ['workouts'] })
+  const until = new Date()
+  const from = auto ? new Date(+until - 30 * 86_400_000) : new Date(0)
+  return readWorkoutPages(options => Health.queryWorkouts(options), iosSource, from, until)
 }

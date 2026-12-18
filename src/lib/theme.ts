@@ -74,6 +74,9 @@ export interface Settings {
   charts: Record<string, ChartKind>
   /** Salute attiva */
   health: boolean
+  garminAuto: boolean
+  /** Avvii delle attività eliminate in Flex, esclusi dagli aggiornamenti automatici. */
+  garminHidden?: number[]
   /** sfumatura del colore principale dal basso */
   gradient: boolean
   /** suoni attivi */
@@ -123,6 +126,7 @@ export const DEFAULT_SETTINGS: Settings = {
   },
   charts: {},
   health: false,
+  garminAuto: true,
   gradient: true,
   sounds: true,
   vol: { master: 0.8, fx: 0.8, notif: 1 },

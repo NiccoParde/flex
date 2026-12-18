@@ -85,6 +85,7 @@ export const SPORTS: Sport[] = [
   sport('stretching', 'Stretching', 'Corpo e mente', 'infinity', [2.3, 2.5, 2.8]),
   sport('danza', 'Danza', 'Corpo e mente', 'sparkles', [3, 5, 7.8]),
   sport('ginnastica', 'Ginnastica', 'Corpo e mente', 'full', [3.5, 3.8, 6]),
+  sport('pesi', 'Allenamento con pesi', 'Corpo e mente', 'strength', [3.5, 5, 6]),
   sport('altro', 'Altro sport', 'Corpo e mente', 'medal', [3.5, 5.5, 8]),
 ]
 
@@ -120,7 +121,9 @@ export function paceText(sportId: string, km: number | undefined, minutes: numbe
   return `${v.toLocaleString('it-IT', { maximumFractionDigits: 1 })} km/h`
 }
 
-export const minutesOf = (w: Workout) => Math.max(0, Math.round(((w.end ?? w.start) - w.start) / 60000))
+/** In Salute la durata attiva può escludere le soste. Manteniamo intatti gli orari originali. */
+export const workoutDurationMs = (w: Workout) => w.activity?.origin?.seconds ? w.activity.origin.seconds * 1000 : (w.end ?? w.start) - w.start
+export const minutesOf = (w: Workout) => Math.max(0, Math.round(workoutDurationMs(w) / 60000))
 
 /** pesi: allenamento di forza generale, MET 5 */
 export const strengthKcal = (minutes: number, weightKg: number) => Math.round(5 * weightKg * (minutes / 60))
@@ -172,5 +175,9 @@ export const fmtKm = (km: number) => `${km.toLocaleString('it-IT', { maximumFrac
 export const routineSummary = (a: RoutineActivity) => [`${a.minutes} min`, a.km ? fmtKm(a.km) : '', a.kcal != null ? `${a.kcal.toLocaleString('it-IT')} kcal` : ''].filter(Boolean).join(' · ')
 
 /** riga breve sotto il nome: "45 min · 8,2 km · 520 kcal" */
-export const activitySummary = (w: Workout) =>
-  w.activity ? [`${minutesOf(w)} min`, w.activity.km ? fmtKm(w.activity.km) : '', `${(w.kcal ?? w.activity.kcal).toLocaleString('it-IT')} kcal`].filter(Boolean).join(' · ') : ''
+export function activitySummary(w: Workout) {
+  if (!w.activity) return ''
+  const kcal = w.kcal ?? w.activity.kcal
+  return [`${minutesOf(w)} min`, w.activity.km ? fmtKm(w.activity.km) : '',
+    w.activity.origin && !kcal ? '' : `${kcal.toLocaleString('it-IT')} kcal`].filter(Boolean).join(' · ')
+}

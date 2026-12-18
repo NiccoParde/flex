@@ -1,4 +1,6 @@
 import HealthExport from './HealthExport'
+import GarminSync from './GarminSync'
+import { syncWorkouts, useWorkoutSync } from '../lib/workoutSync'
 import { getLiveError, isIOS, liveEnabled, openAppSettings, watchLiveError } from '../lib/flex'
 import { useSyncExternalStore } from 'react'
 import AppIcon from './AppIcon'
@@ -96,6 +98,7 @@ export default function Settings() {
   const [busy, setBusy] = useState(false)
   const [ns, setNs] = useState<NotifStatus>('unsupported')
   const [hmsg, setHmsg] = useState('')
+  const workoutBusy = useWorkoutSync(x => x.busy)
   const [tastes, setTastes] = useState(false)
   const mode = useStore((x) => x.profile.mode ?? 'standard')
   const setMode = useStore((x) => x.setMode)
@@ -153,30 +156,25 @@ export default function Settings() {
     setBusy(true)
     setHmsg('')
     try {
+      const report = await syncWorkouts('all')
       const r = await syncHealth(30)
-      const known = new Set(useStore.getState().workouts.map(w => w.id))
-      const healthWorkouts = r.healthWorkouts.filter(w => !known.has(w.id))
-      await appendData({ body: r.body, steps: r.stepsByDay, sleep: r.sleepByDay, workouts: healthWorkouts })
+      await appendData({ body: r.body, steps: r.stepsByDay, sleep: r.sleepByDay })
       const p: Parameters<typeof setProfile>[0] = {}
       if (r.stepsAvg) p.steps = r.stepsAvg
       if (r.sleepAvg && !useStore.getState().profile.sleep) p.sleep = r.sleepAvg
       if (Object.keys(p).length) setProfile(p)
-      success()
-      const workoutStatus = r.workoutsError
-        ? `Allenamenti non letti: ${r.workoutsError}`
-        : r.workoutsFound === 0
-          ? 'Nessun allenamento visibile: controlla il permesso Allenamenti in Salute → Profilo → App → Flex'
-          : healthWorkouts.length
-            ? `${healthWorkouts.length} nuovi allenamenti da Salute`
-            : `${r.workoutsFound} allenamenti trovati in Salute, già importati`
-      setHmsg(`Sincronizzato: ${r.body.length} misure · ${workoutStatus}${r.stepsAvg ? ` · ${r.stepsAvg} passi/giorno` : ''}${r.sleepAvg ? ` · ${r.sleepAvg} h di sonno` : ''}`)
+      if (report) success()
+      const workoutStatus = report
+        ? `${report.added} nuovi allenamenti · ${report.garmin} visibili da Garmin`
+        : 'Controlla la lettura degli allenamenti in Garmin Connect'
+      setHmsg(`${r.body.length} misure · ${workoutStatus}${r.stepsAvg ? ` · ${r.stepsAvg} passi/giorno` : ''}${r.sleepAvg ? ` · ${r.sleepAvg} h di sonno` : ''}`)
     } catch {
       setHmsg('Sincronizzazione non riuscita')
     }
     setBusy(false)
   }
   const healthTap = () => {
-    if (busy) return
+    if (busy || workoutBusy) return
     if (!hv?.ok) void refreshHealth()
     else if (!s.health) void connect()
     else void sync()
@@ -449,10 +447,9 @@ export default function Settings() {
             )}
             {hv?.ok && s.health && (
               <>
-                <Btn className="!h-10 flex-1" disabled={busy} onClick={sync}>
-                  Importa
+                <Btn className="!h-10 flex-1" disabled={busy || workoutBusy} onClick={sync}>
+                  {busy ? 'Importazione…' : 'Importa da Salute'}
                 </Btn>
-                <span className="flex-1 text-xs text-mute">Attiva Garmin Connect → Altro → Impostazioni → App connesse → Apple Salute. In Salute abilita anche Allenamenti per Flex, poi tocca Importa.</span>
               </>
             )}
             {!hv?.ok && (
@@ -463,8 +460,9 @@ export default function Settings() {
               </>
             )}
           </div>
+          {hmsg && <div role="status" className="pb-2 text-[12.5px] text-mute">{hmsg}</div>}
+          {isIOS && <GarminSync connected={!!hv?.ok && s.health} disabled={busy} />}
           {isIOS && hv?.ok && <HealthExport />}
-          {hmsg && <div className="pb-2 text-[12.5px] text-warn">{hmsg}</div>}
         </Card>
 
         {/* dati */}

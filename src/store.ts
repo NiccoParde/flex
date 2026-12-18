@@ -5,6 +5,7 @@ import { detectPRs, type PREvent } from './lib/training'
 import * as repo from './db/repo'
 import { DEFAULT_SETTINGS, MACRO_DEFAULT, type Settings } from './lib/theme'
 import { deleteMedia } from './lib/media'
+import { garminStart, isGarminWorkout } from './lib/workoutImport'
 import { placeFood } from './lib/meals'
 import { defaultTarget, kindOf } from './lib/measure'
 import { upgradeKitchen, upgradeTastes } from './lib/upgrade'
@@ -474,7 +475,13 @@ export const useStore = create<State>()(
       },
       deleteWorkout: (id) => {
         bg(repo.deleteWorkoutDb(id))
-        set((s) => ({ workouts: s.workouts.filter((w) => w.id !== id) }))
+        set((s) => {
+          const w = s.workouts.find(x => x.id === id)
+          const settings = w && isGarminWorkout(w)
+            ? { ...s.settings, garminHidden: [...new Set([...(s.settings.garminHidden ?? []), garminStart(w)])] }
+            : s.settings
+          return { workouts: s.workouts.filter(x => x.id !== id), settings }
+        })
       },
       saveRoutine: (r) => {
         bg(repo.saveTemplate(r))
@@ -556,6 +563,7 @@ export const useStore = create<State>()(
         bg(repo.resetUserData())
         set({
           onboarded: false,
+          settings: { ...get().settings, health: false, garminHidden: [] },
           profile: DEFAULT_PROFILE,
           targets: suggestTargets(DEFAULT_PROFILE),
           autoTargets: true,

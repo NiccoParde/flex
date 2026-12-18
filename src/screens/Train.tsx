@@ -15,7 +15,7 @@ import ExerciseDetail from './ExerciseDetail'
 import { iconOfRoutine, iconOfWorkout, WorkoutDot } from '../ui/workout-icons'
 import ActiveWorkout from './ActiveWorkout'
 import ActivityScreen from './Activity'
-import { activityKcal, activitySummary, EFFORT, fmtKm, routineSummary, sportOf, workText } from '../lib/sports'
+import { activityKcal, activitySummary, EFFORT, fmtKm, routineSummary, sportOf, workText, workoutDurationMs as dur } from '../lib/sports'
 import MuscleHeatCard from '../ui/heatmap/MuscleHeatCard'
 import RecoveryCard from '../ui/RecoveryCard'
 import IntervalTimer, { TimerChip } from '../ui/IntervalTimer'
@@ -25,12 +25,11 @@ import StartWorkoutSheet, { useStartWorkout } from './StartWorkout'
 import WorkoutDetail from './WorkoutDetail'
 import { StepsCard } from './Steps'
 import { useSections } from '../ui/layout'
+import { isGarminWorkout } from '../lib/workoutImport'
 
 type M = 'vol' | 'n' | 'min'
 const MONTHS = ['Gennaio', 'Febbraio', 'Marzo', 'Aprile', 'Maggio', 'Giugno', 'Luglio', 'Agosto', 'Settembre', 'Ottobre', 'Novembre', 'Dicembre']
 const PAGE = 10
-
-const dur = (w: Workout) => (w.end ?? w.start) - w.start
 
 export default function Train() {
   const nav = useNav()
@@ -83,7 +82,10 @@ export default function Train() {
     return n
   }, [workouts, today])
 
-  const ordered = useMemo(() => [...workouts].reverse(), [workouts])
+  const [onlyGarmin, setOnlyGarmin] = useState(false)
+  const hasGarmin = workouts.some(isGarminWorkout)
+  const filtered = hasGarmin && onlyGarmin
+  const ordered = useMemo(() => (filtered ? workouts.filter(isGarminWorkout) : [...workouts]).reverse(), [workouts, filtered])
   const grouped = useMemo(() => {
     const g: { title: string; items: Workout[] }[] = []
     ordered.slice(0, visible).forEach((w) => {
@@ -303,7 +305,10 @@ export default function Train() {
       node: (
         <>
             <div ref={historyRef} className="scroll-mt-4">
-              <SectionTitle>Storico</SectionTitle>
+              <SectionTitle action={hasGarmin ? (filtered ? 'Mostra tutti' : 'Solo Garmin') : undefined}
+                onAction={() => { setOnlyGarmin(!filtered); setVisible(PAGE) }}>
+                {filtered ? 'Storico Garmin' : 'Storico'}
+              </SectionTitle>
             </div>
             {!workouts.length && <div className="py-6 text-center text-[14px] text-mute">Nessun allenamento registrato</div>}
             {grouped.map((g) => (

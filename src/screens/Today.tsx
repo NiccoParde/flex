@@ -6,7 +6,7 @@ import { APP_NAME } from '../lib/version'
 import { useMemo, useState } from 'react'
 import { useNav } from '../nav'
 import { currentBF, currentWeight, useStore } from '../store'
-import { burnedOn, fmtKm, workText } from '../lib/sports'
+import { burnedOn, fmtKm, workText, workoutDurationMs } from '../lib/sports'
 import { useSections } from '../ui/layout'
 import { activeMs, addDays, bmi, dayKey, dayTotals, dow, fmtMin, fmtN, fmtShort, latestMeasure, r1, sleepGoalOf, weekStart } from '../lib/calc'
 import { guessMeal } from '../lib/nlp'
@@ -45,7 +45,7 @@ export default function Today() {
   // anello Attività: passi se ci sono (Salute o a mano), altrimenti minuti di allenamento
   const steps = s.steps[today]
   const trainMin = Math.round(
-    (s.workouts.filter((w) => dayKey(w.start) === today).reduce((a, w) => a + ((w.end ?? w.start) - w.start), 0) + (s.active && dayKey(s.active.start) === today ? activeMs(s.active) : 0)) / 60000,
+    (s.workouts.filter((w) => dayKey(w.start) === today).reduce((a, w) => a + workoutDurationMs(w), 0) + (s.active && dayKey(s.active.start) === today ? activeMs(s.active) : 0)) / 60000,
   )
   const stepGoal = s.settings.stepGoal
   const act = steps != null ? { v: steps, max: stepGoal, label: `${fmtN(steps)} passi`, sub: `di ${fmtN(stepGoal)}` } : { v: trainMin, max: 30, label: `${trainMin} min`, sub: 'di 30 min' }

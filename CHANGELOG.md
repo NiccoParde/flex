@@ -1,5 +1,13 @@
 # Flex per iOS
 
+## 1.3 · Build 7
+
+**Allenamenti Garmin**
+- Con Salute collegata, Flex cerca le attività Garmin degli ultimi 30 giorni quando apri l’app o ci ritorni. Puoi disattivare l’aggiornamento in Impostazioni → Salute → Garmin Connect.
+- Importa storico Garmin legge anche le sessioni più vecchie disponibili in Salute. Controlla le fonti, i nuovi allenamenti e quelli già salvati.
+- In Allena → Storico usa Solo Garmin per ritrovare le attività importate.
+- Per le attività assenti da Salute puoi aprire un file TCX di Garmin Connect. Il percorso GPS rimane fuori dal diario.
+
 ## 1.2 · Build 6
 
 - In orizzontale le statistiche scorrono con le serie. Il cronometro, la pausa e il pulsante Fine restano in alto.

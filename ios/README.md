@@ -76,9 +76,12 @@ Il blocco PIN protegge l’accesso all’interfaccia. Non cifra il database e no
 
 ## Come usare Apple Salute
 
-Apri **Garmin Connect → Altro → Impostazioni → App connesse → Apple Salute** e autorizza la condivisione degli allenamenti. Poi apri **Profilo → Impostazioni → Salute** in Flex. Con **Collega** consenti anche la lettura degli allenamenti. Tocca **Importa** dopo una sincronizzazione dell’orologio con Garmin Connect. Flex importa gli allenamenti Garmin presenti in Apple Salute, insieme ai dati sanitari degli ultimi 30 giorni. L’importazione degli allenamenti richiede il permesso dedicato in Salute.
+1. In Flex apri **Profilo → Impostazioni → Salute** e tocca **Collega** se necessario. In **Salute → profilo → App e servizi** controlla che Connect possa scrivere Allenamenti e Flex possa leggerli. Se Connect manca, collega prima Apple Salute dalle impostazioni di Garmin Connect.
+2. Tieni Garmin Connect aperta durante la sincronizzazione dell’orologio. In Salute cerca **Allenamenti** e verifica che la singola attività abbia Connect come origine. I passi hanno un permesso distinto. [Guida Garmin sulla condivisione](https://support.garmin.com/it-IT/?faq=lK5FPB9iPF5PXFkIpFlFPA).
+3. Torna in Flex e apri **Impostazioni → Salute → Garmin Connect**. Con **Aggiorna all’apertura** attivo Flex controlla gli ultimi 30 giorni al rientro. **Importa storico Garmin** consulta tutte le pagine disponibili in Salute, anche le precedenti al mese corrente. **Importa da Salute** legge anche le altre sorgenti, le misure, i passi e il sonno.
+4. Verifica le fonti e i conteggi. Tocca di nuovo **Importa storico Garmin** e controlla che i nuovi siano zero. Apri **Allena → Storico → Solo Garmin**, verifica data e durata, poi riapri Flex per controllare che le sessioni siano rimaste. L’aggiornamento automatico esclude quelle eliminate in Flex. Un’importazione manuale può recuperarle.
 
-Flex importa gli allenamenti che Apple Salute rende visibili, da Garmin Connect e dalle altre app collegate, fino a 1000 sessioni nello storico. In **Salute → Profilo → App → Flex** abilita **Allenamenti** oltre alle altre categorie. Se il conteggio in Flex dice che non trova allenamenti, controlla prima questo permesso e che Garmin Connect abbia sincronizzato gli allenamenti in Salute. La ricezione immediata con Flex chiusa non è attualmente disponibile.
+Se nessuna attività è visibile, iOS non permette a Flex di distinguere un archivio vuoto da un permesso di lettura negato. [Autorizzazioni HealthKit](https://developer.apple.com/documentation/healthkit/authorizing-access-to-health-data). La sincronizzazione richiede il passaggio da Salute e il ritorno in Flex. Puoi recuperare un’attività mancante esportandola in TCX da Garmin Connect sul web e scegliendo **Importa file TCX** nel pannello Garmin di Flex. Flex legge i riepiloghi dei giri, senza memorizzare le coordinate. [Esportazione da Garmin Connect](https://support.garmin.com/it-IT/?faq=W1TvTPW8JZ6LfJSfK512Q8).
 
 La scrittura richiede un consenso separato. Tocca **Scrivi su Salute**, seleziona il giorno e i valori e conferma con **Invia a Salute**. Al primo invio scegli anche le autorizzazioni nel pannello di iOS. Per il sonno inserisci anche l’ora di risveglio. Verifica in Salute che il reinvio aggiorni la stessa voce. Controlla che la rimozione dei permessi impedisca altri invii. I passi restano in sola lettura.
 
@@ -86,4 +89,4 @@ Peso, massa grassa, acqua, calorie alimentari, proteine, carboidrati e grassi so
 
 Per provare l’integrazione scegli una sola voce con un valore reale, per esempio l’acqua registrata oggi. Cercala in Salute → Sfoglia → Alimentazione → Acqua → Mostra tutti i dati e controlla che la fonte sia Flex. Ripeti l’invio e verifica che la voce di Flex sia una sola. Per modificare i permessi apri Salute → Profilo → App → Flex.
 
-I test della preparazione dei dati si eseguono dalla radice con `node --test scripts/test-health-export.mjs`. Non scrivono in Salute.
+I test si eseguono dalla radice dopo `npm ci` con `node --test scripts/test-health-export.mjs scripts/test-garmin.mjs` su Node 24. Usano dati simulati e non scrivono in Salute.

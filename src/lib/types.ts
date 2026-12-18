@@ -143,14 +143,13 @@ export interface Activity {
   km?: number
   /** calorie stimate al momento del salvataggio */
   kcal: number
+  /** Inclusa nel JSON dell'attività, anche dopo aver riaperto SQLite. */
+  origin?: { name: string; sourceId?: string; seconds?: number }
 }
 
 export interface Workout {
   id: string
   name: string
-  /** sorgente HealthKit, quando l'attività arriva da un dispositivo connesso */
-  sourceId?: string
-  sourceName?: string
   /** presente per cardio e sport: la sessione non ha esercizi */
   activity?: Activity
   /** calorie scritte a mano, al posto della stima */
